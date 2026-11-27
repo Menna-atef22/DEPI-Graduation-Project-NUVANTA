@@ -20,6 +20,8 @@ public static class ServiceCollectionExtensions
         // Application services (one per module; add new ones here)
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IDepartmentService, DepartmentService>();
+        services.AddScoped<IPurchaseRequestService, PurchaseRequestService>();
+        
 
         return services;
     }
