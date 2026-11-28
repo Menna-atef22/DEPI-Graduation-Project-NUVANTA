@@ -1,0 +1,136 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Nuvanta.Application.DTOs;
+using Nuvanta.Application.Interfaces;
+using Nuvanta.Domain.Entities;
+using System.Reflection.Metadata.Ecma335;
+using System.Runtime.InteropServices;
+
+namespace Nuvanta.API.Controllers
+{
+    [Route("api/v1/budgets")]
+    [ApiController]
+    public class BudgetsController : ControllerBase
+    {
+        private readonly IBudgetServices _budgetServices;
+        public BudgetsController(IBudgetServices budgetServices )=>  _budgetServices = budgetServices;
+
+        [HttpGet]
+        public async Task<ActionResult<PagedResult<BudgetDtos>>> GetAll([FromQuery] int companyId, [FromQuery] int? financialPeriodId, [FromQuery] string? status, [FromQuery] int? departmentId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10,  CancellationToken ct = default)
+        {
+            if (page < 1 || pageSize < 1 || pageSize > 100)
+                return BadRequest("Page must be >=1 and pageSize must be between 1 and 100");
+            return Ok(await _budgetServices.GetBudgetsByCompanyAsync(companyId, financialPeriodId, status, departmentId, page, pageSize, ct));
+        }
+
+        [HttpGet("{budgetId:int}")]
+        public async Task<ActionResult<BudgetDetailDto>> GetBudgetDetails(int budgetId, CancellationToken ct = default)
+        {
+            var budgetDetails = await _budgetServices.GetBudgetDetailsAsync(budgetId, ct);
+            return budgetDetails is null ? NotFound() : Ok(budgetDetails);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<BudgetDtos>> create([FromBody] CreatedBudgetDto dto,CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(dto.BudgetName))
+                return BadRequest("BudgetName Is Requird");
+
+            if (string.IsNullOrWhiteSpace(dto.CurrencyCode))
+                return BadRequest("CurrencyCode Is Required");
+
+            if (dto.TotalAmount <= 0)
+                return BadRequest("totalAmount Must ne greter than Zero");
+
+            if (!await _budgetServices.PeriodExistsAsync(dto.CompanyID, dto.FinancialPeriodID, ct)) ;
+            return BadRequest("FinancialPeriodId does not exist for this company");
+
+            var created = await _budgetServices.CreateAsync(dto, ct);
+                return CreatedAtAction(nameof(GetBudgetDetails), new { budgetId = created.BudgetID }, created);
+        }
+
+        [HttpPut("{id:int}")]
+        public async Task<ActionResult<BudgetDtos>> Update(int id , [FromBody] UpdateBudgetDto dto,CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(dto.BudgetName))
+                return BadRequest("BudgetName is required.");
+            if (string.IsNullOrWhiteSpace(dto.CurrencyCode))
+                return BadRequest("CurrencyCode is required.");
+            if (dto.TotalAmount <= 0)
+                return BadRequest("TotalAmount must be greater than zero.");
+
+            var result = await _budgetServices.UpdateAsync(id, dto, ct);
+
+            if (!result.IsSuccess)
+                return ToError(result.ErrorCode!, result.Error!);
+            return Ok(result.Value);
+        }
+
+        [HttpPost("{id:int}/allocations")]
+        public async Task<ActionResult<BudgetDetailDto>> UpsertAllocations(int id, [FromBody] UpsertAllocationsDto dto,CancellationToken ct)
+        {
+            if (dto.Allocations is null || dto.Allocations.Count == 0)
+                return BadRequest("At least one allocation is required.");
+
+            var result = await _budgetServices.UpsertAllocationsAsync(id, dto, ct);
+            if (!result.IsSuccess)
+                return ToError(result.ErrorCode!, result.Error!);
+            return Ok(result.Value);
+        }
+
+        [HttpPost("{id:int}/submit")]
+        public async Task<ActionResult<BudgetDtos>> submit(int id , CancellationToken ct)
+        {
+            var result = await _budgetServices.SubmitAsync(id, ct);
+            if (!result.IsSuccess)
+                return ToError(result.ErrorCode!, result.Error!);
+            return Ok(result.Value);
+        }
+
+        [HttpPost("{id:int}/approve")]
+        public async Task<ActionResult<BudgetDtos>> approve(int id , [FromBody] ApproveBudgetDto dto,CancellationToken ct)
+        {
+            var result = await _budgetServices.ApproveAsync(id, dto, ct);
+            if (!result.IsSuccess)
+                return ToError(result.ErrorCode!, result.Error!);
+            return Ok(result.Value);
+        }
+
+        [HttpPost("{id:int}/reject")]
+        public async Task<ActionResult<BudgetDtos>> Reject(int id, [FromBody] RejectBudgetDto dto, CancellationToken ct)
+        {
+            var result = await _budgetServices.RejectAsync(id, dto, ct);
+            if (!result.IsSuccess) return ToError(result.ErrorCode!, result.Error!);
+            return Ok(result.Value);
+        }
+
+        [HttpGet("{id:int}/summary")]
+        public async Task<ActionResult<BudgetSummaryDto>> GetSummary(int id, CancellationToken ct)
+        {
+            var summary = await _budgetServices.GetSummaryAsync(id, ct);
+            return summary is null ? NotFound() : Ok(summary);
+        }
+
+        [HttpGet("/api/v1/departments/{id:int}/budget-summary")]
+        public async Task<ActionResult<DepartmentBudgetSummaryDto>> GetDepartmentSummary(int id, CancellationToken ct)
+        {
+            var summary = await _budgetServices.GetDepartmentSummaryAsync(id, ct);
+            return summary is null ? NotFound() : Ok(summary);
+        }
+
+        private ObjectResult ToError(string code,string message)
+        {
+            var status = code switch
+            {
+                "NOT_FOUND" => 404,
+                "INVALID_STATE" => 409,
+                _ => 400
+            };
+            var problem = new ProblemDetails { Status = status, Title = message };
+            problem.Extensions["errorCode"] = code;
+
+            return StatusCode(status, problem);
+        }
+    }
+}

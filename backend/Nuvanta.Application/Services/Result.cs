@@ -18,4 +18,3 @@ namespace Nuvanta.Application.Services
         }
     }
 }
-

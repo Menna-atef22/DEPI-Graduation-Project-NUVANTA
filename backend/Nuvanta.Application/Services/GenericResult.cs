@@ -12,10 +12,9 @@ namespace Nuvanta.Application.Services
             Value = value;
         }
         public static GenericResult<T> Success(T value)
-            => new GenericResult<T>(true, value, string.Empty, string.Empty);
+            => new GenericResult<T>(true, value, string.Empty,string.Empty);
 
         public static GenericResult<T> Failure(string code, string message)
             => new GenericResult<T>(false, default, message, code);
     }
 }
-
