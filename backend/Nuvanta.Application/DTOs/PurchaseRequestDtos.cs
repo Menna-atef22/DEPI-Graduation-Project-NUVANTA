@@ -4,11 +4,7 @@ using System.Text;
 
 namespace Nuvanta.Application.DTOs
 {
-    public record PagedResult<T>(
-        int Page,
-        int PageSize,
-        int TotalCount,
-        IReadOnlyList<T> Items);
+    
 
     public record PurchaseRequestDtos(
     int PurchaseRequestID,
