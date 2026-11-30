@@ -15,6 +15,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi(); // JSON at /openapi/v1.json
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Nuvanta API v1"));
 }
 
 app.UseHttpsRedirection();
