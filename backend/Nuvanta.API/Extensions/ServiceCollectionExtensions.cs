@@ -24,6 +24,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPurchaseRequestService, PurchaseRequestService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
+        services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
+        services.AddScoped<IGoodsReceiptService, GoodsReceiptService>();
+        services.AddScoped<IInventoryService, InventoryService>();
 
         return services;
     }
