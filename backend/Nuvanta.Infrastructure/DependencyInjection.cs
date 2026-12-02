@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Nuvanta.Application.Interfaces;
+using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
 using Nuvanta.Infrastructure.Persistence;
 using Nuvanta.Infrastructure.Repositories;
@@ -15,9 +17,14 @@ public static class DependencyInjection
         services.AddDbContext<NuvantaDbContext>(options =>
             options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
+        services.AddHttpContextAccessor();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IDatabaseDiagnosticsService, DatabaseDiagnosticsService>();
+
+        services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         return services;
     }

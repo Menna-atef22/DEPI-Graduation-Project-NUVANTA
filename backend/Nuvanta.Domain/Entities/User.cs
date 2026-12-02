@@ -35,4 +35,6 @@ public class User
     public ICollection<ApprovalStep> ApprovalSteps { get; set; } = new List<ApprovalStep>();
     public ICollection<ApprovalAction> ApprovalActions { get; set; } = new List<ApprovalAction>();
     public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+    public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+    public ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 }

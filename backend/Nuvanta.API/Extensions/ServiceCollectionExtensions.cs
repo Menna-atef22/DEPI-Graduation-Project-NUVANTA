@@ -14,10 +14,9 @@ public static class ServiceCollectionExtensions
                 "ConnectionStrings:DefaultConnection is empty. Set it with: " +
                 "dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<your connection string>\" --project backend/Nuvanta.API");
 
-        // Infrastructure: DbContext + repositories + unit of work
         services.AddInfrastructure(connectionString);
 
-        // Application services (one per module; add new ones here)
+        services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IBudgetServices, BudgetService>();
@@ -35,7 +34,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddNuvantaCors(this IServiceCollection services, IConfiguration configuration)
     {
         var origins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-                      ?? new[] { "http://localhost:5173", "http://localhost:3000" };
+                      ?? new[] { "http://localhost:5173", "http://localhost:4200", "http://localhost:3000" };
 
         services.AddCors(o => o.AddPolicy("Frontend", p =>
             p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
