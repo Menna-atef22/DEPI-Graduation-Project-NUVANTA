@@ -210,7 +210,8 @@ public sealed class PaymentService : IPaymentService
 
             foreach (var a in allocations)
             {
-                var invoice = invoices[a.SupplierInvoiceID];
+                // FindAsync returns untracked rows, so load the tracked copy to have the status change saved
+                var invoice = (await _uow.Repository<SupplierInvoice>().GetByIdAsync(a.SupplierInvoiceID, ct))!;
                 invoice.Status = settled[a.SupplierInvoiceID] + a.AllocatedAmount >= invoice.TotalAmount
                     ? InvoiceStatuses.Paid : InvoiceStatuses.PartiallyPaid;
             }
