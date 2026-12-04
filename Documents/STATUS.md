@@ -41,7 +41,9 @@ commit (one commit per task), push to `main`, then tick the task here (`[x]`) wi
 | 8. Dashboard, notifications, audit | 7 / 7 (dcd3782) |
 | Approval rules (authz plan #9) | `/api/v1/approval-rules` CRUD + activate/deactivate (1e84d5e) |
 
-**Tests:** 43 unit tests (permissions, scope, escalation, audit, finance, ledger, notifications, approval chain).
+**API quality (P3):** FluentValidation + standard error contract (`code`, `traceId`, `errors`), Bearer in Swagger, `problem+json` for 401/403/500, routes unified to `/api/v1/...` (`/api/health` kept), 0 build warnings. Verified on a running API: 401 without token, 403 without permission, 401 for a forged token, 400 with field errors.
+
+**Tests:** 48 unit tests (permissions, scope, escalation, audit, finance, ledger, notifications, approval chain).
 
 **Frontend (Angular):** login page (UI only), dashboard (mock data), main layout, sidebar, header, ~10 shared components.
 
@@ -52,10 +54,7 @@ commit (one commit per task), push to `main`, then tick the task here (`[x]`) wi
 ### 🟠 P2 — all done (see Done above)
 - [x] **P2.1** (0b94350) `BudgetsController.create` stray `;` fixed.
 
-### 🟡 P3 — API quality
-- [ ] **P3.1** FluentValidation (validators in `Nuvanta.Application/Validators`, one action filter, `ValidationProblemDetails`).
-- [ ] **P3.2** Bearer token support in Swagger/OpenAPI (authz plan #12).
-- [ ] **P3.3** Cleanup: three unused `Class1.cs`; unify routes (`api/companies`, `api/health` → `api/v1/...`); fix the 15 build warnings.
+### 🟡 P3 — all done (see Done above)
 
 ### 🔵 P4 — Frontend (Angular)
 - [ ] **P4.1** `provideHttpClient`, environment API base URL, typed API services (replace `core/services/mock-data.ts`).

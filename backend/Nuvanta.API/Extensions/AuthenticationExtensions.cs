@@ -60,7 +60,7 @@ public static class AuthenticationExtensions
                         problem.Extensions["code"] = "FORBIDDEN";
                         problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
 
-                        await context.Response.WriteAsJsonAsync(problem);
+                        await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
                     },
                     OnChallenge = async context =>
                     {
@@ -77,7 +77,7 @@ public static class AuthenticationExtensions
                         problem.Extensions["code"] = "UNAUTHORIZED";
                         problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
 
-                        await context.Response.WriteAsJsonAsync(problem);
+                        await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
                     }
                 };
             });
@@ -105,7 +105,7 @@ public static class AuthenticationExtensions
                 };
                 problem.Extensions["code"] = "RATE_LIMIT_EXCEEDED";
                 problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
-                await context.HttpContext.Response.WriteAsJsonAsync(problem, ct);
+                await context.HttpContext.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken: ct);
             };
 
             options.AddPolicy(AuthRateLimitPolicy, httpContext =>

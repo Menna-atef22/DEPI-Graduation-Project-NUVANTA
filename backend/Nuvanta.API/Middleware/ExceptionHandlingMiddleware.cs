@@ -34,7 +34,9 @@ public class ExceptionHandlingMiddleware
                 Title = "An unexpected error occurred.",
                 Detail = _env.IsDevelopment() ? ex.ToString() : null
             };
-            await context.Response.WriteAsJsonAsync(problem);
+            problem.Extensions["code"] = "INTERNAL_ERROR";
+            problem.Extensions["traceId"] = context.TraceIdentifier;
+            await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
         }
     }
 }

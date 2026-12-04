@@ -10,6 +10,6 @@ public interface IDepartmentService
     Task<bool> NameExistsAsync(int companyId, string name, int? excludeId, CancellationToken ct = default);
     Task<DepartmentDto> CreateAsync(CreateDepartmentDto dto, CancellationToken ct = default);
     Task<DepartmentDto?> UpdateAsync(int id, UpdateDepartmentDto dto, CancellationToken ct = default);
-    Task<IReadOnlyList<DepatrtmentMemberDto>> GetMembersAsync(int departmentId, CancellationToken ct = default);
+    Task<IReadOnlyList<DepatrtmentMemberDto>?> GetMembersAsync(int departmentId, CancellationToken ct = default);
     Task<IReadOnlyList<CostCenterDto>> GetCostCentersAsync(int companyId, CancellationToken ct = default);
 }

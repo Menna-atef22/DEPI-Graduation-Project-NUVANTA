@@ -5,7 +5,8 @@ using Nuvanta.Application.Interfaces;
 namespace Nuvanta.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v1/health")]
+[Route("api/health")]
 public class HealthController : ControllerBase
 {
     private readonly IDatabaseDiagnosticsService _diagnostics;

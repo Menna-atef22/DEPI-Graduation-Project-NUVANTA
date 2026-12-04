@@ -6,7 +6,7 @@ using Nuvanta.Application.Interfaces;
 namespace Nuvanta.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v1/companies")]
 public class CompaniesController : ControllerBase
 {
     private readonly ICompanyService _companies;

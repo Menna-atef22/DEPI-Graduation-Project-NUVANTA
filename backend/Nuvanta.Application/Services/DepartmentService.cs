@@ -58,7 +58,7 @@ public class DepartmentService : IDepartmentService
         return centers.Select(c => new CostCenterDto(c.CostCenterID, c.CompanyID, c.CostCenterName, c.Description)).ToList();
     }
 
-    public async Task<IReadOnlyList<DepatrtmentMemberDto>> GetMembersAsync(int departmentId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<DepatrtmentMemberDto>?> GetMembersAsync(int departmentId, CancellationToken ct = default)
     {
         var  exsits = await _uow.Repository<Department>().AnyAsync(d => d.DepartmentID == departmentId && d.CompanyID == _currentUser.CompanyId, ct);
         if (!exsits) return null;
