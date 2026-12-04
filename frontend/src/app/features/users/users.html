@@ -1,1 +1,58 @@
-<p>users works!</p>
+<app-page-header title="Users" subtitle="People in your company, their roles and their manager.">
+  <input [(ngModel)]="search" (keyup.enter)="load(1)" name="q" placeholder="Search users" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+  <button type="button" (click)="load(1)" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">Search</button>
+  @if (canManage()) {
+    <button type="button" (click)="showCreate.set(!showCreate())" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">New user</button>
+  }
+</app-page-header>
+
+<app-alert [message]="error()" />
+<app-alert [message]="notice()" kind="success" />
+
+@if (showCreate()) {
+  <form (ngSubmit)="create()" class="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-3">
+    <input name="fn" [(ngModel)]="form.firstName" placeholder="First name *" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+    <input name="ln" [(ngModel)]="form.lastName" placeholder="Last name *" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+    <input name="em" type="email" [(ngModel)]="form.email" placeholder="Email *" autocomplete="off" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+    <input name="pw" type="password" [(ngModel)]="form.password" placeholder="Temporary password *" autocomplete="new-password" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+    <select name="dep" [(ngModel)]="form.departmentID" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Department">
+      <option [ngValue]="null">Department…</option>
+      @for (d of departments(); track d.departmentID) { <option [ngValue]="d.departmentID">{{ d.departmentName }}</option> }
+    </select>
+    <select name="role" [(ngModel)]="form.roleId" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Role">
+      <option [ngValue]="null">Role *</option>
+      @for (r of roles(); track r.roleID) { <option [ngValue]="r.roleID">{{ r.roleName }}</option> }
+    </select>
+    <select name="mgr" [(ngModel)]="form.managerUserID" class="rounded-lg border border-slate-200 px-3 py-2 text-sm md:col-span-2" aria-label="Manager">
+      <option [ngValue]="null">Reports to…</option>
+      @for (u of users(); track u.userID) { <option [ngValue]="u.userID">{{ u.firstName }} {{ u.lastName }}</option> }
+    </select>
+    <p class="text-xs text-slate-500 md:col-span-3">The password needs 8+ characters with upper and lower case, a digit and a symbol. You can only assign roles at or below your own level.</p>
+    <div class="md:col-span-3 flex gap-2">
+      <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white">Create user</button>
+      <button type="button" (click)="showCreate.set(false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+    </div>
+  </form>
+}
+
+<div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+  <table class="min-w-full text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+      <tr><th class="px-4 py-3">Name</th><th class="px-4 py-3">Department</th><th class="px-4 py-3">Roles</th><th class="px-4 py-3">Reports to</th><th class="px-4 py-3">Last login</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr>
+    </thead>
+    <tbody>
+      @for (u of users(); track u.userID) {
+        <tr class="border-t border-slate-100">
+          <td class="px-4 py-3"><p class="font-medium text-slate-800">{{ u.firstName }} {{ u.lastName }}</p><p class="text-xs text-slate-500">{{ u.email }}</p></td>
+          <td class="px-4 py-3">{{ u.departmentName || '—' }}</td>
+          <td class="px-4 py-3">@for (r of u.roles; track r.roleID) { <span class="mr-1 inline-block rounded bg-slate-100 px-2 py-0.5 text-xs">{{ r.roleName }}</span> }</td>
+          <td class="px-4 py-3">{{ u.managerName || '—' }}</td>
+          <td class="px-4 py-3">{{ u.lastLoginAt ? (u.lastLoginAt | date:'yyyy-MM-dd HH:mm') : '—' }}</td>
+          <td class="px-4 py-3"><app-status-badge [status]="u.isActive ? 'Active' : 'Inactive'" /></td>
+          <td class="px-4 py-3 text-right">@if (canManage() && u.userID !== auth.user()?.id) { <button type="button" (click)="toggle(u)" class="text-teal-700 hover:underline">{{ u.isActive ? 'Deactivate' : 'Activate' }}</button> }</td>
+        </tr>
+      } @empty { <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">{{ loading() ? 'Loading…' : 'No users found.' }}</td></tr> }
+    </tbody>
+  </table>
+</div>
+<app-pager [page]="page()" [pageSize]="pageSize" [total]="total()" (pageChange)="load($event)" />

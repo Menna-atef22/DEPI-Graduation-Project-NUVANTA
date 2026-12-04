@@ -1,1 +1,159 @@
-<p>suppliers works!</p>
+<app-page-header title="Suppliers & Orders" subtitle="Maintain suppliers, issue purchase orders and receive goods." />
+
+<app-alert [message]="error()" />
+<app-alert [message]="notice()" kind="success" />
+
+<div class="mb-4 flex gap-2 border-b border-slate-200" role="tablist">
+  @if (auth.hasPermission('Supplier.View')) {
+    <button type="button" role="tab" (click)="tab.set('suppliers')" [attr.aria-selected]="tab() === 'suppliers'"
+            class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'suppliers' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Suppliers</button>
+  }
+  @if (auth.hasPermission('PO.View')) {
+    <button type="button" role="tab" (click)="tab.set('orders')" [attr.aria-selected]="tab() === 'orders'"
+            class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'orders' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Purchase orders</button>
+  }
+</div>
+
+@if (tab() === 'suppliers') {
+  <div class="mb-4 flex flex-wrap items-center gap-2">
+    <input [(ngModel)]="search" (keyup.enter)="loadSuppliers(1)" name="search" placeholder="Search suppliers" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+    <button type="button" (click)="loadSuppliers(1)" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">Search</button>
+    @if (canManageSuppliers()) {
+      <button type="button" (click)="showSupplierForm.set(!showSupplierForm())" class="ml-auto rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white">New supplier</button>
+    }
+  </div>
+
+  @if (showSupplierForm()) {
+    <form (ngSubmit)="createSupplier()" class="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-3">
+      <input name="n" [(ngModel)]="supplierForm.supplierName" placeholder="Supplier name *" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <input name="t" [(ngModel)]="supplierForm.taxNumber" placeholder="Tax number" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <input name="e" type="email" [(ngModel)]="supplierForm.email" placeholder="Email" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <input name="p" [(ngModel)]="supplierForm.phone" placeholder="Phone" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <input name="a" [(ngModel)]="supplierForm.address" placeholder="Address" class="rounded-lg border border-slate-200 px-3 py-2 text-sm md:col-span-2">
+      <div class="md:col-span-3 flex gap-2">
+        <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white">Save supplier</button>
+        <button type="button" (click)="showSupplierForm.set(false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Supplier</th><th class="px-4 py-3">Tax no.</th><th class="px-4 py-3">Contact</th><th class="px-4 py-3">Status</th></tr></thead>
+      <tbody>
+        @for (s of suppliers(); track s.supplierID) {
+          <tr class="border-t border-slate-100"><td class="px-4 py-3 font-medium">{{ s.supplierName }}</td><td class="px-4 py-3">{{ s.taxNumber || '—' }}</td><td class="px-4 py-3">{{ s.email || s.phone || '—' }}</td><td class="px-4 py-3"><app-status-badge [status]="s.status" /></td></tr>
+        } @empty { <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No suppliers found.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [page]="supplierPage()" [pageSize]="pageSize" [total]="supplierTotal()" (pageChange)="loadSuppliers($event)" />
+}
+
+@if (tab() === 'orders') {
+  <div class="mb-4 flex flex-wrap items-center gap-2">
+    <select [(ngModel)]="orderStatus" (change)="loadOrders(1)" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Filter by status">
+      <option value="">All statuses</option><option>Draft</option><option>Issued</option><option>PartiallyReceived</option><option>Received</option><option>Cancelled</option>
+    </select>
+    @if (canManageOrders()) {
+      <button type="button" (click)="showOrderForm.set(!showOrderForm())" class="ml-auto rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white">New purchase order</button>
+    }
+  </div>
+
+  @if (showOrderForm()) {
+    <form (ngSubmit)="createOrder()" class="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-2">
+      <label class="text-sm font-medium text-slate-600">Approved request
+        <select name="pr" [(ngModel)]="orderForm.purchaseRequestID" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+          <option [ngValue]="null">Select…</option>
+          @for (r of approvedRequests(); track r.purchaseRequestID) { <option [ngValue]="r.purchaseRequestID">#{{ r.purchaseRequestID }} · {{ r.justification }}</option> }
+        </select>
+      </label>
+      <label class="text-sm font-medium text-slate-600">Supplier
+        <select name="sup" [(ngModel)]="orderForm.supplierID" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+          <option [ngValue]="null">Select…</option>
+          @for (s of suppliers(); track s.supplierID) { @if (s.status === 'Active') { <option [ngValue]="s.supplierID">{{ s.supplierName }}</option> } }
+        </select>
+      </label>
+      <label class="text-sm font-medium text-slate-600">Expected delivery
+        <input name="d" type="date" [(ngModel)]="orderForm.expectedDeliveryDate" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+      </label>
+      <label class="text-sm font-medium text-slate-600">Delivery address
+        <input name="a" [(ngModel)]="orderForm.deliveryAddress" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+      </label>
+      <div class="md:col-span-2 flex gap-2">
+        <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white">Create draft</button>
+        <button type="button" (click)="showOrderForm.set(false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">PO</th><th class="px-4 py-3">Order date</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr></thead>
+      <tbody>
+        @for (o of orders(); track o.purchaseOrderID) {
+          <tr class="border-t border-slate-100">
+            <td class="px-4 py-3 font-medium">#{{ o.purchaseOrderID }}</td><td class="px-4 py-3">{{ o.orderDate }}</td>
+            <td class="px-4 py-3 text-right">{{ o.currencyCode }} {{ o.totalAmount | number:'1.2-2' }}</td>
+            <td class="px-4 py-3"><app-status-badge [status]="o.status" /></td>
+            <td class="px-4 py-3 text-right"><button type="button" (click)="open(o)" class="text-teal-700 hover:underline">Open</button></td>
+          </tr>
+        } @empty { <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No purchase orders found.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [page]="orderPage()" [pageSize]="pageSize" [total]="orderTotal()" (pageChange)="loadOrders($event)" />
+
+  @if (detail(); as d) {
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800">PO #{{ d.order.purchaseOrderID }} <app-status-badge [status]="d.order.status" /></h2>
+          <p class="text-sm text-slate-500">{{ d.supplier.supplierName }} · {{ d.receiptStatus }}</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          @if (canManageOrders() && d.order.status === 'Draft') {
+            <button type="button" (click)="act('submit')" class="rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white">Issue to supplier</button>
+          }
+          @if (canManageOrders() && (d.order.status === 'Draft' || d.order.status === 'Issued')) {
+            <button type="button" (click)="act('cancel')" class="rounded-lg border border-rose-300 px-3 py-1.5 text-sm text-rose-700">Cancel</button>
+          }
+          @if (canReceive() && (d.order.status === 'Issued' || d.order.status === 'PartiallyReceived')) {
+            <button type="button" (click)="startReceipt()" class="rounded-lg bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white">Receive goods</button>
+          }
+          <button type="button" (click)="detail.set(null)" class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Close</button>
+        </div>
+      </div>
+
+      <table class="mt-4 min-w-full text-sm">
+        <thead class="text-left text-xs uppercase text-slate-500"><tr><th class="py-2">Item</th><th class="py-2 text-right">Ordered</th><th class="py-2 text-right">Received</th><th class="py-2 text-right">Unit price</th><th class="py-2 text-right">Total</th></tr></thead>
+        <tbody>
+          @for (l of d.lines; track l.purchaseOrderItemID) {
+            <tr class="border-t border-slate-100"><td class="py-2">{{ l.itemName || ('Item ' + l.itemID) }}</td><td class="py-2 text-right">{{ l.quantity }}</td><td class="py-2 text-right">{{ l.receivedQuantity }}</td><td class="py-2 text-right">{{ l.unitPrice | number:'1.2-2' }}</td><td class="py-2 text-right">{{ l.lineTotal | number:'1.2-2' }}</td></tr>
+          }
+        </tbody>
+      </table>
+
+      @if (showReceipt()) {
+        <div class="mt-5 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+          <h3 class="text-sm font-semibold text-slate-700">Goods receipt</h3>
+          <select [(ngModel)]="warehouseID" name="wh" class="mt-2 rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Warehouse">
+            <option [ngValue]="null">Warehouse…</option>
+            @for (w of warehouses(); track w.warehouseID) { <option [ngValue]="w.warehouseID">{{ w.warehouseName }}</option> }
+          </select>
+          @for (r of receiptRows; track r.purchaseOrderItemID) {
+            <div class="mt-2 grid items-center gap-2 text-sm md:grid-cols-[1fr_9rem_9rem]">
+              <span>{{ r.name }} <span class="text-slate-400">(outstanding {{ r.outstanding }})</span></span>
+              <input [name]="'rec' + r.purchaseOrderItemID" type="number" min="0" [(ngModel)]="r.received" placeholder="Received" class="rounded-lg border border-slate-200 px-3 py-2">
+              <input [name]="'rej' + r.purchaseOrderItemID" type="number" min="0" [(ngModel)]="r.rejected" placeholder="Rejected" class="rounded-lg border border-slate-200 px-3 py-2">
+            </div>
+          }
+          <div class="mt-3 flex gap-2">
+            <button type="button" (click)="saveReceipt()" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white">Record receipt</button>
+            <button type="button" (click)="showReceipt.set(false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+          </div>
+        </div>
+      }
+    </section>
+  }
+}

@@ -1,1 +1,114 @@
-<p>payments works!</p>
+<app-page-header title="Payments" subtitle="Phase 1 records sandbox payments and externally completed transfers; no real money moves.">
+  <select [(ngModel)]="status" (change)="load(1)" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Filter by status">
+    <option value="">All statuses</option><option>Pending</option><option>Completed</option><option>Failed</option>
+  </select>
+  @if (canRecord()) {
+    <button type="button" (click)="showCreate.set(!showCreate())" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">New payment</button>
+  }
+</app-page-header>
+
+<app-alert [message]="error()" />
+<app-alert [message]="notice()" kind="success" />
+
+@if (showCreate()) {
+  <form (ngSubmit)="create()" class="mb-6 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="grid gap-3 md:grid-cols-4">
+      <label class="text-sm font-medium text-slate-600">Supplier
+        <select name="sup" [(ngModel)]="form.supplierID" (change)="pickSupplier()" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+          <option [ngValue]="null">Select…</option>
+          @for (s of suppliers(); track s.supplierID) { <option [ngValue]="s.supplierID">{{ s.supplierName }}</option> }
+        </select>
+      </label>
+      <label class="text-sm font-medium text-slate-600">Method
+        <select name="m" [(ngModel)]="form.paymentMethod" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+          <option>Bank Transfer</option><option>Sandbox</option><option>External Transfer</option>
+        </select>
+      </label>
+      <label class="text-sm font-medium text-slate-600">Provider / bank
+        <input name="prov" [(ngModel)]="form.providerName" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+      </label>
+      <label class="text-sm font-medium text-slate-600">Notes
+        <input name="notes" [(ngModel)]="form.notes" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+      </label>
+    </div>
+
+    @if (allocations.length) {
+      <div>
+        <p class="text-sm font-medium text-slate-600">Invoices to pay</p>
+        @for (a of allocations; track a.invoice.supplierInvoiceID) {
+          <div class="mt-2 grid items-center gap-2 text-sm md:grid-cols-[1fr_10rem_auto]">
+            <span>{{ a.invoice.invoiceNumber }} <span class="text-slate-400">· outstanding {{ a.invoice.outstandingAmount | number:'1.2-2' }}</span></span>
+            <input [name]="'a' + a.invoice.supplierInvoiceID" type="number" min="0" step="0.01" [(ngModel)]="a.amount" placeholder="Amount" class="rounded-lg border border-slate-200 px-3 py-2">
+            <button type="button" (click)="payInFull(a)" class="rounded-lg border border-slate-200 px-3 py-2 text-xs">Pay in full</button>
+          </div>
+        }
+        <p class="mt-3 text-right text-sm text-slate-600">Payment total: <strong>{{ formTotal() | number:'1.2-2' }}</strong></p>
+      </div>
+    }
+
+    <div class="flex gap-2">
+      <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Record payment</button>
+      <button type="button" (click)="showCreate.set(false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+    </div>
+  </form>
+}
+
+<div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+  <table class="min-w-full text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+      <tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Reference</th><th class="px-4 py-3">Method</th><th class="px-4 py-3 text-right">Amount</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr>
+    </thead>
+    <tbody>
+      @for (p of payments(); track p.paymentID) {
+        <tr class="border-t border-slate-100">
+          <td class="px-4 py-3">{{ p.paymentDate | date:'yyyy-MM-dd' }}</td><td class="px-4 py-3 font-mono text-xs">{{ p.paymentReference }}</td><td class="px-4 py-3">{{ p.paymentMethod }}</td>
+          <td class="px-4 py-3 text-right">{{ p.amount | number:'1.2-2' }}</td><td class="px-4 py-3"><app-status-badge [status]="p.status" /></td>
+          <td class="px-4 py-3 text-right"><button type="button" (click)="open(p)" class="text-teal-700 hover:underline">Open</button></td>
+        </tr>
+      } @empty { <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">{{ loading() ? 'Loading…' : 'No payments found.' }}</td></tr> }
+    </tbody>
+  </table>
+</div>
+<app-pager [page]="page()" [pageSize]="pageSize" [total]="total()" (pageChange)="load($event)" />
+
+@if (detail(); as d) {
+  <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold text-slate-800">Payment #{{ d.payment.paymentID }} <app-status-badge [status]="d.payment.status" /></h2>
+        <p class="text-sm text-slate-500">{{ d.payment.paymentMethod }} · {{ d.payment.amount | number:'1.2-2' }} · ref {{ d.payment.paymentReference }}</p>
+        @if (d.payment.failureReason) { <p class="mt-1 text-sm text-rose-600">Failed: {{ d.payment.failureReason }}</p> }
+        @if (d.ledgerEntryID) { <p class="mt-1 text-sm text-slate-500">Ledger entry #{{ d.ledgerEntryID }} · cash transaction #{{ d.cashTransactionID }}</p> }
+      </div>
+      <button type="button" (click)="detail.set(null)" class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Close</button>
+    </div>
+
+    <ul class="mt-4 divide-y divide-slate-100 text-sm">
+      @for (a of d.allocations; track a.paymentAllocationID) {
+        <li class="flex justify-between py-2"><span>Invoice {{ a.invoiceNumber }}</span><span>{{ a.allocatedAmount | number:'1.2-2' }}</span></li>
+      }
+    </ul>
+
+    @if (d.payment.status === 'Pending') {
+      @if (canApprove() && !isMine()) {
+        <div class="mt-5 grid gap-2 border-t border-slate-100 pt-4 md:grid-cols-4">
+          <select [(ngModel)]="confirm.cashAccountID" name="cash" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Cash account">
+            <option [ngValue]="null">Cash account…</option>
+            @for (c of cashAccounts(); track c.cashAccountID) { <option [ngValue]="c.cashAccountID">{{ c.accountName }} ({{ c.currencyCode }} {{ c.currentBalance | number:'1.0-0' }})</option> }
+          </select>
+          <input [(ngModel)]="confirm.transactionReference" name="txref" placeholder="Transfer reference / receipt no." class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+          <input [(ngModel)]="confirm.providerTransactionID" name="ptx" placeholder="Provider transaction id" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+          <button type="button" (click)="doConfirm()" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Confirm payment</button>
+        </div>
+      } @else if (isMine()) {
+        <p class="mt-5 border-t border-slate-100 pt-4 text-sm text-slate-500">You recorded this payment, so someone else must confirm it.</p>
+      }
+      @if (canRecord() || canApprove()) {
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <input [(ngModel)]="failReason" name="fail" placeholder="Reason the payment failed" class="min-w-72 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+          <button type="button" (click)="doFail()" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Mark as failed</button>
+        </div>
+      }
+    }
+  </section>
+}

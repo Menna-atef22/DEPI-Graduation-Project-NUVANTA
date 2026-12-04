@@ -1,197 +1,117 @@
 <div class="space-y-6">
 
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div>
-      <p class="text-sm text-teal-700 font-semibold">OVERVIEW</p>
-      <h1 class="text-2xl font-bold text-slate-800 mt-1">Dashboard</h1>
-      <p class="text-sm text-slate-500 mt-1">Here’s what’s happening across your business today.</p>
-    </div>
-    <div class="rounded-xl bg-white border border-slate-200 px-4 py-3 text-sm text-slate-500">
-      <span class="text-slate-800 font-semibold">November 2026</span>
-      <span class="ml-2">⌄</span>
-    </div>
+  <div>
+    <p class="text-sm text-teal-700 font-semibold">OVERVIEW</p>
+    <h1 class="text-2xl font-bold text-slate-800 mt-1">Dashboard</h1>
+    <p class="text-sm text-slate-500 mt-1">Welcome back, {{ auth.user()?.displayName }}. Figures are limited to what your role can see.</p>
   </div>
 
-  <!-- Financial KPI cards -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
-    @for (stat of stats; track stat.label) {
-      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-        <div class="flex items-center justify-between">
-          <p class="text-sm font-medium text-slate-500">{{ stat.label }}</p>
-          <span class="w-10 h-10 rounded-xl flex items-center justify-center text-lg"
-            [class.bg-teal-50]="stat.color === 'teal'"
-            [class.text-teal-700]="stat.color === 'teal'"
-            [class.bg-blue-50]="stat.color === 'blue'"
-            [class.text-blue-700]="stat.color === 'blue'"
-            [class.bg-amber-50]="stat.color === 'amber'"
-            [class.text-amber-700]="stat.color === 'amber'"
-            [class.bg-emerald-50]="stat.color === 'green'"
-            [class.text-emerald-700]="stat.color === 'green'">
-            {{ stat.icon }}
-          </span>
+  <app-alert [message]="error()" />
+
+  @if (loading()) {
+    <p class="text-sm text-slate-500">Loading…</p>
+  } @else {
+
+    <!-- Budget KPIs -->
+    @if (budget(); as b) {
+      <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <p class="text-sm font-medium text-slate-500">Approved budget</p>
+          <h2 class="text-2xl font-bold text-slate-800 mt-3">{{ b.currencyCode }} {{ b.approvedAmount | number:'1.0-0' }}</h2>
+          <p class="text-xs text-slate-400 mt-2">{{ b.budgetsCount }} budgets</p>
         </div>
-        <h2 class="text-2xl font-bold text-slate-800 mt-4">{{ stat.value }}</h2>
-        <p class="text-xs text-slate-400 mt-2">{{ stat.change }}</p>
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <p class="text-sm font-medium text-slate-500">Committed</p>
+          <h2 class="text-2xl font-bold text-sky-700 mt-3">{{ b.currencyCode }} {{ b.committedAmount | number:'1.0-0' }}</h2>
+          <p class="text-xs text-slate-400 mt-2">Reserved by approved requests</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <p class="text-sm font-medium text-slate-500">Spent</p>
+          <h2 class="text-2xl font-bold text-teal-700 mt-3">{{ b.currencyCode }} {{ b.spentAmount | number:'1.0-0' }}</h2>
+          <p class="text-xs text-slate-400 mt-2">Confirmed payments</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <p class="text-sm font-medium text-slate-500">Available</p>
+          <h2 class="text-2xl font-bold text-emerald-700 mt-3">{{ b.currencyCode }} {{ b.availableAmount | number:'1.0-0' }}</h2>
+          <p class="text-xs text-slate-400 mt-2">Approved − committed − spent</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <section class="xl:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-5 md:p-6">
+          <h2 class="font-bold text-slate-800">Budget by department</h2>
+          <p class="text-sm text-slate-400 mt-1 mb-4">Approved, committed and spent</p>
+          @if (b.departments.length === 0) {
+            <p class="text-sm text-slate-500">No approved allocations yet.</p>
+          }
+          <div class="relative h-72" [class.hidden]="b.departments.length === 0"><canvas #departmentChart></canvas></div>
+        </section>
+
+        <section class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm">
+          <p class="text-sm text-slate-400">Budget utilization</p>
+          <h2 class="text-3xl font-bold mt-2">{{ utilization().used | number:'1.0-0' }}%</h2>
+          <p class="text-xs text-slate-400 mt-1">Of the approved budget committed or spent</p>
+          <div class="h-3 rounded-full bg-slate-700 overflow-hidden mt-7 flex">
+            <div class="h-full bg-sky-400" [style.width.%]="utilization().committed"></div>
+            <div class="h-full bg-teal-400" [style.width.%]="utilization().spent"></div>
+          </div>
+          <div class="space-y-3 mt-6 text-sm">
+            <div class="flex justify-between"><span class="text-slate-300">Committed</span><span class="font-semibold">{{ utilization().committed | number:'1.0-0' }}%</span></div>
+            <div class="flex justify-between"><span class="text-slate-300">Spent</span><span class="font-semibold">{{ utilization().spent | number:'1.0-0' }}%</span></div>
+          </div>
+        </section>
       </div>
     }
-  </div>
 
-  <!-- Chart and budget summary -->
-  <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-
-    <section class="xl:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-5 md:p-6">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
-        <div>
-          <h2 class="font-bold text-slate-800">Budget vs Spending</h2>
-          <p class="text-sm text-slate-400 mt-1">Monthly financial performance</p>
+    <!-- Operations -->
+    @if (overview(); as o) {
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <a routerLink="/approvals" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:border-teal-300">
+          <p class="text-sm font-medium text-slate-500">Waiting for my approval</p>
+          <h2 class="text-3xl font-bold text-slate-800 mt-3">{{ o.myPendingApprovals ?? 0 }}</h2>
+        </a>
+        <a routerLink="/invoices" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:border-teal-300">
+          <p class="text-sm font-medium text-slate-500">Unpaid invoices</p>
+          <h2 class="text-3xl font-bold text-slate-800 mt-3">{{ o.unpaidInvoicesCount }}</h2>
+          <p class="text-xs text-slate-400 mt-2">{{ o.unpaidInvoicesAmount | number:'1.2-2' }} outstanding</p>
+        </a>
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <p class="text-sm font-medium text-slate-500">Payments completed</p>
+          <h2 class="text-3xl font-bold text-slate-800 mt-3">{{ o.paymentsCompletedAmount | number:'1.0-0' }}</h2>
         </div>
-        <span class="text-xs bg-teal-50 text-teal-700 rounded-lg px-3 py-2 font-semibold">Last 6 months</span>
-      </div>
-      <div class="relative h-72">
-        <canvas #financeChart></canvas>
-      </div>
-    </section>
-
-    <section class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm">
-      <p class="text-sm text-slate-400">Budget utilization</p>
-      <h2 class="text-3xl font-bold mt-2">55%</h2>
-      <p class="text-xs text-slate-400 mt-1">Of total budget committed and spent</p>
-
-      <div class="h-3 rounded-full bg-slate-700 overflow-hidden mt-7 flex">
-        <div class="h-full bg-teal-400" style="width:25%"></div>
-        <div class="h-full bg-amber-400" style="width:30%"></div>
+        <a routerLink="/inventory" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:border-teal-300">
+          <p class="text-sm font-medium text-slate-500">Low stock items</p>
+          <h2 class="text-3xl font-bold mt-3" [class]="o.lowStockItems > 0 ? 'text-amber-600' : 'text-slate-800'">{{ o.lowStockItems }}</h2>
+        </a>
       </div>
 
-      <div class="space-y-4 mt-7">
-        <div class="flex items-center justify-between text-sm">
-          <span class="flex items-center gap-2 text-slate-300">
-            <span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>
-            Committed
-          </span>
-          <span class="font-semibold">25%</span>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <h2 class="font-bold text-slate-800 mb-3">Purchase requests ({{ requestTotal() }})</h2>
+          @for (s of o.purchaseRequests; track s.status) {
+            <div class="flex justify-between border-t border-slate-100 py-2 text-sm"><span class="text-slate-600">{{ s.status }}</span><span class="font-semibold">{{ s.count }}</span></div>
+          } @empty { <p class="text-sm text-slate-500">No requests yet.</p> }
+        </section>
+        <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <h2 class="font-bold text-slate-800 mb-3">Purchase orders</h2>
+          @for (s of o.purchaseOrders; track s.status) {
+            <div class="flex justify-between border-t border-slate-100 py-2 text-sm"><span class="text-slate-600">{{ s.status }}</span><span class="font-semibold">{{ s.count }}</span></div>
+          } @empty { <p class="text-sm text-slate-500">No orders yet.</p> }
+        </section>
+      </div>
+    }
+
+    <!-- Cash -->
+    @if (cash(); as c) {
+      <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+        <h2 class="font-bold text-slate-800">Cash flow (last 30 days)</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
+          <div><p class="text-slate-500">Inflow</p><p class="text-lg font-semibold text-emerald-700">{{ c.totalInflow | number:'1.2-2' }}</p></div>
+          <div><p class="text-slate-500">Outflow</p><p class="text-lg font-semibold text-rose-700">{{ c.totalOutflow | number:'1.2-2' }}</p></div>
+          <div><p class="text-slate-500">Net</p><p class="text-lg font-semibold">{{ c.netCashFlow | number:'1.2-2' }}</p></div>
+          <div><p class="text-slate-500">Balance</p><p class="text-lg font-semibold">{{ c.totalBalance | number:'1.2-2' }}</p></div>
         </div>
-        <div class="flex items-center justify-between text-sm">
-          <span class="flex items-center gap-2 text-slate-300">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-            Spent
-          </span>
-          <span class="font-semibold">30%</span>
-        </div>
-        <div class="flex items-center justify-between text-sm">
-          <span class="flex items-center gap-2 text-slate-300">
-            <span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
-            Available
-          </span>
-          <span class="font-semibold">45%</span>
-        </div>
-      </div>
-
-      <a routerLink="/budget"
-        class="block text-center mt-8 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold py-3 text-sm transition">
-        View Budget Details
-      </a>
-    </section>
-  </div>
-
-  <!-- Transactions and approvals -->
-  <div class="grid grid-cols-1 2xl:grid-cols-3 gap-5">
-
-    <section class="2xl:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-      <div class="p-5 flex justify-between items-center border-b border-slate-100">
-        <div>
-          <h2 class="font-bold text-slate-800">Recent Transactions</h2>
-          <p class="text-xs text-slate-400 mt-1">Latest financial activities</p>
-        </div>
-        <a routerLink="/payments" class="text-sm font-semibold text-teal-700 hover:text-teal-900">View all</a>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left whitespace-nowrap">
-          <thead class="bg-slate-50 text-slate-500">
-            <tr>
-              <th class="px-5 py-3 font-semibold">Transaction</th>
-              <th class="px-5 py-3 font-semibold">Date</th>
-              <th class="px-5 py-3 font-semibold">Amount</th>
-              <th class="px-5 py-3 font-semibold">Status</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @for (item of transactions; track item.title) {
-              <tr>
-                <td class="px-5 py-4">
-                  <p class="font-semibold text-slate-700">{{ item.title }}</p>
-                  <p class="text-xs text-slate-400 mt-1">{{ item.category }}</p>
-                </td>
-                <td class="px-5 py-4 text-slate-500">{{ item.date }}</td>
-                <td class="px-5 py-4 font-semibold text-slate-700">{{ item.amount }}</td>
-                <td class="px-5 py-4">
-                  <span class="rounded-full px-3 py-1 text-xs font-semibold"
-                    [class.bg-emerald-50]="item.status === 'Paid' || item.status === 'Approved'"
-                    [class.text-emerald-700]="item.status === 'Paid' || item.status === 'Approved'"
-                    [class.bg-amber-50]="item.status === 'Pending'"
-                    [class.text-amber-700]="item.status === 'Pending'">
-                    {{ item.status }}
-                  </span>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-      <div class="flex justify-between items-center mb-5">
-        <div>
-          <h2 class="font-bold text-slate-800">Pending Approvals</h2>
-          <p class="text-xs text-slate-400 mt-1">Requests waiting for review</p>
-        </div>
-        <span class="rounded-lg bg-amber-50 text-amber-700 text-xs font-bold px-3 py-2">
-                {{ pendingApprovalsCount }} Pending
-        </span>
-      </div>
-
-      <div class="space-y-4">
-        @for (item of approvals; track item.id) {
-          <div class="border border-slate-100 rounded-xl p-4">
-            <div class="flex justify-between gap-2">
-              <span class="text-xs font-bold text-teal-700">{{ item.id }}</span>
-              <span class="text-xs text-slate-400">{{ item.amount }}</span>
-            </div>
-            <h3 class="font-semibold text-slate-800 text-sm mt-2">{{ item.title }}</h3>
-            <p class="text-xs text-slate-400 mt-1">Requested by {{ item.person }}</p>
-          </div>
-        }
-      </div>
-
-      <a routerLink="/approvals"
-        class="block text-center mt-5 rounded-xl border border-teal-100 text-teal-700 hover:bg-teal-50 py-3 text-sm font-semibold">
-        Review Requests
-      </a>
-    </section>
-  </div>
-
-  <!-- Low stock -->
-  <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-    <div class="flex justify-between items-center mb-4">
-      <div>
-        <h2 class="font-bold text-slate-800">Low Stock Alerts</h2>
-        <p class="text-xs text-slate-400 mt-1">Inventory items that need attention</p>
-      </div>
-      <a routerLink="/inventory" class="text-sm font-semibold text-teal-700">View Inventory</a>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-      @for (alert of alerts; track alert.item) {
-        <div class="flex items-center gap-3 rounded-xl bg-amber-50/70 border border-amber-100 p-4">
-          <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">!</span>
-          <div class="min-w-0">
-            <p class="font-semibold text-sm text-slate-800">{{ alert.item }}</p>
-            <p class="text-xs text-slate-500 mt-1">{{ alert.quantity }} · {{ alert.level }}</p>
-          </div>
-        </div>
-      }
-    </div>
-  </section>
-
+      </section>
+    }
+  }
 </div>

@@ -1,1 +1,54 @@
-<p>approvals works!</p>
+<app-page-header title="Approvals" subtitle="Requests waiting for your decision. You never see requests you created." />
+
+<app-alert [message]="error()" />
+<app-alert [message]="notice()" kind="success" />
+
+<div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+  <table class="min-w-full text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+      <tr><th class="px-4 py-3">Request</th><th class="px-4 py-3">Justification</th><th class="px-4 py-3">Level</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3"></th></tr>
+    </thead>
+    <tbody>
+      @for (i of items(); track i.approvalStepID) {
+        <tr class="border-t border-slate-100">
+          <td class="px-4 py-3 font-medium">#{{ i.purchaseRequestID }}</td>
+          <td class="max-w-xs truncate px-4 py-3">{{ i.justification }}</td>
+          <td class="px-4 py-3">Step {{ i.stepNumber }}</td>
+          <td class="px-4 py-3 text-right">{{ i.totalAmount | number:'1.2-2' }}</td>
+          <td class="px-4 py-3 text-right"><button type="button" (click)="open(i)" class="text-teal-700 hover:underline">Review</button></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">{{ loading() ? 'Loading…' : 'Nothing is waiting for you.' }}</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+<app-pager [page]="page()" [pageSize]="pageSize" [total]="total()" (pageChange)="load($event)" />
+
+@if (selected(); as d) {
+  <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold text-slate-800">Request #{{ d.request.purchaseRequestID }} · {{ d.request.expectedTotalAmount | number:'1.2-2' }}</h2>
+        <p class="mt-1 text-sm text-slate-600">{{ d.request.justification }}</p>
+      </div>
+      <button type="button" (click)="selected.set(null)" class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Close</button>
+    </div>
+
+    <table class="mt-4 min-w-full text-sm">
+      <thead class="text-left text-xs uppercase text-slate-500"><tr><th class="py-2">Item</th><th class="py-2 text-right">Qty</th><th class="py-2 text-right">Unit price</th><th class="py-2 text-right">Total</th></tr></thead>
+      <tbody>
+        @for (i of d.items; track i.requestItemID) {
+          <tr class="border-t border-slate-100"><td class="py-2">{{ i.itemDescription }}</td><td class="py-2 text-right">{{ i.quantity }}</td><td class="py-2 text-right">{{ i.estimatedUnitPrice | number:'1.2-2' }}</td><td class="py-2 text-right">{{ i.lineTotal | number:'1.2-2' }}</td></tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+      <input [(ngModel)]="comment" name="comment" placeholder="Comment (required to reject or return)" class="min-w-72 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <button type="button" (click)="decide('approve')" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Approve</button>
+      <button type="button" (click)="decide('return')" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white">Return</button>
+      <button type="button" (click)="decide('reject')" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reject</button>
+    </div>
+  </section>
+}

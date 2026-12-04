@@ -1,1 +1,28 @@
-<p>settings works!</p>
+<app-page-header title="Settings" subtitle="Your profile and password." />
+
+<app-alert [message]="error()" />
+<app-alert [message]="notice()" kind="success" />
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="rounded-2xl border border-slate-200 bg-white p-5">
+    <h2 class="font-semibold text-slate-800">Profile</h2>
+    <dl class="mt-4 space-y-3 text-sm">
+      <div class="flex justify-between"><dt class="text-slate-500">Name</dt><dd class="font-medium">{{ user()?.displayName }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">Email</dt><dd class="font-medium">{{ user()?.email }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">Roles</dt><dd class="font-medium">{{ user()?.roles?.join(', ') }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">Permissions</dt><dd class="font-medium">{{ permissionCount() }}</dd></div>
+    </dl>
+    <p class="mt-4 text-xs text-slate-500">Your access is decided by your roles on the server. Ask an administrator if something you need is missing.</p>
+  </section>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-5">
+    <h2 class="font-semibold text-slate-800">Change password</h2>
+    <form (ngSubmit)="changePassword()" class="mt-4 space-y-3">
+      <input name="cur" type="password" [(ngModel)]="form.current" placeholder="Current password" autocomplete="current-password" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <input name="new" type="password" [(ngModel)]="form.next" placeholder="New password" autocomplete="new-password" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <input name="conf" type="password" [(ngModel)]="form.confirm" placeholder="Repeat new password" autocomplete="new-password" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <p class="text-xs text-slate-500">8+ characters with upper and lower case, a digit and a symbol.</p>
+      <button type="submit" [disabled]="busy()" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60">Change password</button>
+    </form>
+  </section>
+</div>

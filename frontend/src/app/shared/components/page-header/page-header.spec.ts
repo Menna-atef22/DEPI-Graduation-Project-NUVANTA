@@ -1,21 +1,23 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { PageHeader } from './page-header';
 
 describe('PageHeader', () => {
-  let component: PageHeader;
-  let fixture: ComponentFixture<PageHeader>;
+  it('renders the title and the optional subtitle', () => {
+    const fixture = TestBed.createComponent(PageHeader);
+    fixture.componentRef.setInput('title', 'Budget');
+    fixture.componentRef.setInput('subtitle', 'Plan and track');
+    fixture.detectChanges();
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [PageHeader],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(PageHeader);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Budget');
+    expect(text).toContain('Plan and track');
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('omits the subtitle when none is given', () => {
+    const fixture = TestBed.createComponent(PageHeader);
+    fixture.componentRef.setInput('title', 'Users');
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('p').length).toBe(0);
   });
 });

@@ -1,1 +1,129 @@
-<p>purchase-requests works!</p>
+<app-page-header title="Purchase Requests" subtitle="Request goods or services against an approved budget.">
+  <select [(ngModel)]="status" (change)="load(1)" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Filter by status">
+    <option value="">All statuses</option>
+    <option>Draft</option><option>PendingApproval</option><option>Returned</option><option>Approved</option><option>Rejected</option>
+  </select>
+  <label class="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" [(ngModel)]="mineOnly" (change)="load(1)"> Mine only</label>
+  @if (canCreate()) {
+    <button type="button" (click)="showCreate.set(!showCreate())" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">New request</button>
+  }
+</app-page-header>
+
+<app-alert [message]="error()" />
+<app-alert [message]="notice()" kind="success" />
+
+@if (showCreate()) {
+  <form (ngSubmit)="create()" class="mb-6 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="grid gap-4 md:grid-cols-3">
+      <label class="text-sm font-medium text-slate-600">Department
+        <select name="dept" [(ngModel)]="form.departmentID" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+          <option [ngValue]="null">Select…</option>
+          @for (d of departments(); track d.departmentID) { <option [ngValue]="d.departmentID">{{ d.departmentName }}</option> }
+        </select>
+      </label>
+      <label class="text-sm font-medium text-slate-600">Approved budget
+        <select name="budget" [(ngModel)]="form.budgetID" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+          <option [ngValue]="null">Select…</option>
+          @for (b of budgets(); track b.budgetID) { <option [ngValue]="b.budgetID">{{ b.budgetName }}</option> }
+        </select>
+      </label>
+      <label class="text-sm font-medium text-slate-600">Cost center (optional)
+        <select name="cc" [(ngModel)]="form.costCenterID" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+          <option [ngValue]="null">None</option>
+          @for (c of costCenters(); track c.costCenterID) { <option [ngValue]="c.costCenterID">{{ c.costCenterName }}</option> }
+        </select>
+      </label>
+    </div>
+    <label class="block text-sm font-medium text-slate-600">Justification
+      <textarea name="why" [(ngModel)]="form.justification" rows="2" maxlength="2000" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2"></textarea>
+    </label>
+
+    <div>
+      <p class="text-sm font-medium text-slate-600">Items</p>
+      @for (it of items; track $index) {
+        <div class="mt-2 grid gap-2 md:grid-cols-[1fr_8rem_10rem_auto]">
+          <input [name]="'desc' + $index" [(ngModel)]="it.itemDescription" placeholder="Description" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+          <input [name]="'qty' + $index" type="number" min="0" step="0.01" [(ngModel)]="it.quantity" placeholder="Qty" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+          <input [name]="'price' + $index" type="number" min="0" step="0.01" [(ngModel)]="it.estimatedUnitPrice" placeholder="Unit price" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+          <button type="button" (click)="removeItem($index)" [disabled]="items.length === 1" class="rounded-lg border border-slate-200 px-3 text-sm disabled:opacity-40" aria-label="Remove item">×</button>
+        </div>
+      }
+      <div class="mt-3 flex items-center justify-between">
+        <button type="button" (click)="addItem()" class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Add item</button>
+        <p class="text-sm text-slate-600">Estimated total: <strong>{{ formTotal() | number:'1.2-2' }}</strong></p>
+      </div>
+    </div>
+
+    <div class="flex gap-2">
+      <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Save draft</button>
+      <button type="button" (click)="showCreate.set(false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+    </div>
+  </form>
+}
+
+<div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+  <table class="min-w-full text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+      <tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Justification</th><th class="px-4 py-3">Department</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr>
+    </thead>
+    <tbody>
+      @for (r of requests(); track r.purchaseRequestID) {
+        <tr class="border-t border-slate-100">
+          <td class="px-4 py-3 font-medium">{{ r.purchaseRequestID }}</td>
+          <td class="max-w-xs truncate px-4 py-3">{{ r.justification }}</td>
+          <td class="px-4 py-3">{{ departmentName(r.departmentID) }}</td>
+          <td class="px-4 py-3 text-right">{{ r.expectedTotalAmount | number:'1.2-2' }}</td>
+          <td class="px-4 py-3"><app-status-badge [status]="r.status" /></td>
+          <td class="px-4 py-3 text-right"><button type="button" (click)="open(r)" class="text-teal-700 hover:underline">Open</button></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">{{ loading() ? 'Loading…' : 'No purchase requests found.' }}</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+<app-pager [page]="page()" [pageSize]="pageSize" [total]="total()" (pageChange)="load($event)" />
+
+@if (detail(); as d) {
+  <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold text-slate-800">Request #{{ d.request.purchaseRequestID }} <app-status-badge [status]="d.request.status" /></h2>
+        <p class="mt-1 text-sm text-slate-600">{{ d.request.justification }}</p>
+      </div>
+      <div class="flex gap-2">
+        @if (isMine() && (d.request.status === 'Draft' || d.request.status === 'Returned')) {
+          <button type="button" (click)="submit()" class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white">Submit for approval</button>
+        }
+        <button type="button" (click)="detail.set(null)" class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Close</button>
+      </div>
+    </div>
+
+    <table class="mt-4 min-w-full text-sm">
+      <thead class="text-left text-xs uppercase text-slate-500"><tr><th class="py-2">Item</th><th class="py-2 text-right">Qty</th><th class="py-2 text-right">Unit price</th><th class="py-2 text-right">Total</th></tr></thead>
+      <tbody>
+        @for (i of d.items; track i.requestItemID) {
+          <tr class="border-t border-slate-100"><td class="py-2">{{ i.itemDescription }}</td><td class="py-2 text-right">{{ i.quantity }}</td><td class="py-2 text-right">{{ i.estimatedUnitPrice | number:'1.2-2' }}</td><td class="py-2 text-right">{{ i.lineTotal | number:'1.2-2' }}</td></tr>
+        }
+      </tbody>
+    </table>
+
+    @if (d.steps.length) {
+      <h3 class="mt-5 text-sm font-semibold text-slate-700">Approval chain</h3>
+      <ol class="mt-2 space-y-1 text-sm">
+        @for (s of d.steps; track s.approvalStepID) {
+          <li class="flex items-center gap-2"><span class="w-6 text-slate-400">{{ s.stepNumber }}.</span><app-status-badge [status]="s.status" />
+            <span class="text-slate-500">{{ s.assignedTo ? 'Direct manager' : 'Role approval' }}</span></li>
+        }
+      </ol>
+    }
+    @if (d.history.length) {
+      <h3 class="mt-5 text-sm font-semibold text-slate-700">History</h3>
+      <ul class="mt-2 space-y-1 text-sm text-slate-600">
+        @for (h of d.history; track h.approvalActionID) {
+          <li>{{ h.actionType }} by user #{{ h.actionBy }} @if (h.comments) { — {{ h.comments }} }</li>
+        }
+      </ul>
+    }
+  </section>
+}

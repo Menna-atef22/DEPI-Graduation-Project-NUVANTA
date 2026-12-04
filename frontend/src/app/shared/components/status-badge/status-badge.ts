@@ -1,33 +1,28 @@
 import { Component, input } from '@angular/core';
 
 @Component({
-  imports: [],
   selector: 'app-status-badge',
-  styleUrl: './status-badge.css',
-  templateUrl: './status-badge.html',
-  template: `
-    <span class="px-2 py-1 rounded-full text-xs font-medium" [class]="color()">
-      {{ status() }}
-    </span>
-  `,
+  template: `<span class="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium" [class]="color()">{{ status() }}</span>`,
 })
 export class StatusBadge {
   status = input.required<string>();
 
-  private map: Record<string, string> = {
-    Pending: 'bg-yellow-100 text-yellow-800',
-    Approved: 'bg-green-100 text-green-800',
-    Succeeded: 'bg-green-100 text-green-800',
-    Paid: 'bg-green-100 text-green-800',
-    Active: 'bg-green-100 text-green-800',
-    'In Stock': 'bg-green-100 text-green-800',
-    Rejected: 'bg-red-100 text-red-800',
-    Failed: 'bg-red-100 text-red-800',
-    Overdue: 'bg-red-100 text-red-800',
-    Inactive: 'bg-gray-200 text-gray-700',
-    'Low Stock': 'bg-orange-100 text-orange-800',
+  private static readonly green = 'bg-green-100 text-green-800';
+  private static readonly yellow = 'bg-yellow-100 text-yellow-800';
+  private static readonly red = 'bg-red-100 text-red-800';
+  private static readonly blue = 'bg-blue-100 text-blue-800';
+  private static readonly gray = 'bg-gray-100 text-gray-700';
+
+  private readonly map: Record<string, string> = {
+    Draft: StatusBadge.gray, Unpaid: StatusBadge.gray, Inactive: StatusBadge.gray, Cancelled: StatusBadge.gray,
+    Submitted: StatusBadge.blue, PendingApproval: StatusBadge.yellow, Pending: StatusBadge.yellow, Returned: StatusBadge.yellow,
+    PartiallyPaid: StatusBadge.yellow, PartiallyReceived: StatusBadge.yellow, Mismatch: StatusBadge.red,
+    Approved: StatusBadge.green, Matched: StatusBadge.green, Paid: StatusBadge.green, Completed: StatusBadge.green,
+    Active: StatusBadge.green, Issued: StatusBadge.blue, Received: StatusBadge.green, Posted: StatusBadge.green,
+    Rejected: StatusBadge.red, Failed: StatusBadge.red, Overdue: StatusBadge.red,
   };
-  color(){
-    return this.map[this.status()] ?? 'bg-gray-100 text-gray-700';
+
+  color(): string {
+    return this.map[this.status()] ?? StatusBadge.gray;
   }
 }

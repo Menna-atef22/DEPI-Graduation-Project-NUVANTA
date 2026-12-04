@@ -1,17 +1,18 @@
-import { Component ,input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
-  imports: [],
   selector: 'app-page-header',
-  styleUrl: './page-header.css',
-  templateUrl: './page-header.html',
   template: `
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-xl font-semibold text-slate-800">{{ title() }}</h2>
-      <ng-content />
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-semibold text-slate-800">{{ title() }}</h1>
+        @if (subtitle()) { <p class="text-sm text-slate-500">{{ subtitle() }}</p> }
+      </div>
+      <div class="flex flex-wrap items-center gap-2"><ng-content /></div>
     </div>
   `,
 })
 export class PageHeader {
   title = input.required<string>();
+  subtitle = input<string>('');
 }

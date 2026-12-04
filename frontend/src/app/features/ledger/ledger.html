@@ -1,0 +1,65 @@
+<app-page-header title="General Ledger" subtitle="Posted entries are immutable. A mistake is corrected with a reversal entry." />
+
+<app-alert [message]="error()" />
+<app-alert [message]="notice()" kind="success" />
+
+<div class="mb-4 flex gap-2 border-b border-slate-200" role="tablist">
+  <button type="button" role="tab" (click)="tab.set('entries')" [attr.aria-selected]="tab() === 'entries'" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'entries' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Journal entries</button>
+  <button type="button" role="tab" (click)="tab.set('accounts')" [attr.aria-selected]="tab() === 'accounts'" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'accounts' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Chart of accounts</button>
+</div>
+
+@if (tab() === 'entries') {
+  <select [(ngModel)]="sourceType" (change)="load(1)" class="mb-4 rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Source">
+    <option value="">All sources</option><option>SupplierInvoice</option><option>Payment</option><option>CashTransaction</option><option>Reversal</option>
+  </select>
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Description</th><th class="px-4 py-3">Source</th><th class="px-4 py-3 text-right">Debit</th><th class="px-4 py-3 text-right">Credit</th><th class="px-4 py-3"></th></tr></thead>
+      <tbody>
+        @for (e of entries(); track e.ledgerEntryID) {
+          <tr class="border-t border-slate-100">
+            <td class="px-4 py-3 font-medium">{{ e.ledgerEntryID }}</td><td class="px-4 py-3">{{ e.entryDate }}</td>
+            <td class="max-w-xs truncate px-4 py-3">{{ e.description }}</td><td class="px-4 py-3">{{ e.sourceType }} {{ e.sourceID }}</td>
+            <td class="px-4 py-3 text-right">{{ e.totalDebit | number:'1.2-2' }}</td><td class="px-4 py-3 text-right">{{ e.totalCredit | number:'1.2-2' }}</td>
+            <td class="px-4 py-3 text-right">@if (e.reversedByEntryID) { <span class="text-xs text-slate-400">reversed</span> } <button type="button" (click)="open(e)" class="ml-2 text-teal-700 hover:underline">Open</button></td>
+          </tr>
+        } @empty { <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No journal entries.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [page]="page()" [pageSize]="pageSize" [total]="total()" (pageChange)="load($event)" />
+
+  @if (detail(); as d) {
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div><h2 class="text-lg font-semibold text-slate-800">Entry #{{ d.entry.ledgerEntryID }} · {{ d.entry.status }}</h2><p class="text-sm text-slate-500">{{ d.entry.description }}</p></div>
+        <button type="button" (click)="detail.set(null)" class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Close</button>
+      </div>
+      <table class="mt-4 min-w-full text-sm">
+        <thead class="text-left text-xs uppercase text-slate-500"><tr><th class="py-2">Account</th><th class="py-2 text-right">Debit</th><th class="py-2 text-right">Credit</th></tr></thead>
+        <tbody>
+          @for (l of d.lines; track l.ledgerEntryLineID) {
+            <tr class="border-t border-slate-100"><td class="py-2">{{ l.accountCode }} · {{ l.accountName }}</td><td class="py-2 text-right">{{ l.debitAmount | number:'1.2-2' }}</td><td class="py-2 text-right">{{ l.creditAmount | number:'1.2-2' }}</td></tr>
+          }
+        </tbody>
+      </table>
+      @if (canReverse() && d.entry.status === 'Posted' && !d.entry.reversedByEntryID && d.entry.sourceType !== 'Reversal') {
+        <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+          <input [(ngModel)]="reason" name="reason" placeholder="Reason for the reversal" class="min-w-72 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+          <button type="button" (click)="reverse()" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Reverse entry</button>
+        </div>
+      }
+    </section>
+  }
+}
+
+@if (tab() === 'accounts') {
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Code</th><th class="px-4 py-3">Account</th><th class="px-4 py-3">Type</th></tr></thead>
+      <tbody>
+        @for (a of accounts(); track a.accountID) { <tr class="border-t border-slate-100"><td class="px-4 py-3 font-mono">{{ a.accountCode }}</td><td class="px-4 py-3">{{ a.accountName }}</td><td class="px-4 py-3">{{ a.accountType }}</td></tr> }
+      </tbody>
+    </table>
+  </div>
+}

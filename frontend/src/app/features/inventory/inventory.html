@@ -1,1 +1,60 @@
-<p>inventory works!</p>
+<app-page-header title="Inventory" subtitle="Stock changes only through goods receipts and stock movements." />
+
+<app-alert [message]="error()" />
+
+<div class="mb-4 flex gap-2 border-b border-slate-200" role="tablist">
+  <button type="button" role="tab" (click)="tab.set('stock')" [attr.aria-selected]="tab() === 'stock'" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'stock' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Stock by warehouse</button>
+  <button type="button" role="tab" (click)="tab.set('items')" [attr.aria-selected]="tab() === 'items'" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'items' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Items</button>
+  <button type="button" role="tab" (click)="tab.set('low')" [attr.aria-selected]="tab() === 'low'" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'low' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Low stock @if (lowCount() > 0) { <span class="ml-1 rounded-full bg-amber-100 px-2 text-xs text-amber-800">{{ lowCount() }}</span> }</button>
+</div>
+
+@if (tab() === 'stock') {
+  @if (warehouses().length) {
+    <select [(ngModel)]="warehouseID" (change)="loadStock(1)" class="mb-4 rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Warehouse">
+      <option [ngValue]="null">All warehouses</option>
+      @for (w of warehouses(); track w.warehouseID) { <option [ngValue]="w.warehouseID">{{ w.warehouseName }}</option> }
+    </select>
+  }
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Item</th><th class="px-4 py-3">SKU</th><th class="px-4 py-3">Warehouse</th><th class="px-4 py-3 text-right">On hand</th></tr></thead>
+      <tbody>
+        @for (s of stock(); track s.itemID + '-' + s.warehouseID) {
+          <tr class="border-t border-slate-100"><td class="px-4 py-3 font-medium">{{ s.itemName }}</td><td class="px-4 py-3">{{ s.sku }}</td><td class="px-4 py-3">{{ s.warehouseName }}</td><td class="px-4 py-3 text-right">{{ s.quantityOnHand | number:'1.0-2' }} {{ s.unitOfMeasure }}</td></tr>
+        } @empty { <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No stock recorded.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [page]="stockPage()" [pageSize]="pageSize" [total]="stockTotal()" (pageChange)="loadStock($event)" />
+}
+
+@if (tab() === 'items') {
+  <div class="mb-4 flex gap-2">
+    <input [(ngModel)]="search" (keyup.enter)="loadItems(1)" name="q" placeholder="Search items" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+    <button type="button" (click)="loadItems(1)" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">Search</button>
+  </div>
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Item</th><th class="px-4 py-3">SKU</th><th class="px-4 py-3 text-right">Minimum</th><th class="px-4 py-3 text-right">On hand</th></tr></thead>
+      <tbody>
+        @for (i of items(); track i.itemID) {
+          <tr class="border-t border-slate-100"><td class="px-4 py-3 font-medium">{{ i.itemName }}</td><td class="px-4 py-3">{{ i.sku }}</td><td class="px-4 py-3 text-right">{{ i.minimumStockLevel ?? '—' }}</td><td class="px-4 py-3 text-right">{{ i.quantityOnHand | number:'1.0-2' }} {{ i.unitOfMeasure }}</td></tr>
+        } @empty { <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No items found.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [page]="itemPage()" [pageSize]="pageSize" [total]="itemTotal()" (pageChange)="loadItems($event)" />
+}
+
+@if (tab() === 'low') {
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Item</th><th class="px-4 py-3">Warehouse</th><th class="px-4 py-3 text-right">Minimum</th><th class="px-4 py-3 text-right">On hand</th></tr></thead>
+      <tbody>
+        @for (a of low(); track a.itemID + '-' + a.warehouseID) {
+          <tr class="border-t border-slate-100"><td class="px-4 py-3 font-medium">{{ a.itemName }} <span class="text-slate-400">{{ a.sku }}</span></td><td class="px-4 py-3">{{ a.warehouseName || 'All' }}</td><td class="px-4 py-3 text-right">{{ a.minimumStockLevel ?? '—' }}</td><td class="px-4 py-3 text-right font-semibold text-amber-700">{{ a.quantityOnHand | number:'1.0-2' }}</td></tr>
+        } @empty { <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">Nothing is below its minimum level.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+}

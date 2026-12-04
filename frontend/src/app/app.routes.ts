@@ -1,78 +1,70 @@
 import { Routes } from '@angular/router';
 
-import { Login } from './features/auth/login/login';
-import { Dashboard } from './features/dashboard/dashboard';
-import { ModulePage } from './shared/components/module-page/module-page';
+import { authGuard, guestGuard, permissionGuard } from './core/auth/auth.guard';
 import { MainLayout } from './layout/main-layout/main-layout';
 
+/**
+ * `permissions` in route data = at least one is required (the guard only hides pages: the API enforces them).
+ * Names come from the permission catalogue seeded in database/NUVANTA_GROUP10_AUTHZ_HIERARCHY_SQLSERVER.sql.
+ */
 export const routes: Routes = [
-  {
-        path: '',
-        redirectTo: 'login',
-        pathMatch: 'full'
-  },
-
+  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   {
     path: 'login',
-    component: Login
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
   },
   {
     path: '',
     component: MainLayout,
+    canActivate: [authGuard],
     children: [
+      { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
       {
-        path: 'dashboard',
-        component: Dashboard
+        path: 'budget', canActivate: [permissionGuard], data: { permissions: ['Budget.View'] },
+        loadComponent: () => import('./features/budget/budget').then((m) => m.Budget),
       },
       {
-        path: 'budget',
-        component: ModulePage,
-        data: { module: 'budget' }
+        path: 'purchase-requests', canActivate: [permissionGuard], data: { permissions: ['Request.View'] },
+        loadComponent: () => import('./features/purchase-requests/purchase-requests').then((m) => m.PurchaseRequests),
       },
       {
-        path: 'purchase-requests',
-        component: ModulePage,
-        data: { module: 'purchase-requests' }
+        path: 'approvals', canActivate: [permissionGuard], data: { permissions: ['Approval.View'] },
+        loadComponent: () => import('./features/approvals/approvals').then((m) => m.Approvals),
       },
       {
-        path: 'approvals',
-        component: ModulePage,
-        data: { module: 'approvals' }
+        path: 'suppliers', canActivate: [permissionGuard], data: { permissions: ['Supplier.View', 'PO.View'] },
+        loadComponent: () => import('./features/suppliers/suppliers').then((m) => m.Suppliers),
       },
       {
-        path: 'suppliers',
-        component: ModulePage,
-        data: { module: 'suppliers' }
+        path: 'inventory', canActivate: [permissionGuard], data: { permissions: ['Inventory.View'] },
+        loadComponent: () => import('./features/inventory/inventory').then((m) => m.Inventory),
       },
       {
-        path: 'inventory',
-        component: ModulePage,
-        data: { module: 'inventory' }
+        path: 'invoices', canActivate: [permissionGuard], data: { permissions: ['Invoice.View'] },
+        loadComponent: () => import('./features/invoices/invoices').then((m) => m.Invoices),
       },
       {
-        path: 'invoices',
-        component: ModulePage,
-        data: { module: 'invoices' }
+        path: 'payments', canActivate: [permissionGuard], data: { permissions: ['Payment.View'] },
+        loadComponent: () => import('./features/payments/payments').then((m) => m.Payments),
       },
       {
-        path: 'payments',
-        component: ModulePage,
-        data: { module: 'payments' }
+        path: 'ledger', canActivate: [permissionGuard], data: { permissions: ['Ledger.View'] },
+        loadComponent: () => import('./features/ledger/ledger').then((m) => m.Ledger),
       },
       {
-        path: 'users',
-        component: ModulePage,
-        data: { module: 'users' }
+        path: 'users', canActivate: [permissionGuard], data: { permissions: ['Users.View'] },
+        loadComponent: () => import('./features/users/users').then((m) => m.Users),
+      },
+      {
+        path: 'notifications',
+        loadComponent: () => import('./features/notifications/notifications').then((m) => m.Notifications),
       },
       {
         path: 'settings',
-        component: ModulePage,
-        data: { module: 'settings' }
-      }
-    ]
+        loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
+      },
+    ],
   },
-  {
-    path: '**',
-    redirectTo: 'dashboard'
-  }
+  { path: '**', redirectTo: 'dashboard' },
 ];

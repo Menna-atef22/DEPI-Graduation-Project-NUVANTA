@@ -1,0 +1,113 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { environment } from '../config/environment';
+import * as M from './models';
+
+type Query = Record<string, string | number | boolean | null | undefined>;
+
+function params(query: Query = {}): HttpParams {
+  let p = new HttpParams();
+  for (const [k, v] of Object.entries(query)) if (v !== null && v !== undefined && v !== '') p = p.set(k, String(v));
+  return p;
+}
+
+/**
+ * Typed access to every NUVANTA endpoint the UI uses. Identity (user, company) is never sent:
+ * the API reads it from the access token.
+ */
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly http = inject(HttpClient);
+  private readonly base = environment.apiBaseUrl;
+
+  private get<T>(path: string, query?: Query): Observable<T> { return this.http.get<T>(`${this.base}${path}`, { params: params(query) }); }
+  private post<T>(path: string, body: unknown = {}): Observable<T> { return this.http.post<T>(`${this.base}${path}`, body); }
+  private put<T>(path: string, body: unknown): Observable<T> { return this.http.put<T>(`${this.base}${path}`, body); }
+
+  // dashboard
+  dashboardOverview() { return this.get<M.DashboardOverview>('/dashboard/overview'); }
+  dashboardBudget() { return this.get<M.DashboardBudget>('/dashboard/budget'); }
+  dashboardCashFlow() { return this.get<M.DashboardCashFlow>('/dashboard/cash-flow'); }
+
+  // organization
+  departments(pageSize = 100) { return this.get<M.Paged<M.Department> | M.Department[]>('/departments', { pageSize }); }
+  costCenters() { return this.get<M.CostCenter[]>('/cost-centers'); }
+
+  // budgets
+  periods() { return this.get<M.FinancialPeriod[]>('/financial-periods'); }
+  budgets(q: Query) { return this.get<M.Paged<M.Budget>>('/budgets', q); }
+  budget(id: number) { return this.get<M.BudgetDetail>(`/budgets/${id}`); }
+  budgetSummary(id: number) { return this.get<M.BudgetSummary>(`/budgets/${id}/summary`); }
+  createBudget(b: { financialPeriodID: number; budgetName: string; totalAmount: number; currencyCode: string }) { return this.post<M.Budget>('/budgets', b); }
+  saveAllocations(id: number, allocations: { allocationId: number | null; departmentId: number | null; costCenterId: number | null; categoryId: number | null; allocatedAmount: number }[]) {
+    return this.post<M.BudgetDetail>(`/budgets/${id}/allocations`, { allocations });
+  }
+  submitBudget(id: number) { return this.post<M.Budget>(`/budgets/${id}/submit`); }
+  approveBudget(id: number) { return this.post<M.Budget>(`/budgets/${id}/approve`); }
+  rejectBudget(id: number, reson: string) { return this.post<M.Budget>(`/budgets/${id}/reject`, { reson }); }
+
+  // purchase requests and approvals
+  purchaseRequests(q: Query) { return this.get<M.Paged<M.PurchaseRequest>>('/purchase-requests', q); }
+  purchaseRequest(id: number) { return this.get<M.PurchaseRequestDetail>(`/purchase-requests/${id}`); }
+  createPurchaseRequest(r: M.CreatePurchaseRequest) { return this.post<M.PurchaseRequestDetail>('/purchase-requests', r); }
+  submitPurchaseRequest(id: number) { return this.post<M.PurchaseRequestDetail>(`/purchase-requests/${id}/submit`); }
+  approvePurchaseRequest(id: number, comments: string | null) { return this.post<M.PurchaseRequestDetail>(`/purchase-requests/${id}/approve`, { comments }); }
+  rejectPurchaseRequest(id: number, reason: string) { return this.post<M.PurchaseRequestDetail>(`/purchase-requests/${id}/reject`, { reason }); }
+  returnPurchaseRequest(id: number, reason: string) { return this.post<M.PurchaseRequestDetail>(`/purchase-requests/${id}/return`, { reason }); }
+  approvalInbox(page = 1, pageSize = 20) { return this.get<M.Paged<M.ApprovalInboxItem>>('/approvals/inbox', { page, pageSize }); }
+  approvalRules() { return this.get<M.ApprovalRule[]>('/approval-rules'); }
+
+  // suppliers and purchase orders
+  suppliers(q: Query) { return this.get<M.Paged<M.Supplier>>('/suppliers', q); }
+  createSupplier(s: { supplierName: string; taxNumber: string | null; email: string | null; phone: string | null; address: string | null }) { return this.post<M.Supplier>('/suppliers', s); }
+  purchaseOrders(q: Query) { return this.get<M.Paged<M.PurchaseOrder>>('/purchase-orders', q); }
+  purchaseOrder(id: number) { return this.get<M.PurchaseOrderDetail>(`/purchase-orders/${id}`); }
+  createPurchaseOrder(o: { purchaseRequestID: number; supplierID: number; expectedDeliveryDate: string | null; deliveryAddress: string | null }) { return this.post<M.PurchaseOrderDetail>('/purchase-orders', o); }
+  submitPurchaseOrder(id: number) { return this.post<M.PurchaseOrderDetail>(`/purchase-orders/${id}/submit`); }
+  cancelPurchaseOrder(id: number) { return this.post<M.PurchaseOrderDetail>(`/purchase-orders/${id}/cancel`, {}); }
+
+  // inventory
+  warehouses() { return this.get<M.Warehouse[]>('/inventory/warehouses'); }
+  inventoryItems(q: Query) { return this.get<M.Paged<M.InventoryItem>>('/inventory/items', q); }
+  inventoryStock(q: Query) { return this.get<M.Paged<M.Stock>>('/inventory/stock', q); }
+  lowStock() { return this.get<M.LowStockAlert[]>('/inventory/alerts/low-stock'); }
+  createGoodsReceipt(r: { purchaseOrderID: number; warehouseID: number; notes: string | null; lines: { purchaseOrderItemID: number; receivedQuantity: number; acceptedQuantity: number; rejectedQuantity: number; notes: string | null }[] }) {
+    return this.post<unknown>('/goods-receipts', r);
+  }
+
+  // invoices and payments
+  invoices(q: Query) { return this.get<M.Paged<M.SupplierInvoice>>('/supplier-invoices', q); }
+  invoice(id: number) { return this.get<M.InvoiceDetail>(`/supplier-invoices/${id}`); }
+  createInvoice(i: { purchaseOrderID: number; invoiceNumber: string; invoiceDate: string; dueDate: string | null; lines: { purchaseOrderItemID: number; description: string | null; quantity: number; unitPrice: number; taxAmount: number; discountAmount: number }[] }) {
+    return this.post<M.InvoiceDetail>('/supplier-invoices', i);
+  }
+  validateInvoice(id: number) { return this.post<M.InvoiceDetail>(`/supplier-invoices/${id}/validate`); }
+  payments(q: Query) { return this.get<M.Paged<M.Payment>>('/payments', q); }
+  payment(id: number) { return this.get<M.PaymentDetail>(`/payments/${id}`); }
+  createPayment(p: { supplierID: number; paymentMethod: string; providerName: string | null; paymentReference: string; notes: string | null; allocations: { supplierInvoiceID: number; amount: number }[] }) {
+    return this.post<M.PaymentDetail>('/payments', p);
+  }
+  confirmPayment(id: number, c: { cashAccountID: number; transactionReference: string | null; providerTransactionID: string | null }) { return this.post<M.PaymentDetail>(`/payments/${id}/confirm`, c); }
+  failPayment(id: number, reason: string) { return this.post<M.PaymentDetail>(`/payments/${id}/fail`, { reason }); }
+  cashAccounts() { return this.get<M.CashAccount[]>('/cash-transactions/accounts'); }
+
+  // ledger
+  ledgerAccounts() { return this.get<M.LedgerAccount[]>('/ledger/accounts'); }
+  journalEntries(q: Query) { return this.get<M.Paged<M.JournalEntry>>('/ledger/journal-entries', q); }
+  journalEntry(id: number) { return this.get<M.JournalEntryDetail>(`/ledger/journal-entries/${id}`); }
+  reverseJournalEntry(id: number, reason: string) { return this.post<M.JournalEntryDetail>(`/ledger/journal-entries/${id}/reverse`, { reason }); }
+
+  // notifications
+  notifications(q: Query) { return this.get<M.Paged<M.AppNotification>>('/notifications', q); }
+  unreadCount() { return this.get<{ count: number }>('/notifications/unread-count'); }
+  markNotificationRead(id: number) { return this.post<void>(`/notifications/${id}/read`); }
+
+  // administration
+  users(q: Query) { return this.get<M.Paged<M.UserListItem>>('/users', q); }
+  createUser(u: { branchID: number | null; departmentID: number | null; managerUserID: number | null; firstName: string; lastName: string; email: string; password: string; roleIds: number[] }) { return this.post<unknown>('/users', u); }
+  setUserActive(id: number, active: boolean) { return this.post<unknown>(`/users/${id}/${active ? 'activate' : 'deactivate'}`); }
+  roles() { return this.get<M.RoleDetail[]>('/roles'); }
+  auditLogs(q: Query) { return this.get<M.Paged<M.AuditLog>>('/audit-logs', q); }
+}

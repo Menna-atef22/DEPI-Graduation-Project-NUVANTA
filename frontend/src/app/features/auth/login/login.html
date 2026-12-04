@@ -26,9 +26,9 @@
         <input
           type="email"
           name="email"
-          [(ngModel)]="email"
+          [(ngModel)]="email" autocomplete="username"
           required
-          placeholder="admin@nuvanta.com"
+          placeholder="you@company.com"
           class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3.5 outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10">
       </label>
 
@@ -37,29 +37,25 @@
         <input
           type="password"
           name="password"
-          [(ngModel)]="password"
+          [(ngModel)]="password" autocomplete="current-password"
           required
           placeholder="Enter your password"
           class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3.5 outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10">
       </label>
 
-      @if (error) {
-        <p class="text-sm text-rose-600">{{ error }}</p>
+      @if (error()) {
+        <p class="text-sm text-rose-600" role="alert">{{ error() }}</p>
       }
 
       <button
         type="submit"
-        class="w-full rounded-xl bg-teal-600 py-3.5 text-white font-bold shadow-lg shadow-teal-600/20 hover:bg-teal-700 transition">
-        Sign In
+        [disabled]="busy()"
+        class="w-full rounded-xl bg-teal-600 py-3.5 text-white font-bold shadow-lg shadow-teal-600/20 hover:bg-teal-700 transition disabled:opacity-60">
+        {{ busy() ? 'Signing in…' : 'Sign In' }}
       </button>
 
     </form>
 
-    <div class="mt-6 rounded-xl bg-slate-50 p-4">
-      <p class="text-xs font-bold text-slate-500">DEMO ACCESS</p>
-      <p class="text-xs text-slate-500 mt-2">Email: admin@nuvanta.com</p>
-      <p class="text-xs text-slate-500 mt-1">Password: 123456</p>
-    </div>
 
     <p class="text-center text-xs text-slate-400 mt-7">
       © 2026 NUVANTA. All rights reserved.
