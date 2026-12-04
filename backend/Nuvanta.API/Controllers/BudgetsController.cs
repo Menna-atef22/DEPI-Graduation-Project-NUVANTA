@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
@@ -16,6 +17,7 @@ namespace Nuvanta.API.Controllers
         private readonly IBudgetServices _budgetServices;
         public BudgetsController(IBudgetServices budgetServices )=>  _budgetServices = budgetServices;
 
+        [HasPermission("Budget.View")]
         [HttpGet]
         public async Task<ActionResult<PagedResult<BudgetDtos>>> GetAll([FromQuery] int companyId, [FromQuery] int? financialPeriodId, [FromQuery] string? status, [FromQuery] int? departmentId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10,  CancellationToken ct = default)
         {
@@ -24,6 +26,7 @@ namespace Nuvanta.API.Controllers
             return Ok(await _budgetServices.GetBudgetsByCompanyAsync(companyId, financialPeriodId, status, departmentId, page, pageSize, ct));
         }
 
+        [HasPermission("Budget.View")]
         [HttpGet("{budgetId:int}")]
         public async Task<ActionResult<BudgetDetailDto>> GetBudgetDetails(int budgetId, CancellationToken ct = default)
         {
@@ -31,6 +34,7 @@ namespace Nuvanta.API.Controllers
             return budgetDetails is null ? NotFound() : Ok(budgetDetails);
         }
 
+        [HasPermission("Budget.Create")]
         [HttpPost]
         public async Task<ActionResult<BudgetDtos>> create([FromBody] CreatedBudgetDto dto,CancellationToken ct)
         {
@@ -50,6 +54,7 @@ namespace Nuvanta.API.Controllers
                 return CreatedAtAction(nameof(GetBudgetDetails), new { budgetId = created.BudgetID }, created);
         }
 
+        [HasPermission("Budget.Create")]
         [HttpPut("{id:int}")]
         public async Task<ActionResult<BudgetDtos>> Update(int id , [FromBody] UpdateBudgetDto dto,CancellationToken ct)
         {
@@ -67,6 +72,7 @@ namespace Nuvanta.API.Controllers
             return Ok(result.Value);
         }
 
+        [HasPermission("Budget.Create")]
         [HttpPost("{id:int}/allocations")]
         public async Task<ActionResult<BudgetDetailDto>> UpsertAllocations(int id, [FromBody] UpsertAllocationsDto dto,CancellationToken ct)
         {
@@ -79,6 +85,7 @@ namespace Nuvanta.API.Controllers
             return Ok(result.Value);
         }
 
+        [HasPermission("Budget.Create")]
         [HttpPost("{id:int}/submit")]
         public async Task<ActionResult<BudgetDtos>> submit(int id , CancellationToken ct)
         {
@@ -88,6 +95,7 @@ namespace Nuvanta.API.Controllers
             return Ok(result.Value);
         }
 
+        [HasPermission("Budget.Approve")]
         [HttpPost("{id:int}/approve")]
         public async Task<ActionResult<BudgetDtos>> approve(int id , [FromBody] ApproveBudgetDto dto,CancellationToken ct)
         {
@@ -97,6 +105,7 @@ namespace Nuvanta.API.Controllers
             return Ok(result.Value);
         }
 
+        [HasPermission("Budget.Approve")]
         [HttpPost("{id:int}/reject")]
         public async Task<ActionResult<BudgetDtos>> Reject(int id, [FromBody] RejectBudgetDto dto, CancellationToken ct)
         {
@@ -105,6 +114,7 @@ namespace Nuvanta.API.Controllers
             return Ok(result.Value);
         }
 
+        [HasPermission("Budget.View")]
         [HttpGet("{id:int}/summary")]
         public async Task<ActionResult<BudgetSummaryDto>> GetSummary(int id, CancellationToken ct)
         {
@@ -112,6 +122,7 @@ namespace Nuvanta.API.Controllers
             return summary is null ? NotFound() : Ok(summary);
         }
 
+        [HasPermission("Budget.View")]
         [HttpGet("/api/v1/departments/{id:int}/budget-summary")]
         public async Task<ActionResult<DepartmentBudgetSummaryDto>> GetDepartmentSummary(int id, CancellationToken ct)
         {

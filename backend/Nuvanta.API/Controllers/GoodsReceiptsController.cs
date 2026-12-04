@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Application.Services;
@@ -14,6 +15,7 @@ namespace Nuvanta.API.Controllers
 
         public GoodsReceiptsController(IGoodsReceiptService receipts) => _receipts = receipts;
 
+        [HasPermission("Receipt.Record")]
         [HttpPost]
         public async Task<ActionResult<GoodsReceiptDetailDto>> Create([FromBody] CreateGoodsReceiptDto dto, CancellationToken ct)
         {
@@ -23,6 +25,7 @@ namespace Nuvanta.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = result.Value!.Receipt.GoodsReceiptID }, result.Value);
         }
 
+        [HasPermission("Receipt.View")]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<GoodsReceiptDetailDto>> GetById(int id, CancellationToken ct)
         {

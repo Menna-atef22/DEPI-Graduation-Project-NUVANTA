@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 
@@ -13,6 +14,7 @@ namespace Nuvanta.API.Controllers
 
         public AuditLogsController(IAuditLogService auditLogs) => _auditLogs = auditLogs;
 
+        [HasPermission("Audit.View")]
         [HttpGet]
         public async Task<ActionResult<PagedResult<AuditLogDto>>> GetAll(
             [FromQuery] int companyId,
@@ -35,6 +37,7 @@ namespace Nuvanta.API.Controllers
             return Ok(await _auditLogs.SearchAsync(companyId, entityType, entityId, userId, actionType, fromDate, toDate, page, pageSize, ct));
         }
 
+        [HasPermission("Audit.View")]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<AuditLogDto>> GetById(int id, [FromQuery] int companyId, CancellationToken ct)
         {

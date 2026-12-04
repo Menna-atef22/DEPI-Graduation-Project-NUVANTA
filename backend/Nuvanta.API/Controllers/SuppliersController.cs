@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Application.Services;
@@ -14,6 +15,7 @@ namespace Nuvanta.API.Controllers
 
         public SuppliersController(ISupplierService suppliers) => _suppliers = suppliers;
 
+        [HasPermission("Supplier.View")]
         [HttpGet]
         public async Task<ActionResult<PagedResult<SupplierDto>>> GetAll([FromQuery] int companyId, [FromQuery] string? search, [FromQuery] string? status,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
@@ -25,6 +27,7 @@ namespace Nuvanta.API.Controllers
         }
 
 
+        [HasPermission("Supplier.View")]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<SupplierDetailDto>> GetById(int id, CancellationToken ct)
         {
@@ -32,6 +35,7 @@ namespace Nuvanta.API.Controllers
             return supplier is null ? NotFound() : Ok(supplier);
         }
 
+        [HasPermission("Supplier.Manage")]
         [HttpPost]
         public async Task<ActionResult<SupplierDto>> Create([FromBody] CreateSupplierDto dto, CancellationToken ct)
         {
@@ -41,6 +45,7 @@ namespace Nuvanta.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = result.Value!.SupplierID }, result.Value);
         }
 
+        [HasPermission("Supplier.Manage")]
         [HttpPut("{id:int}")]
         public async Task<ActionResult<SupplierDto>> Update(int id, [FromBody] UpdateSupplierDto dto, CancellationToken ct)
             => Respond(await _suppliers.UpdateAsync(id, dto, ct));

@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Application.Services;
@@ -14,6 +15,7 @@ namespace Nuvanta.API.Controllers
 
         public PurchaseOrdersController(IPurchaseOrderService orders) => _orders = orders;
 
+        [HasPermission("PO.View")]
         [HttpGet]
         public async Task<ActionResult<PagedResult<PurchaseOrderDto>>> GetAll(
         [FromQuery] int companyId, [FromQuery] string? status, [FromQuery] int? supplierId,
@@ -26,6 +28,7 @@ namespace Nuvanta.API.Controllers
             return Ok(await _orders.GetPagedAsync(companyId, status, supplierId, purchaseRequestId, fromDate, toDate, page, pageSize, ct));
         }
 
+        [HasPermission("PO.View")]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<PurchaseOrderDetailDto>> GetById(int id, CancellationToken ct)
         {
@@ -33,6 +36,7 @@ namespace Nuvanta.API.Controllers
             return order is null ? NotFound() : Ok(order);
         }
 
+        [HasPermission("PO.Manage")]
         [HttpPost]
         public async Task<ActionResult<PurchaseOrderDetailDto>> Create([FromBody] CreatePurchaseOrderDto dto, CancellationToken ct)
         {
@@ -42,10 +46,12 @@ namespace Nuvanta.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = result.Value!.Order.PurchaseOrderID }, result.Value);
         }
 
+        [HasPermission("PO.Manage")]
         [HttpPost("{id:int}/submit")]
         public async Task<ActionResult<PurchaseOrderDetailDto>> Submit(int id, [FromBody] SubmitPurchaseOrderDto dto, CancellationToken ct)
             => Respond(await _orders.SubmitAsync(id, dto, ct));
 
+        [HasPermission("PO.Manage")]
         [HttpPost("{id:int}/cancel")]
         public async Task<ActionResult<PurchaseOrderDetailDto>> Cancel(int id, [FromBody] CancelPurchaseOrderDto dto, CancellationToken ct)
             => Respond(await _orders.CancelAsync(id, dto, ct));

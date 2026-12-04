@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Application.Services;
@@ -16,6 +17,7 @@ public class UsersController : ControllerBase
         _users = users;
     }
 
+    [HasPermission("Users.View")]
     [HttpGet]
     public async Task<ActionResult<PagedResult<UserListItemDto>>> GetAll(
         [FromQuery] int companyId = 1,
@@ -33,12 +35,14 @@ public class UsersController : ControllerBase
         return Ok(await _users.GetPagedAsync(companyId, departmentId, roleId, isActive, search, page, pageSize, ct));
     }
 
+    [HasPermission("Users.View")]
     [HttpGet("hierarchy")]
     public async Task<ActionResult<IReadOnlyList<OrgHierarchyNodeDto>>> GetHierarchy(
         [FromQuery] int companyId = 1,
         CancellationToken ct = default)
         => Ok(await _users.GetOrgHierarchyAsync(companyId, ct));
 
+    [HasPermission("Users.View")]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<UserDetailDto>> GetById(int id, CancellationToken ct = default)
     {
@@ -46,6 +50,7 @@ public class UsersController : ControllerBase
         return user is null ? NotFound() : Ok(user);
     }
 
+    [HasPermission("Users.View")]
     [HttpGet("{id:int}/subordinates")]
     public async Task<ActionResult<IReadOnlyList<UserListItemDto>>> GetSubordinates(
         int id,
@@ -53,6 +58,7 @@ public class UsersController : ControllerBase
         CancellationToken ct = default)
         => Respond(await _users.GetSubordinatesAsync(id, includeIndirect, ct));
 
+    [HasPermission("Users.Manage")]
     [HttpPost]
     public async Task<ActionResult<UserDetailDto>> Create([FromBody] CreateUserDto dto, CancellationToken ct = default)
     {
@@ -63,22 +69,27 @@ public class UsersController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Value!.UserID }, result.Value);
     }
 
+    [HasPermission("Users.Manage")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<UserDetailDto>> Update(int id, [FromBody] UpdateUserDto dto, CancellationToken ct = default)
         => Respond(await _users.UpdateAsync(id, dto, ct));
 
+    [HasPermission("Users.Manage")]
     [HttpPost("{id:int}/activate")]
     public async Task<ActionResult<UserDetailDto>> Activate(int id, CancellationToken ct = default)
         => Respond(await _users.SetActiveAsync(id, true, ct));
 
+    [HasPermission("Users.Manage")]
     [HttpPost("{id:int}/deactivate")]
     public async Task<ActionResult<UserDetailDto>> Deactivate(int id, CancellationToken ct = default)
         => Respond(await _users.SetActiveAsync(id, false, ct));
 
+    [HasPermission("Users.Manage")]
     [HttpPut("{id:int}/roles")]
     public async Task<ActionResult<UserDetailDto>> ReplaceRoles(int id, [FromBody] ReplaceUserRolesDto dto, CancellationToken ct = default)
         => Respond(await _users.ReplaceRolesAsync(id, dto, ct));
 
+    [HasPermission("Users.Manage")]
     [HttpPut("{id:int}/manager")]
     public async Task<ActionResult<UserDetailDto>> AssignManager(int id, [FromBody] AssignManagerDto dto, CancellationToken ct = default)
         => Respond(await _users.AssignManagerAsync(id, dto, ct));

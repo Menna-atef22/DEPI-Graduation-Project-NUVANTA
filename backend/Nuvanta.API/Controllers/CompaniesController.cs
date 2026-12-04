@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 
@@ -17,10 +18,12 @@ public class CompaniesController : ControllerBase
         _departments = departments;
     }
 
+    [HasPermission("Company.View")]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<CompanyDto>>> GetAll(CancellationToken ct)
         => Ok(await _companies.GetAllAsync(ct));
 
+    [HasPermission("Company.View")]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<CompanyDto>> GetById(int id, CancellationToken ct)
     {
@@ -28,10 +31,12 @@ public class CompaniesController : ControllerBase
         return company is null ? NotFound() : Ok(company);
     }
 
+    [HasPermission("Company.View")]
     [HttpGet("{id:int}/departments")]
     public async Task<ActionResult<IReadOnlyList<DepartmentDto>>> GetDepartments(int id, CancellationToken ct)
         => Ok(await _departments.GetByCompanyAsync(id, ct));
 
+    [HasPermission("Company.Manage")]
     [HttpPost]
     public async Task<ActionResult<CompanyDto>> Create([FromBody] CreateCompanyDto dto, CancellationToken ct)
     {

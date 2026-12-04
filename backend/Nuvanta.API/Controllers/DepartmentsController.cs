@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 
@@ -13,6 +14,7 @@ namespace Nuvanta.API.Controllers
 
         public DepartmentsController(IDepartmentService departmentService) => _departmentService = departmentService;
 
+        [HasPermission("Organization.View")]
         [HttpGet("departments")]
         public async Task<ActionResult<IReadOnlyList<DepartmentDto>>> GetAll([FromQuery] int companyId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
         {
@@ -21,6 +23,7 @@ namespace Nuvanta.API.Controllers
             return Ok(await _departmentService.GetByCompanyPagedAsync(companyId, page, pageSize, ct));
         }
 
+        [HasPermission("Organization.View")]
         [HttpGet("departments/{id:int}")]
         public async Task<ActionResult<DepartmentDto>> GetById(int id, CancellationToken ct = default)
         {
@@ -28,6 +31,7 @@ namespace Nuvanta.API.Controllers
             return department is null ? NotFound() : Ok(department);
         }
 
+        [HasPermission("Organization.Manage")]
         [HttpPost("departments")]
         public async Task<ActionResult<DepartmentDto>> Create([FromBody] CreateDepartmentDto dto, CancellationToken ct = default)
         {
@@ -41,6 +45,7 @@ namespace Nuvanta.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = created.DepartmentID }, created);
         }
 
+        [HasPermission("Organization.Manage")]
         [HttpPut("departments/{id:int}")]
         public async Task<ActionResult<DepartmentDto>> Update(int id, [FromBody] UpdateDepartmentDto dto, CancellationToken ct = default)
         {
@@ -57,6 +62,7 @@ namespace Nuvanta.API.Controllers
             return Ok(updated);
         }
 
+        [HasPermission("Organization.View")]
         [HttpGet("departments/{id:int}/members")]
         public async Task<ActionResult<IReadOnlyList<DepatrtmentMemberDto>>> GetMembers(int id, CancellationToken ct = default)
         {
@@ -64,6 +70,7 @@ namespace Nuvanta.API.Controllers
             return members is null ? NotFound() : Ok(members);
         }
 
+        [HasPermission("Organization.View")]
         [HttpGet("cost-centers")]
         public async Task<ActionResult<IReadOnlyList<CostCenterDto>>> GetCostCenters([FromQuery] int companyId, CancellationToken ct = default)
         {

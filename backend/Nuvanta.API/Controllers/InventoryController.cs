@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Application.Services;
@@ -14,6 +15,7 @@ namespace Nuvanta.API.Controllers
 
         public InventoryController(IInventoryService inventory) => _inventory = inventory;
 
+        [HasPermission("Inventory.View")]
         [HttpGet("items")]
         public async Task<ActionResult<PagedResult<InventoryItemDto>>> GetItems(
             [FromQuery] int companyId, [FromQuery] string? search, [FromQuery] int? categoryId, [FromQuery] bool? isActive,
@@ -25,6 +27,7 @@ namespace Nuvanta.API.Controllers
             return Ok(await _inventory.GetItemsAsync(companyId, search, categoryId, isActive, page, pageSize, ct));
         }
 
+        [HasPermission("Inventory.View")]
         [HttpGet("stock")]
         public async Task<ActionResult<PagedResult<StockDto>>> GetStock(
             [FromQuery] int companyId, [FromQuery] int? warehouseId, [FromQuery] int? itemId,
@@ -36,6 +39,7 @@ namespace Nuvanta.API.Controllers
             return Ok(await _inventory.GetStockAsync(companyId, warehouseId, itemId, page, pageSize, ct));
         }
 
+        [HasPermission("Inventory.View")]
         [HttpGet("stock/{itemId:int}/movements")]
         public async Task<ActionResult<PagedResult<StockMovementDto>>> GetMovements(
             int itemId, [FromQuery] int? warehouseId, [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate,
@@ -48,6 +52,7 @@ namespace Nuvanta.API.Controllers
             return movements is null ? NotFound() : Ok(movements);
         }
 
+        [HasPermission("Inventory.View")]
         [HttpGet("alerts/low-stock")]
         public async Task<ActionResult<IReadOnlyList<LowStockAlertDto>>> GetLowStock(
             [FromQuery] int companyId, [FromQuery] int? warehouseId, CancellationToken ct)

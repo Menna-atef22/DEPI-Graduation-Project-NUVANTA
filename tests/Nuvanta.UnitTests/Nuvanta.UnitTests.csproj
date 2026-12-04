@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\backend\Nuvanta.Infrastructure\Nuvanta.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\backend\Nuvanta.API\Nuvanta.API.csproj" />
   </ItemGroup>
 
   <ItemGroup>

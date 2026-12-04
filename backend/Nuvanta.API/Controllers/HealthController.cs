@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nuvanta.Application.Interfaces;
 
@@ -11,6 +12,7 @@ public class HealthController : ControllerBase
     public HealthController(IDatabaseDiagnosticsService diagnostics) => _diagnostics = diagnostics;
 
     /// <summary>API is up.</summary>
+    [AllowAnonymous]
     [HttpGet]
     public IActionResult Get() => Ok(new { status = "Healthy", service = "Nuvanta.API", utc = DateTime.UtcNow });
 

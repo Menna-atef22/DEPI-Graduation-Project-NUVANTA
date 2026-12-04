@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 
@@ -21,6 +22,7 @@ namespace Nuvanta.API.Controllers
             return overview is null ? NotFound() : Ok(overview);
         }
 
+        [HasPermission("Budget.View")]
         [HttpGet("budget")]
         public async Task<ActionResult<DashboardBudgetDto>> GetBudget(
             [FromQuery] int companyId, [FromQuery] int? financialPeriodId, CancellationToken ct)
@@ -29,6 +31,7 @@ namespace Nuvanta.API.Controllers
             return budget is null ? NotFound() : Ok(budget);
         }
 
+        [HasPermission("Cash.View")]
         [HttpGet("cash-flow")]
         public async Task<ActionResult<DashboardCashFlowDto>> GetCashFlow(
             [FromQuery] int companyId, [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, CancellationToken ct)

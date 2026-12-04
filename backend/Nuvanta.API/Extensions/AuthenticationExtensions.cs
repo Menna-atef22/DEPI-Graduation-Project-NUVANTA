@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
@@ -45,6 +46,22 @@ public static class AuthenticationExtensions
 
                 options.Events = new JwtBearerEvents
                 {
+                    OnForbidden = async context =>
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        context.Response.ContentType = "application/problem+json";
+
+                        var problem = new ProblemDetails
+                        {
+                            Status = StatusCodes.Status403Forbidden,
+                            Title = "Forbidden",
+                            Detail = "You do not have permission to perform this action."
+                        };
+                        problem.Extensions["code"] = "FORBIDDEN";
+                        problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+
+                        await context.Response.WriteAsJsonAsync(problem);
+                    },
                     OnChallenge = async context =>
                     {
                         context.HandleResponse();
@@ -64,6 +81,15 @@ public static class AuthenticationExtensions
                     }
                 };
             });
+
+        services.AddSingleton<IAuthorizationPolicyProvider, Nuvanta.API.Authorization.PermissionPolicyProvider>();
+        services.AddSingleton<IAuthorizationHandler, Nuvanta.API.Authorization.PermissionHandler>();
+
+        // Secure by default: every endpoint requires an authenticated user unless it opts out with [AllowAnonymous].
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build());
 
         services.AddRateLimiter(options =>
         {
