@@ -22,8 +22,9 @@ namespace Nuvanta.Application.Services
         private record Issue(string Code, string Message);
         private readonly IUnitOfWork _uow;
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
+        private readonly Nuvanta.Application.Interfaces.INotificationService _notifications;
 
-        public PurchaseRequestService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
+        public PurchaseRequestService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications) { _uow = uow; _currentUser = currentUser; _notifications = notifications; }
 
         public async Task<GenericResult<PurchaseRequestDetailDto>> CreateAsync(CreatePurchaseRequestDto dto, CancellationToken ct = default)
         {
@@ -460,6 +461,12 @@ namespace Nuvanta.Application.Services
             }
 
             await _uow.SaveChangesAsync(ct);   // ONE save: everything is written together, or nothing
+
+            if (!(isApprove && hasMoreSteps))
+                await _notifications.NotifyAsync(request.CompanyID, new[] { request.RequestedBy }, $"PurchaseRequest{outcome}",
+                    $"Purchase request {outcome.ToLowerInvariant()}",
+                    $"Your purchase request #{id} was {outcome.ToLowerInvariant()}." + (string.IsNullOrWhiteSpace(comments) ? "" : $" Comment: {comments}"),
+                    "PurchaseRequest", id, ct);
 
             var detail = await GetDetailAsync(id, ct);
             return GenericResult<PurchaseRequestDetailDto>.Success(detail!);

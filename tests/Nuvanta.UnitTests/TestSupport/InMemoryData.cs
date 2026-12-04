@@ -81,3 +81,19 @@ public static class Opts
 {
     public static IOptions<T> Of<T>(T value) where T : class => Microsoft.Extensions.Options.Options.Create(value);
 }
+
+public sealed class RecordingNotifications : INotificationService
+{
+    public List<(int CompanyId, int[] UserIds, string Type, string? EntityType, int? EntityId)> Sent { get; } = new();
+
+    public Task NotifyAsync(int companyId, IEnumerable<int> userIds, string type, string title, string message,
+        string? entityType, int? entityId, CancellationToken ct = default)
+    {
+        Sent.Add((companyId, userIds.ToArray(), type, entityType, entityId));
+        return Task.CompletedTask;
+    }
+
+    public Task<Nuvanta.Application.DTOs.PagedResult<NotificationDto>> GetMineAsync(bool unreadOnly, int page, int pageSize, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<int> CountUnreadAsync(CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<Nuvanta.Application.Services.Result> MarkReadAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
+}

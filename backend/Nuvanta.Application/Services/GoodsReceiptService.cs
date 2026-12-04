@@ -12,7 +12,8 @@ namespace Nuvanta.Application.Services
     {
         private readonly IUnitOfWork _uow;
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
-        public GoodsReceiptService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
+        private readonly Nuvanta.Application.Interfaces.INotificationService _notifications;
+        public GoodsReceiptService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications) { _uow = uow; _currentUser = currentUser; _notifications = notifications; }
 
         public async Task<GenericResult<GoodsReceiptDetailDto>> CreateAsync(CreateGoodsReceiptDto dto, CancellationToken ct = default)
         {
@@ -150,6 +151,9 @@ namespace Nuvanta.Application.Services
                 await _uow.SaveChangesAsync(ct);
                 return true;
             }, ct);
+
+            await _notifications.NotifyAsync(order.CompanyID, new[] { order.CreatedBy }, "GoodsReceived", "Goods received",
+                $"Goods were received against purchase order #{order.PurchaseOrderID} (receipt {receipt.ReceiptNumber}).", "GoodsReceipt", receipt.GoodsReceiptID, ct);
 
             var detail = await GetDetailAsync(receipt.GoodsReceiptID, ct);
             return GenericResult<GoodsReceiptDetailDto>.Success(detail!);

@@ -20,9 +20,11 @@ public sealed class PaymentService : IPaymentService
     private readonly ICurrentUserService _currentUser;
     private readonly ILedgerPostingService _ledger;
     private readonly FinanceSettings _settings;
+    private readonly INotificationService _notifications;
 
-    public PaymentService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService ledger, IOptions<FinanceSettings> settings)
+    public PaymentService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService ledger, IOptions<FinanceSettings> settings, INotificationService notifications)
     {
+        _notifications = notifications;
         _uow = uow;
         _currentUser = currentUser;
         _ledger = ledger;
@@ -232,6 +234,9 @@ public sealed class PaymentService : IPaymentService
         if (!outcome.IsSuccess)
             return Fail(outcome.ErrorCode!, outcome.Error!);
 
+        await _notifications.NotifyAsync(payment.CompanyID, new[] { payment.RecordedBy }, "PaymentCompleted", "Payment confirmed",
+            $"Payment {payment.PaymentReference} of {payment.Amount} was confirmed.", "Payment", id, ct);
+
         return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);
     }
 
@@ -252,6 +257,8 @@ public sealed class PaymentService : IPaymentService
         payment.Status = PaymentStatuses.Failed;
         payment.FailureReason = dto.Reason.Trim();
         await _uow.SaveChangesAsync(ct);
+        await _notifications.NotifyAsync(payment.CompanyID, new[] { payment.RecordedBy }, "PaymentFailed", "Payment failed",
+            $"Payment {payment.PaymentReference} failed: {payment.FailureReason}", "Payment", id, ct);
         return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);
     }
 

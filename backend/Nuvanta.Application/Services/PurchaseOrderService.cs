@@ -17,7 +17,8 @@ namespace Nuvanta.Application.Services
 
         private readonly IUnitOfWork _uow;
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
-        public PurchaseOrderService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
+        private readonly Nuvanta.Application.Interfaces.INotificationService _notifications;
+        public PurchaseOrderService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications) { _uow = uow; _currentUser = currentUser; _notifications = notifications; }
 
         public async Task<GenericResult<PurchaseOrderDetailDto>> CancelAsync(int id, CancelPurchaseOrderDto dto, CancellationToken ct = default)
         {
@@ -41,6 +42,7 @@ namespace Nuvanta.Application.Services
             // NOTE: there is no column to store the cancellation reason
             order.Status = Cancelled;
             await _uow.SaveChangesAsync(ct);
+            await NotifyAsync(order, "PurchaseOrderCancelled", $"Purchase order #{id} was cancelled.", ct);
 
             var detail = await GetDetailAsync(id, ct);
             return GenericResult<PurchaseOrderDetailDto>.Success(detail!);
@@ -191,11 +193,23 @@ namespace Nuvanta.Application.Services
 
             order.Status = Issued;
             await _uow.SaveChangesAsync(ct);
+            await NotifyAsync(order, "PurchaseOrderIssued", $"Purchase order #{id} was issued to the supplier.", ct);
 
             var detail = await GetDetailAsync(id, ct);
             return GenericResult<PurchaseOrderDetailDto>.Success(detail!);
         }
         // ---------- helpers ----------
+        private async Task NotifyAsync(PurchaseOrder order, string type, string message, CancellationToken ct)
+        {
+            var recipients = new List<int> { order.CreatedBy };
+            if (order.PurchaseRequestID is int requestId)
+            {
+                var request = await _uow.Repository<PurchaseRequest>().GetByIdAsync(requestId, ct);
+                if (request is not null) recipients.Add(request.RequestedBy);
+            }
+            await _notifications.NotifyAsync(order.CompanyID, recipients, type, "Purchase order update", message, "PurchaseOrder", order.PurchaseOrderID, ct);
+        }
+
         private async Task<Dictionary<int, decimal>> GetReceivedByLineAsync(List<int> lineIds, CancellationToken ct)
         {
             if (lineIds.Count == 0) return new Dictionary<int, decimal>();

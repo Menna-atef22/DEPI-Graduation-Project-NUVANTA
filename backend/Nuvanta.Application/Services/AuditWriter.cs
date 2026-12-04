@@ -24,7 +24,7 @@ public sealed class AuditWriter : IAuditWriter
         {
             CompanyID = companyId,
             UserID = _currentUser.UserId,
-            ActionType = Trim(entry.ActionType, 100),
+            ActionType = Trim(entry.ActionType, 50),
             EntityType = Trim(entry.EntityType, 100),
             EntityID = entry.EntityId,
             OldValues = AuditRedactor.Redact(entry.OldValues),

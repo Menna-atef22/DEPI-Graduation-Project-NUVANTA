@@ -37,7 +37,7 @@ public class FinanceTests
         => new(uow, user, new LedgerPostingService(uow), Opts.Of(new FinanceSettings()));
 
     private static PaymentService Payments(InMemoryUnitOfWork uow, FakeUser user)
-        => new(uow, user, new LedgerPostingService(uow), Opts.Of(new FinanceSettings()));
+        => new(uow, user, new LedgerPostingService(uow), Opts.Of(new FinanceSettings()), new RecordingNotifications());
 
     private static CreateSupplierInvoiceDto Invoice(decimal qty = 10, decimal price = 100m, string number = "INV-1")
         => new(1, number, new DateOnly(2026, 1, 1), null, new[] { new InvoiceLineInputDto(1, "Goods", qty, price) });

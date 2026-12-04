@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<IAuditWriter, AuditWriter>();
+        services.AddScoped<INotificationService, NotificationService>();
         services.Configure<Nuvanta.Application.Common.FinanceSettings>(configuration.GetSection(Nuvanta.Application.Common.FinanceSettings.SectionName));
         services.AddScoped<ILedgerPostingService, LedgerPostingService>();
         services.AddScoped<ISupplierInvoiceService, SupplierInvoiceService>();
