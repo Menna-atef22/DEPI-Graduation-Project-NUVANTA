@@ -6,6 +6,7 @@ public class User
     public int CompanyID { get; set; }
     public int? BranchID { get; set; }
     public int? DepartmentID { get; set; }
+    public int? ManagerUserID { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
@@ -18,6 +19,9 @@ public class User
     public Company Company { get; set; } = null!;
     public Branch? Branch { get; set; }
     public Department? Department { get; set; }
+    public User? ManagerUser { get; set; }
+
+    public ICollection<User> DirectReports { get; set; } = new List<User>();
 
     public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
     public ICollection<Budget> BudgetsCreatedByUser { get; set; } = new List<Budget>();

@@ -51,5 +51,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasForeignKey(d => d.DepartmentID)
             .OnDelete(DeleteBehavior.NoAction)
             .HasConstraintName("FK_Users_DepartmentID");
+
+        builder.HasOne(d => d.ManagerUser)
+            .WithMany(p => p.DirectReports)
+            .HasForeignKey(d => d.ManagerUserID)
+            .OnDelete(DeleteBehavior.NoAction)
+            .HasConstraintName("FK_Users_ManagerUserID");
     }
 }

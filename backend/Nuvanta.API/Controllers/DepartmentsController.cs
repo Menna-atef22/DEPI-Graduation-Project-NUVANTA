@@ -13,7 +13,7 @@ namespace Nuvanta.API.Controllers
 
         public DepartmentsController(IDepartmentService departmentService) => _departmentService = departmentService;
 
-        [HttpGet]
+        [HttpGet("departments")]
         public async Task<ActionResult<IReadOnlyList<DepartmentDto>>> GetAll([FromQuery] int companyId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
         {
             if (page < 1 || pageSize < 1 || pageSize > 100)

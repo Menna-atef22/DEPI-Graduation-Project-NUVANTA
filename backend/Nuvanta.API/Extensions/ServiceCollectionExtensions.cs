@@ -17,6 +17,8 @@ public static class ServiceCollectionExtensions
         services.AddInfrastructure(connectionString);
 
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserManagementService, UserManagementService>();
+        services.AddScoped<IRoleManagementService, RoleManagementService>();
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IBudgetServices, BudgetService>();

@@ -18,8 +18,27 @@ public class DbContextModelTests
     }
 
     [Fact]
-    public void Model_Contains_All_41_Tables()
-        => Assert.Equal(41, BuildModel().GetEntityTypes().Count());
+    public void Model_Contains_All_43_Tables()
+        => Assert.Equal(43, BuildModel().GetEntityTypes().Count());
+
+    [Fact]
+    public void Hierarchy_Columns_And_Self_References_Are_Mapped()
+    {
+        var model = BuildModel();
+
+        var userType = model.FindEntityType("Nuvanta.Domain.Entities.User");
+        Assert.NotNull(userType);
+        Assert.NotNull(userType.FindProperty("ManagerUserID"));
+        Assert.NotNull(userType.FindNavigation("ManagerUser"));
+
+        var roleType = model.FindEntityType("Nuvanta.Domain.Entities.Role");
+        Assert.NotNull(roleType);
+        Assert.NotNull(roleType.FindProperty("HierarchyLevel"));
+        Assert.NotNull(roleType.FindProperty("ReportsToRoleID"));
+        Assert.NotNull(roleType.FindProperty("IsTechnicalOnly"));
+        Assert.NotNull(roleType.FindProperty("DataScope"));
+        Assert.NotNull(roleType.FindNavigation("ReportsToRole"));
+    }
 
     [Fact]
     public void Tables_With_Triggers_Are_Declared()
