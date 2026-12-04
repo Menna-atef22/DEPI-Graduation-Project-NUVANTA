@@ -1,4 +1,4 @@
-﻿using Nuvanta.Application.DTOs;
+using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
@@ -11,10 +11,6 @@ namespace Nuvanta.Application.Services
 {
     public class AuditLogService : IAuditLogService
     {
-        private static readonly Regex SensitiveJson = new(
-            @"""(?<key>[^""]*(password|token|secret|apikey|api_key|credential|cardnumber|card_number|cvv|pin)[^""]*)""\s*:\s*(""[^""]*""|[^,}\]\s]+)",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
         private readonly IUnitOfWork _uow;
         public AuditLogService(IUnitOfWork uow) => _uow = uow;
 
@@ -50,11 +46,9 @@ namespace Nuvanta.Application.Services
         }
 
 
-        private static string? Redact(string? json)
-             => json is null ? null : SensitiveJson.Replace(json, "\"${key}\":\"***\"");
 
         private static AuditLogDto ToDto(AuditLog l) => new(
             l.AuditLogID, l.CompanyID, l.UserID, l.ActionType, l.EntityType, l.EntityID,
-            Redact(l.OldValues), Redact(l.NewValues), l.IPAddress, l.CorrelationID, l.CreatedAt);
+            AuditRedactor.Redact(l.OldValues), AuditRedactor.Redact(l.NewValues), l.IPAddress, l.CorrelationID, l.CreatedAt);
     }
 }

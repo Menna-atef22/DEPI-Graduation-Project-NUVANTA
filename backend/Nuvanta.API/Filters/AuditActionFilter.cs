@@ -1,0 +1,79 @@
+using System.Reflection;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Nuvanta.Application.Interfaces;
+
+namespace Nuvanta.API.Filters;
+
+/// <summary>
+/// Writes one audit row for every successful state-changing request (POST/PUT/PATCH/DELETE) of an
+/// authenticated user: who, when, which entity, which action and the (redacted) request arguments.
+/// A failure to write the audit row never fails the business request; it is logged instead.
+/// </summary>
+public sealed class AuditActionFilter : IAsyncActionFilter
+{
+    private static readonly HashSet<string> Mutating = new(StringComparer.OrdinalIgnoreCase) { "POST", "PUT", "PATCH", "DELETE" };
+
+    private readonly IAuditWriter _audit;
+    private readonly ILogger<AuditActionFilter> _logger;
+
+    public AuditActionFilter(IAuditWriter audit, ILogger<AuditActionFilter> logger)
+    {
+        _audit = audit;
+        _logger = logger;
+    }
+
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        var executed = await next();
+
+        var http = context.HttpContext;
+        if (!Mutating.Contains(http.Request.Method) || http.User.Identity?.IsAuthenticated != true) return;
+        if (executed.Exception is not null && !executed.ExceptionHandled) return;
+        if (executed.Result is not ObjectResult { StatusCode: null or (>= 200 and < 300) } and not StatusCodeResult) return;
+        if (executed.Result is StatusCodeResult { StatusCode: < 200 or >= 300 }) return;
+
+        try
+        {
+            var descriptor = context.ActionDescriptor as ControllerActionDescriptor;
+            var controller = descriptor?.ControllerName ?? "Unknown";
+            var action = descriptor?.ActionName ?? http.Request.Method;
+
+            var args = context.ActionArguments
+                .Where(a => a.Value is not CancellationToken)
+                .ToDictionary(a => a.Key, a => a.Value);
+
+            await _audit.WriteAsync(new AuditEntry(
+                ActionType: $"{controller}.{action}",
+                EntityType: controller,
+                EntityId: ResolveEntityId(context, executed.Result),
+                NewValues: args.Count == 0 ? null : JsonSerializer.Serialize(args)), http.RequestAborted);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not write audit entry for {Path}", http.Request.Path);
+        }
+    }
+
+    private static int? ResolveEntityId(ActionExecutingContext context, IActionResult? result)
+    {
+        foreach (var (key, value) in context.RouteData.Values)
+            if (key.EndsWith("id", StringComparison.OrdinalIgnoreCase) && int.TryParse(value?.ToString(), out var routeId))
+                return routeId;
+
+        if (result is ObjectResult { Value: { } body })
+            return FindId(body) ?? FindId(body.GetType().GetProperties()
+                .Select(p => p.GetValue(body)).FirstOrDefault(v => v is not null && !v.GetType().IsPrimitive && v is not string));
+        return null;
+    }
+
+    private static int? FindId(object? obj)
+    {
+        if (obj is null) return null;
+        var prop = obj.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .FirstOrDefault(p => p.PropertyType == typeof(int) && p.Name.EndsWith("ID", StringComparison.OrdinalIgnoreCase));
+        return prop?.GetValue(obj) as int?;
+    }
+}

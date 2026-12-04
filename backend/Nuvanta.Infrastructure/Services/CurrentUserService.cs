@@ -18,6 +18,10 @@ public sealed class CurrentUserService : ICurrentUserService
 
     public bool IsAuthenticated => Principal?.Identity?.IsAuthenticated == true;
 
+    public string? IpAddress => _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+
+    public string? CorrelationId => _httpContextAccessor.HttpContext?.TraceIdentifier;
+
     public int? UserId => ParseIntClaim(NuvantaClaimTypes.UserId) ?? ParseIntClaim(ClaimTypes.NameIdentifier);
 
     public int? CompanyId => ParseIntClaim(NuvantaClaimTypes.CompanyId);

@@ -210,6 +210,8 @@ public class HierarchyServicesTests
         public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
         public IReadOnlyList<string> Permissions { get; set; } = Array.Empty<string>();
         public bool IsAuthenticated { get; set; }
+        public string? IpAddress { get; set; }
+        public string? CorrelationId { get; set; }
     }
 
     private sealed class InMemoryStore

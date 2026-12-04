@@ -3,7 +3,7 @@ using Nuvanta.API.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<Nuvanta.API.Filters.AuditActionFilter>());
 builder.Services.AddOpenApi();
 builder.Services.AddNuvantaServices(builder.Configuration);
 builder.Services.AddNuvantaAuthentication(builder.Configuration);
