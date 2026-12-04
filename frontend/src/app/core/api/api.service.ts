@@ -99,6 +99,9 @@ export class ApiService {
   journalEntry(id: number) { return this.get<M.JournalEntryDetail>(`/ledger/journal-entries/${id}`); }
   reverseJournalEntry(id: number, reason: string) { return this.post<M.JournalEntryDetail>(`/ledger/journal-entries/${id}/reverse`, { reason }); }
 
+  // help assistant
+  chat(message: string, conversationId: string | null) { return this.post<M.ChatReply>('/chat/messages', { message, conversationId }); }
+
   // notifications
   notifications(q: Query) { return this.get<M.Paged<M.AppNotification>>('/notifications', q); }
   unreadCount() { return this.get<{ count: number }>('/notifications/unread-count'); }

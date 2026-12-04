@@ -104,3 +104,4 @@ export interface ApprovalRule {
 
 export interface FinancialPeriod { financialPeriodID: number; periodName: string; startDate: string; endDate: string; status: string; }
 export interface Warehouse { warehouseID: number; warehouseName: string; location: string | null; status: string; }
+export interface ChatReply { conversationId: string; reply: string; sources: string[]; answered: boolean; }

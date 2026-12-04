@@ -5,13 +5,14 @@ import { catchError, of, switchMap, timer } from 'rxjs';
 
 import { ApiService } from '../../core/api/api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ChatPanel } from '../../shared/components/chat-panel/chat-panel';
 
 interface NavLink { label: string; to: string; permissions: string[]; }
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ChatPanel],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css'
 })

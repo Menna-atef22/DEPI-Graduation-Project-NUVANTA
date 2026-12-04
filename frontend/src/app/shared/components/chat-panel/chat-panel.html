@@ -1,0 +1,40 @@
+<div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+  @if (open()) {
+    <section class="flex h-[28rem] w-80 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" aria-label="Help assistant">
+      <header class="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
+        <h2 class="text-sm font-semibold">NUVANTA help</h2>
+        <div class="flex gap-3 text-xs">
+          <button type="button" (click)="clear()" class="text-slate-300 hover:text-white">Clear chat</button>
+          <button type="button" (click)="toggle()" class="text-slate-300 hover:text-white" aria-label="Close help">✕</button>
+        </div>
+      </header>
+
+      <div #list class="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3" aria-live="polite">
+        @for (line of lines(); track $index) {
+          <div class="flex" [class.justify-end]="line.from === 'user'">
+            <div class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
+                 [class]="line.from === 'user' ? 'bg-teal-600 text-white' : line.failed ? 'border border-rose-200 bg-rose-50 text-rose-700' : 'border border-slate-200 bg-white text-slate-700'">
+              <p class="whitespace-pre-line">{{ line.text }}</p>
+              @if (line.sources?.length) { <p class="mt-1 text-[11px] text-slate-400">Source: {{ line.sources![0] }}</p> }
+              @if (line.failed) { <button type="button" (click)="retry()" class="mt-1 text-xs font-semibold underline">Try again</button> }
+            </div>
+          </div>
+        }
+        @if (busy()) {
+          <div class="flex"><div class="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-400">Thinking…</div></div>
+        }
+      </div>
+
+      <form (ngSubmit)="send()" class="flex gap-2 border-t border-slate-200 p-3">
+        <input name="message" [(ngModel)]="text" [maxlength]="maxLength" autocomplete="off" placeholder="Ask how to do something…"
+               class="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-500">
+        <button type="submit" [disabled]="busy() || !text.trim()" class="rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Send</button>
+      </form>
+    </section>
+  }
+
+  <button type="button" (click)="toggle()" [attr.aria-expanded]="open()"
+          class="flex h-12 w-12 items-center justify-center rounded-full bg-teal-600 text-xl font-bold text-white shadow-lg hover:bg-teal-700" aria-label="Open help assistant">
+    {{ open() ? '✕' : '?' }}
+  </button>
+</div>
