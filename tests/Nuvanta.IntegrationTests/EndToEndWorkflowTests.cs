@@ -173,6 +173,18 @@ public class EndToEndWorkflowTests : IClassFixture<ApiFactory>
         Assert.Equal(0m, summaryAfterPayment.GetProperty("committedAmount").GetDecimal());
         Assert.Equal(91_000m, summaryAfterPayment.GetProperty("availableAmount").GetDecimal());
 
+        // 7b. A mistake is corrected by a reversal entry by someone else; the original stays untouched and links to it
+        var firstEntryId = entries.GetProperty("items").EnumerateArray().Select(e => e.GetProperty("ledgerEntryID").GetInt32()).Min();
+        var ownReversal = await As(Accountant, "Ledger.Post").PostAsJsonAsync($"/api/v1/ledger/journal-entries/{firstEntryId}/reverse", new { reason = "own" });
+        Assert.Equal("MAKER_CANNOT_APPROVE", await Code(ownReversal));
+
+        var reversal = await Ok(await As(Cfo, "Ledger.Post").PostAsJsonAsync($"/api/v1/ledger/journal-entries/{firstEntryId}/reverse", new { reason = "wrong supplier" }));
+        Assert.Equal(reversal.GetProperty("entry").GetProperty("totalDebit").GetDecimal(), reversal.GetProperty("entry").GetProperty("totalCredit").GetDecimal());
+        var original = await Ok(await accountant.GetAsync($"/api/v1/ledger/journal-entries/{firstEntryId}"));
+        Assert.Equal(reversal.GetProperty("entry").GetProperty("ledgerEntryID").GetInt32(), original.GetProperty("entry").GetProperty("reversedByEntryID").GetInt32());
+        var again = await As(Cfo, "Ledger.Post").PostAsJsonAsync($"/api/v1/ledger/journal-entries/{firstEntryId}/reverse", new { reason = "twice" });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+
         // 8. The requester was told, and the auditor can trace who did what
         var notifications = await Ok(await As(Employee).GetAsync("/api/v1/notifications"));
         Assert.Contains(notifications.GetProperty("items").EnumerateArray(), n => n.GetProperty("notificationType").GetString() == "PurchaseRequestApproved");

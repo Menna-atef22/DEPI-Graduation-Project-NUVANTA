@@ -1,10 +1,11 @@
 # NUVANTA — Project Status
 
-Last updated: 2026-12-05, `main` at `1e84d5e`.
-Build: `dotnet build Nuvanta.slnx` → 0 errors. Tests: 43/43 passing (unit only; nothing has been run against a real SQL Server yet).
+Last updated: 2026-12-05.
+Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 72 unit + 32 HTTP integration (backend), 22 Vitest (frontend), all passing.
+**Nothing has been run against a real SQL Server yet** (integration tests use an in-memory database) and the Docker files have never been run.
 
-How to use this file: the user picks the next task; implement it, show the diff, get approval,
-commit (one commit per task), push to `main`, then tick the task here (`[x]`) with the commit hash.
+How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
+then record it here with the commit hash. (CLAUDE.md still says to wait for the user's approval per task; the user asked Claude to lead and to do the git steps on 2026-12-05, so CLAUDE.md may need updating by the user.)
 
 > The authz plan in `Documents/temp/WhatsApp Image … 4.07.54 PM.jpeg` names its work packages as
 > `feature/...` branches. **We no longer create branches** — treat those names as task names only.
@@ -43,9 +44,13 @@ commit (one commit per task), push to `main`, then tick the task here (`[x]`) wi
 
 **API quality (P3):** FluentValidation + standard error contract (`code`, `traceId`, `errors`), Bearer in Swagger, `problem+json` for 401/403/500, routes unified to `/api/v1/...` (`/api/health` kept), 0 build warnings. Verified on a running API: 401 without token, 403 without permission, 401 for a forged token, 400 with field errors.
 
-**Tests:** 48 unit tests (permissions, scope, escalation, audit, finance, ledger, notifications, approval chain).
+**Tests:** see the header. Integration tests drive the spec's end-to-end demonstration over HTTP; the first run caught a real bug (payment confirmation did not save the invoice status).
 
-**Frontend (Angular):** login page (UI only), dashboard (mock data), main layout, sidebar, header, ~10 shared components.
+**Frontend (Angular)** — real login, session in `sessionStorage`, bearer interceptor with single-flight refresh, guards, permission-aware menu, notification bell, and pages for: dashboard (live KPIs), budget, purchase requests, approvals inbox, suppliers + purchase orders + goods receipt, inventory, invoices (3-way match), payments (confirm/fail), ledger (reversal), users, notifications, settings. Help-assistant chat panel (session-only).
+
+**Stage 6 chatbot** — `POST /api/chat/messages`: answers only from a curated, versioned knowledge base (no AI provider is approved; the interface is ready for one), refuses actions/data/SQL/prompt-injection, per-user rate limit, message text not audited. See `Documents/Chatbot_User_Guide.md`.
+
+**Stage 8/9** — HTTP integration tests, GitHub Actions CI (`.github/workflows/ci.yml`), Dockerfiles + `docker-compose.yml` (never run), README with setup.
 
 ---
 
@@ -56,19 +61,12 @@ commit (one commit per task), push to `main`, then tick the task here (`[x]`) wi
 
 ### 🟡 P3 — all done (see Done above)
 
-### 🔵 P4 — Frontend (Angular)
-- [ ] **P4.1** `provideHttpClient`, environment API base URL, typed API services (replace `core/services/mock-data.ts`).
-- [ ] **P4.2** Auth service, JWT interceptor (with refresh), route guard, real login/logout.
-- [ ] **P4.3** Module pages — all are 9-line stubs today: budget, purchase requests, approvals, suppliers,
-      inventory, invoices, payments, users, settings.
-- [ ] **P4.4** Role-based navigation and dashboards.
-
-### 🟣 P5 — Stages 6, 8, 9
-- [ ] **P5.1** Stage 6 — in-app help chatbot: `POST /api/chat/messages`, `IChatAssistantService` + provider adapter
-      (mock if no provider approved), curated FAQ, Angular chat panel. No business actions, no DB access.
-- [ ] **P5.2** Stage 8 — tests: authorization (401/403/scope), Maker–Checker, budget, payments, ledger, inventory;
-      integration tests with `WebApplicationFactory`. Today: 9 tests, 2 are placeholders.
-- [ ] **P5.3** Stage 9 — CI (`.github/workflows/ci.yml`), Dockerfile(s) + Docker Compose, full README, deployment guide.
+### Remaining work (nothing here blocks the core flow)
+- [ ] **R1 Concurrency.** The spec asks for optimistic concurrency on budgets (two requests committing at the same moment must not overspend). Today the check is read-then-write inside the service; add a `rowversion` column on `Budgets`/`BudgetAllocations` (new SQL script) and a concurrency token in the mapping, then a test with two parallel approvals.
+- [ ] **R2 Run it for real.** Run GROUP1–12 on SQL Server, start the API and walk the demo with the seeded users; run `docker compose up --build` once and fix whatever it shows.
+- [ ] **R3 Screens still missing:** approval-rules editor, audit-log viewer, department / cost-center / role management, manual cash transaction form, supplier edit.
+- [ ] **R4 Not built (not in the core spec):** reports and export (`Report.View/Export` permissions exist), attachments, budget transfers, period close, AI forecasting and anomaly review (`AI.*` permissions).
+- [ ] **R5 Frontend e2e** (Playwright) once the stack runs against a real database.
 
 ---
 
