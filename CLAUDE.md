@@ -18,8 +18,10 @@ what is missing, and what to do next. Keep it updated as tasks finish.
 - **The user does not like the terminal.** Run all commands yourself (build, test, git, npm).
   Never hand the user terminal steps to run unless something truly needs them (e.g. a secret only
   they know, or an approval on their machine).
-- **One task at a time.** The user picks the task from `Documents/STATUS.md`. You implement it,
-  show what changed (diff + short explanation), and **wait for the user's approval** before committing.
+- **Claude leads the project** (user's decision, 2026-12-05): pick the next task from `Documents/STATUS.md`, implement it,
+  run build + tests, commit with your own message and push to `main` without waiting for per-task approval.
+  Report what changed afterwards. Still ask the user for decisions that are really theirs: business rules,
+  real credentials/secrets, and downloading or installing tools.
 - **One commit per task**, so any task can be reverted on its own.
 - **Push directly to `main`.** Do NOT create new branches (the user decided this).
   Each file goes in its proper place in the existing structure.

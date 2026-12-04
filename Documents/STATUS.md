@@ -5,7 +5,7 @@ Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 72 unit + 32
 **Nothing has been run against a real SQL Server yet** (integration tests use an in-memory database) and the Docker files have never been run.
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
-then record it here with the commit hash. (CLAUDE.md still says to wait for the user's approval per task; the user asked Claude to lead and to do the git steps on 2026-12-05, so CLAUDE.md may need updating by the user.)
+then record it here with the commit hash. Claude leads and does the git steps itself (user's decision, 2026-12-05; see CLAUDE.md).
 
 > The authz plan in `Documents/temp/WhatsApp Image … 4.07.54 PM.jpeg` names its work packages as
 > `feature/...` branches. **We no longer create branches** — treat those names as task names only.
