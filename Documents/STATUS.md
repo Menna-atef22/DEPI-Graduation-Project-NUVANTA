@@ -59,7 +59,7 @@ reset-password, change-password, me. JWT with the agreed claims; `ICurrentUserSe
 - [ ] **P1.7** Move the connection string out of `backend/Nuvanta.API/appsettings.json` (teammate's local server) to user-secrets.
 
 ### 🟠 P2 — Bugs and missing core modules
-- [ ] **P2.1** Bug: stray `;` after the `if` in `BudgetsController.create` makes `POST /api/v1/budgets` always return 400.
+- [x] **P2.1** (0b94350) Bug: stray `;` after the `if` in `BudgetsController.create` makes `POST /api/v1/budgets` always return 400.
       Fix (verified to build and pass tests on 2026-12-04, not yet committed — user asked not to change code during setup):
       ```diff
       - if (!await _budgetServices.PeriodExistsAsync(dto.CompanyID, dto.FinancialPeriodID, ct)) ;
@@ -105,4 +105,5 @@ reset-password, change-password, me. JWT with the agreed claims; `ICurrentUserSe
 ## Log
 | Date | Task | Commit |
 |---|---|---|
-| 2026-12-04 | Audit + CLAUDE.md + STATUS.md | (this commit) |
+| 2026-12-04 | Audit + CLAUDE.md + STATUS.md | 07074ad |
+| 2026-12-05 | P2.1 budgets create stray `;` | 0b94350 |
