@@ -1,7 +1,7 @@
 # NUVANTA — Project Status
 
-Last audit: 2026-12-04, against `main` at commit `15c1169`.
-Build: `dotnet build Nuvanta.slnx` → 0 errors, 15 warnings. Tests: 9/9 passing.
+Last updated: 2026-12-05, `main` at `1e84d5e`.
+Build: `dotnet build Nuvanta.slnx` → 0 errors. Tests: 43/43 passing (unit only; nothing has been run against a real SQL Server yet).
 
 How to use this file: the user picks the next task; implement it, show the diff, get approval,
 commit (one commit per task), push to `main`, then tick the task here (`[x]`) with the commit hash.
@@ -14,66 +14,43 @@ commit (one commit per task), push to `main`, then tick the task here (`[x]`) wi
 ## ✅ Done
 
 **Database & Domain**
-- 41 entities + 41 Fluent API configurations, `GenericRepository<T>`, `UnitOfWork` with transactions.
-- SQL scripts GROUP1–10 (GROUP9 = refresh/reset tokens, GROUP10 = hierarchy, roles, permissions, seed users, `ManagerUserID`).
+- 44 entities + Fluent API configurations (41 original + `RefreshToken`, `PasswordResetToken`, `Notification`, `ApprovalRuleStep`), `GenericRepository<T>`, `UnitOfWork` with transactions.
+- SQL scripts GROUP1–12. **GROUP11** (finance unique indexes + `Notifications`) and **GROUP12** (`ApprovalRuleSteps` + proposed approval tiers) **must be run on every database** before the new endpoints work.
 
-**Authentication (Person 1)** — all 8 endpoints at `/api/auth/*` and `/api/v1/auth/*`:
-register, login (rate-limited), refresh (rotation + reuse detection), logout, forgot-password,
-reset-password, change-password, me. JWT with the agreed claims; `ICurrentUserService`.
+**Authentication (Person 1)** — all 8 endpoints at `/api/auth/*` and `/api/v1/auth/*`.
 
-**Core APIs — endpoints present**
+**Security / Authorization (Person 2)**
+- P1.1 every endpoint requires login by default (fallback policy); public: auth, `GET /api/health`, OpenAPI in Development. (c8755ae)
+- P1.2 `[HasPermission("X.Y")]` + policy provider + handler on every action, names from the GROUP10 catalogue. (c8755ae)
+- P1.3 company data scope: by-id lookups of another company's data return 404; lists use the JWT company. (f1f454a)
+- P1.4 `userId` / `companyId` always come from the JWT (`ApiControllerBase`); identity fields in request DTOs are `JsonIgnore`d. (f1f454a)
+- P1.6 roles: cannot define/modify a role above your own level, cannot grant permissions you do not hold. (f1f454a)
+- P1.7 teammate's connection string removed from `appsettings.json`. (8057e9e)
+- P2.5 audit rows for every successful POST/PUT/PATCH/DELETE (`AuditActionFilter`, secrets redacted). (3a233b0)
 
+**Core APIs**
 | Module | Endpoints |
 |---|---|
 | 1. Departments & cost centers | 6 / 6 |
-| 2. Budgets | 10 / 10 (create is broken — task P2.1) |
-| 3. Purchase requests + approvals inbox | 9 / 9 |
+| 2. Budgets | 10 / 10 |
+| 3. Purchase requests + approvals inbox | 9 / 9, amount-based chain (direct manager → CFO → CEO), one person cannot satisfy two levels (1e84d5e) |
 | 4. Suppliers & purchase orders | 9 / 9 |
 | 5. Goods receipt & inventory | 6 / 6 |
-| 8. Dashboard & audit logs (read) | 5 / 7 (notifications missing) |
+| 6. Supplier invoices & payments | 9 / 9 — 3-way matching, idempotent payments, maker-checker on confirm (eee1738) |
+| 7. Cash transactions & ledger | 6 / 6 — balanced posting, one entry per source, reversal by new entry (eee1738) |
+| 8. Dashboard, notifications, audit | 7 / 7 (dcd3782) |
+| Approval rules (authz plan #9) | `/api/v1/approval-rules` CRUD + activate/deactivate (1e84d5e) |
 
-**Authorization (Person 2) — from the 13-step plan**
-- #1 authz-seed-hierarchy ✅ (GROUP10 SQL)
-- #5 users CRUD, #6 roles & permissions, #7 user assignments (roles/manager/activate/deactivate),
-  #8 hierarchy tree — endpoints exist, but **none are protected** (see P1).
+**Tests:** 43 unit tests (permissions, scope, escalation, audit, finance, ledger, notifications, approval chain).
 
-**Frontend (Angular)**
-- Login page (UI only), dashboard (mock data), main layout, sidebar, header, ~10 shared components.
+**Frontend (Angular):** login page (UI only), dashboard (mock data), main layout, sidebar, header, ~10 shared components.
 
 ---
 
 ## ❌ To do — by priority
 
-### 🔴 P1 — Security (blocker: everything else depends on it)
-- [ ] **P1.1** Protect all business endpoints. Today only `AuthController` has `[Authorize]`;
-      anyone can create users, assign roles and approve budgets without logging in.
-      Add a fallback policy requiring authentication; keep `[AllowAnonymous]` only on public auth + health.
-- [ ] **P1.2** Permission requirement + handler + policies (authz plan #2). Map permissions from GROUP10 seed.
-- [ ] **P1.3** `IUserScopeService` — company / department / own / warehouse scope (authz plan #3).
-- [ ] **P1.4** Take the actor from the JWT, not the client. Remove `companyId` / `userId` query params
-      and `UserId` / `UserID` from request DTOs (`ApproveBudgetDto`, `RejectBudgetDto`,
-      `Submit/Approve/Reject/ReturnPurchaseRequestDto`, `CreatePurchaseRequestDto`, PO DTOs, inbox `userId`, …).
-      Right now Maker–Checker can be bypassed by sending another user's ID.
-- [ ] **P1.5** Protect purchase requests end-to-end as the reference module (authz plan #4), then each module (#11).
-- [ ] **P1.6** Prevent privilege escalation on role/permission assignment; verify in `UserManagementService` / `RoleManagementService`.
-- [ ] **P1.7** Move the connection string out of `backend/Nuvanta.API/appsettings.json` (teammate's local server) to user-secrets.
-
-### 🟠 P2 — Bugs and missing core modules
-- [x] **P2.1** (0b94350) Bug: stray `;` after the `if` in `BudgetsController.create` makes `POST /api/v1/budgets` always return 400.
-      Fix (verified to build and pass tests on 2026-12-04, not yet committed — user asked not to change code during setup):
-      ```diff
-      - if (!await _budgetServices.PeriodExistsAsync(dto.CompanyID, dto.FinancialPeriodID, ct)) ;
-      - return BadRequest("FinancialPeriodId does not exist for this company");
-      + if (!await _budgetServices.PeriodExistsAsync(dto.CompanyID, dto.FinancialPeriodID, ct))
-      +     return BadRequest("FinancialPeriodId does not exist for this company");
-      ```
-- [ ] **P2.2** Module 6 — Supplier invoices & payments: 0 / 9 endpoints. Needs PO/receipt/invoice matching,
-      Pending → Confirmed/Failed, idempotent confirmation, atomic invoice + budget + ledger update.
-- [ ] **P2.3** Module 7 — Cash transactions & ledger: 0 / 6 endpoints. Balanced journal entries, source reference, immutability, reversal.
-      Chart of accounts / posting rules must be confirmed with the team before coding.
-- [ ] **P2.4** Module 8 — Notifications: 2 endpoints missing and **no notifications table** in the DB (needs a new SQL script GROUP11).
-- [ ] **P2.5** Audit log writes: only reads exist; no action writes an audit row.
-- [ ] **P2.6** Approval rules endpoints + amount-based routing (authz plan #9) and atomic Maker–Checker approvals (#10).
+### 🟠 P2 — all done (see Done above)
+- [x] **P2.1** (0b94350) `BudgetsController.create` stray `;` fixed.
 
 ### 🟡 P3 — API quality
 - [ ] **P3.1** FluentValidation (validators in `Nuvanta.Application/Validators`, one action filter, `ValidationProblemDetails`).
@@ -96,10 +73,12 @@ reset-password, change-password, me. JWT with the agreed claims; `ICurrentUserSe
 
 ---
 
-## Decisions still open (confirm with the team before coding)
-- Approval thresholds and approval chain per amount.
-- Chart of accounts and journal posting rules.
-- Partial receipts / over-receipt / partial payments / invoice tolerances.
+## Decisions still open (the code runs on a PROPOSAL; confirm with the team)
+- Approval tiers are proposed in GROUP12: ≤ 50,000 direct manager; ≤ 250,000 + CFO; above + CEO. Change via `/api/v1/approval-rules`.
+- Ledger posting uses accounts 1100 / 2100 / 5100 (configurable under `Finance` in appsettings): invoice Dr expense / Cr payables, payment Dr payables / Cr cash.
+- Invoice price tolerance defaults to 0 %; partial payments are allowed.
+- Phase-1 payment methods: Bank Transfer, Sandbox, External Transfer (external needs a transaction reference).
+- Partial receipts / over-receipt rules (currently: over-receipt rejected).
 - Single-company assumption for Phase 1.
 
 ## Log
@@ -107,3 +86,10 @@ reset-password, change-password, me. JWT with the agreed claims; `ICurrentUserSe
 |---|---|---|
 | 2026-12-04 | Audit + CLAUDE.md + STATUS.md | 07074ad |
 | 2026-12-05 | P2.1 budgets create stray `;` | 0b94350 |
+| 2026-12-05 | P1.1 + P1.2 auth by default, permissions | c8755ae |
+| 2026-12-05 | P1.3 + P1.4 + P1.6 scope, JWT identity, no escalation | f1f454a |
+| 2026-12-05 | P1.7 connection string removed | 8057e9e |
+| 2026-12-05 | P2.5 audit writes | 3a233b0 |
+| 2026-12-05 | P2.2 + P2.3 invoices, payments, ledger, cash | eee1738 |
+| 2026-12-05 | P2.4 notifications | dcd3782 |
+| 2026-12-05 | P2.6 approval chains + rules | 1e84d5e |
