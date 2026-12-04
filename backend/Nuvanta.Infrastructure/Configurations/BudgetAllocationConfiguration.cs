@@ -10,6 +10,8 @@ public class BudgetAllocationConfiguration : IEntityTypeConfiguration<BudgetAllo
     {
         builder.ToTable("BudgetAllocations");
 
+        builder.Property(e => e.RowVersion).IsRowVersion();
+        builder.Property(e => e.LastCommitmentAt).HasColumnType("datetime2(3)");
         builder.HasKey(e => e.AllocationID);
 
         builder.Property(e => e.AllocationID)

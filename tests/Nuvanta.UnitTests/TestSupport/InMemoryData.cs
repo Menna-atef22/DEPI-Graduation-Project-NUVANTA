@@ -31,7 +31,9 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
     private sealed class Repo<T> : IGenericRepository<T> where T : class
     {
         private readonly List<T> _list;
-        private static readonly PropertyInfo? Key = typeof(T).GetProperty(typeof(T).Name + "ID");
+        // the key is "<TypeName>ID" (BudgetID) or, when the table names it differently, the first int property ending in ID (AllocationID)
+        private static readonly PropertyInfo? Key = typeof(T).GetProperty(typeof(T).Name + "ID")
+            ?? typeof(T).GetProperties().FirstOrDefault(p => p.PropertyType == typeof(int) && p.Name.EndsWith("ID", StringComparison.Ordinal));
         public Repo(List<T> list) => _list = list;
 
         public Task<T?> GetByIdAsync(int id, CancellationToken ct = default)

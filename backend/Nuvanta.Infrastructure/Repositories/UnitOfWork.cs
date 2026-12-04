@@ -32,5 +32,16 @@ public class UnitOfWork : IUnitOfWork
         return (IGenericRepository<T>)repo;
     }
 
-    public Task<int> SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
+    public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            return await _db.SaveChangesAsync(ct);
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException ex)
+        {
+            // someone else changed the same row first (rowversion mismatch): surface it as a domain conflict
+            throw new Nuvanta.Domain.Exceptions.ConcurrencyConflictException(ex);
+        }
+    }
 }

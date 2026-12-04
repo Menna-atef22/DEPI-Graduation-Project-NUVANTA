@@ -10,6 +10,7 @@ public class SupplierInvoiceConfiguration : IEntityTypeConfiguration<SupplierInv
     {
         builder.ToTable("SupplierInvoices");
 
+        builder.Property(e => e.RowVersion).IsRowVersion();
         builder.HasKey(e => e.SupplierInvoiceID);
 
         builder.Property(e => e.SupplierInvoiceID)

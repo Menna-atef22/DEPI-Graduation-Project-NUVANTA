@@ -14,6 +14,7 @@ public class SupplierInvoice
     public string Status { get; set; } = string.Empty;
     public DateTime? CreatedAt { get; set; }
     public int CreatedBy { get; set; }
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
     public Company Company { get; set; } = null!;
     public Supplier Supplier { get; set; } = null!;

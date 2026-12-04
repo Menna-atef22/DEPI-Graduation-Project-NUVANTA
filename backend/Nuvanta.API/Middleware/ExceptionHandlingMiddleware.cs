@@ -21,6 +21,15 @@ public class ExceptionHandlingMiddleware
         {
             await _next(context);
         }
+        catch (Nuvanta.Domain.Exceptions.ConcurrencyConflictException ex) when (!context.Response.HasStarted)
+        {
+            _logger.LogInformation(ex, "Concurrency conflict on {Method} {Path}", context.Request.Method, context.Request.Path);
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            var conflict = new ProblemDetails { Status = 409, Title = "Conflict", Detail = ex.Message };
+            conflict.Extensions["code"] = "CONCURRENCY_CONFLICT";
+            conflict.Extensions["traceId"] = context.TraceIdentifier;
+            await context.Response.WriteAsJsonAsync(conflict, options: null, contentType: "application/problem+json");
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);

@@ -16,6 +16,8 @@ public class Budget
     public DateTime? UpdatedAt { get; set; }
 
     public Company Company { get; set; } = null!;
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
     public FinancialPeriod FinancialPeriod { get; set; } = null!;
     public User CreatedByUser { get; set; } = null!;
     public User? ApprovedByUser { get; set; }

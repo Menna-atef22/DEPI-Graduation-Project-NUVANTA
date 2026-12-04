@@ -11,6 +11,7 @@ public class BudgetConfiguration : IEntityTypeConfiguration<Budget>
         // Table has an AFTER UPDATE trigger -> EF must not use OUTPUT clause
         builder.ToTable("Budgets", tb => { tb.HasTrigger("TR_Budgets_UpdatedAt"); });
 
+        builder.Property(e => e.RowVersion).IsRowVersion();
         builder.HasKey(e => e.BudgetID);
 
         builder.Property(e => e.BudgetID)

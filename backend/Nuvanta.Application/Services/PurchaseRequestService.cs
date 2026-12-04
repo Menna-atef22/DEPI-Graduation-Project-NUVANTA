@@ -419,6 +419,13 @@ namespace Nuvanta.Application.Services
             decimal total = 0;
             if (isFinalApproval)
             {
+                // Load the allocation tracked BEFORE checking what is left: its RowVersion is what we read. If another approval
+                // reserves from the same allocation before our save, our UPDATE finds a different version and we get a 409
+                // instead of both approvals passing the check and overspending.
+                var matched = await FindAllocationAsync(request, ct);
+                if (matched is not null)
+                    allocation = await _uow.Repository<BudgetAllocation>().GetByIdAsync(matched.AllocationID, ct);
+
                 var items = await _uow.Repository<PurchaseRequestItem>().FindAsync(i => i.PurchaseRequestID == id, ct);
                 total = items.Sum(i => i.Quantity * i.EstimatedUnitPrice);
 
@@ -426,7 +433,6 @@ namespace Nuvanta.Application.Services
                 if (budgetIssue is not null)
                     return GenericResult<PurchaseRequestDetailDto>.Failure(budgetIssue.Code, budgetIssue.Message);
 
-                allocation = await FindAllocationAsync(request, ct);
             }
 
             var outcome = actionType switch
@@ -468,6 +474,7 @@ namespace Nuvanta.Application.Services
                     ReservedAmount = total,
                     Status = "Reserved"
                 }, ct);
+                allocation.LastCommitmentAt = DateTime.UtcNow;   // makes this save depend on the allocation's RowVersion
             }
 
             await _uow.SaveChangesAsync(ct);   // ONE save: everything is written together, or nothing

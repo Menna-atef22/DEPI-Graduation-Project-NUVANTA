@@ -9,6 +9,9 @@ public class BudgetAllocation
     public int? CategoryID { get; set; }
     public decimal AllocatedAmount { get; set; }
     public DateTime? CreatedAt { get; set; }
+    /// <summary>Touched whenever money is reserved from this allocation, so concurrent reservations collide on RowVersion.</summary>
+    public DateTime? LastCommitmentAt { get; set; }
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
     public Budget Budget { get; set; } = null!;
     public Department? Department { get; set; }

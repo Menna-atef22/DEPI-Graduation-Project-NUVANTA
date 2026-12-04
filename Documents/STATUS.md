@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-05.
 Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 72 unit + 32 HTTP integration (backend), 22 Vitest (frontend), all passing.
-GROUP1–12 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker files have never been run.
+GROUP1–13 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker files have never been run.
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
 then record it here with the commit hash. Claude leads and does the git steps itself (user's decision, 2026-12-05; see CLAUDE.md).
@@ -16,7 +16,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Database & Domain**
 - 44 entities + Fluent API configurations (41 original + `RefreshToken`, `PasswordResetToken`, `Notification`, `ApprovalRuleStep`), `GenericRepository<T>`, `UnitOfWork` with transactions.
-- SQL scripts GROUP1–12. **GROUP11** (finance unique indexes + `Notifications`) and **GROUP12** (`ApprovalRuleSteps` + proposed approval tiers) **must be run on every database** before the new endpoints work.
+- SQL scripts GROUP1–13. **GROUP11** (finance unique indexes + `Notifications`), **GROUP12** (`ApprovalRuleSteps` + proposed approval tiers) and **GROUP13** (`rowversion` columns) **must be run on every database** before the new endpoints work.
 
 **Authentication (Person 1)** — all 8 endpoints at `/api/auth/*` and `/api/v1/auth/*`.
 
@@ -48,6 +48,8 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Frontend (Angular)** — real login, session in `sessionStorage`, bearer interceptor with single-flight refresh, guards, permission-aware menu, notification bell, and pages for: dashboard (live KPIs), budget, purchase requests, approvals inbox, suppliers + purchase orders + goods receipt, inventory, invoices (3-way match), payments (confirm/fail), ledger (reversal), users, notifications, settings. Help-assistant chat panel (session-only).
 
+**Concurrency (race conditions)** — optimistic locking with `rowversion` on `Budgets`, `BudgetAllocations` and `SupplierInvoices` (GROUP13). Reserving budget touches the allocation, so two approvals on the same allocation collide: one wins, the other gets `409 CONCURRENCY_CONFLICT`. `tests/smoke/concurrency.py` reproduced the overspend before the fix (15/15 rounds committed 80,000 on a 60,000 allocation) and shows 0/15 after. Known gap: two payments being *created* at the very same instant for one invoice can both pass the create-time check; confirmation re-checks the balance and the second confirm is refused, so no money is settled twice.
+
 **Stage 6 chatbot** — `POST /api/chat/messages`: answers only from a curated, versioned knowledge base (no AI provider is approved; the interface is ready for one), refuses actions/data/SQL/prompt-injection, per-user rate limit, message text not audited. See `Documents/Chatbot_User_Guide.md`.
 
 **Stage 8/9** — HTTP integration tests, GitHub Actions CI (`.github/workflows/ci.yml`), Dockerfiles + `docker-compose.yml` (never run), README with setup.
@@ -62,7 +64,6 @@ then record it here with the commit hash. Claude leads and does the git steps it
 ### 🟡 P3 — all done (see Done above)
 
 ### Remaining work (nothing here blocks the core flow)
-- [ ] **R1 Concurrency.** The spec asks for optimistic concurrency on budgets (two requests committing at the same moment must not overspend). Today the check is read-then-write inside the service; add a `rowversion` column on `Budgets`/`BudgetAllocations` (new SQL script) and a concurrency token in the mapping, then a test with two parallel approvals.
 - [ ] **R2 Docker.** Run `docker compose up --build` once and fix whatever it shows (the SQL Server walk-through itself is done).
 - [ ] **R3 Screens still missing:** approval-rules editor, audit-log viewer, department / cost-center / role management, manual cash transaction form, supplier edit.
 - [ ] **R4 Not built (not in the core spec):** reports and export (`Report.View/Export` permissions exist), attachments, budget transfers, period close, AI forecasting and anomaly review (`AI.*` permissions).

@@ -172,8 +172,11 @@ public sealed class PaymentService : IPaymentService
 
         var allocations = await _uow.Repository<PaymentAllocation>().FindAsync(a => a.PaymentID == id, ct);
         var invoiceIds = allocations.Select(a => a.SupplierInvoiceID).ToList();
-        var invoices = (await _uow.Repository<SupplierInvoice>().FindAsync(i => invoiceIds.Contains(i.SupplierInvoiceID), ct))
-            .ToDictionary(i => i.SupplierInvoiceID);
+        // tracked copies, read BEFORE computing what is already settled: if another payment settles one of these invoices
+        // before our save, our UPDATE hits a different RowVersion and fails with 409 instead of over-paying the invoice
+        var invoices = new Dictionary<int, SupplierInvoice>();
+        foreach (var invoiceId in invoiceIds)
+            if (await _uow.Repository<SupplierInvoice>().GetByIdAsync(invoiceId, ct) is { } tracked) invoices[invoiceId] = tracked;
         if (invoices.Values.Any(i => i.CurrencyCode != cashAccount.CurrencyCode))
             return Fail("VALIDATION", "The cash account currency differs from the invoice currency.");
         if (invoices.Values.Any(i => !InvoiceStatuses.IsPayable(i.Status)))

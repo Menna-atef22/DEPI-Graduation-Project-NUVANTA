@@ -20,7 +20,7 @@ maker–checker on approvals, idempotent payments, balanced and immutable ledger
 ```
 backend/    Nuvanta.Domain · Nuvanta.Application · Nuvanta.Infrastructure · Nuvanta.API   (layered, dependencies point inward)
 frontend/   Angular app (core/ auth + typed API, features/ pages, shared/ components, layout/)
-database/   SQL scripts NUVANTA_GROUP1..12_SQLSERVER.sql  (database-first, run in order)
+database/   SQL scripts NUVANTA_GROUP1..13_SQLSERVER.sql  (database-first, run in order)
 tests/      Nuvanta.UnitTests · Nuvanta.IntegrationTests
 Documents/  specifications, design documents and STATUS.md
 ```
@@ -33,9 +33,9 @@ Documents/  specifications, design documents and STATUS.md
 
 ## First-time setup
 
-1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP12` (SSMS, or `sqlcmd -S .\SQLEXPRESS -E -C -I -b -i <file>`; the `-I` flag is required). GROUP1 creates the
+1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP13` (SSMS, or `sqlcmd -S .\SQLEXPRESS -E -C -I -b -i <file>`; the `-I` flag is required). GROUP1 creates the
    `nuvanta` database. GROUP10 seeds the role hierarchy, permissions and demo users; GROUP11 adds finance constraints and the
-   notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md).
+   notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md); GROUP13 adds the `rowversion` columns that stop two simultaneous approvals or payments from overspending (race conditions).
 2. **Secrets** (the API refuses to start without the first two):
 
    ```bash
@@ -72,6 +72,8 @@ They use an in-memory database, so SQL-Server specifics (triggers, computed colu
 
 With the API running against a seeded database, `python -I tests/smoke/walkthrough.py` repeats the same demonstration against real SQL Server
 with the seeded users.
+
+`python -I tests/smoke/concurrency.py` fires two approvals at the same instant against one allocation: exactly one must win and the other get `409`.
 
 CI (`.github/workflows/ci.yml`) runs the same build and tests on every push and pull request, and fails on committed secrets.
 
