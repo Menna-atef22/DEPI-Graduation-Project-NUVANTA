@@ -33,7 +33,7 @@ Documents/  specifications, design documents and STATUS.md
 
 ## First-time setup
 
-1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP12` (SSMS or `sqlcmd`). GROUP1 creates the
+1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP12` (SSMS, or `sqlcmd -S .\SQLEXPRESS -E -C -I -b -i <file>`; the `-I` flag is required). GROUP1 creates the
    `nuvanta` database. GROUP10 seeds the role hierarchy, permissions and demo users; GROUP11 adds finance constraints and the
    notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md).
 2. **Secrets** (the API refuses to start without the first two):
@@ -69,6 +69,9 @@ npm --prefix frontend run build
 The integration tests host the real API in memory and drive the spec's end-to-end demonstration (budget → request → approval →
 PO → receipt → invoice → payment → ledger → audit) with a different person at each control point, plus 401/403/scope checks.
 They use an in-memory database, so SQL-Server specifics (triggers, computed columns, real transactions) are not exercised by them.
+
+With the API running against a seeded database, `python -I tests/smoke/walkthrough.py` repeats the same demonstration against real SQL Server
+with the seeded users.
 
 CI (`.github/workflows/ci.yml`) runs the same build and tests on every push and pull request, and fails on committed secrets.
 

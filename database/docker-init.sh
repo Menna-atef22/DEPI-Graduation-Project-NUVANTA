@@ -15,6 +15,6 @@ fi
 
 for f in $FILES; do
   echo "== $f"
-  "$SQLCMD" -C -S db -U sa -P "$MSSQL_SA_PASSWORD" -b -i "$f"
+  "$SQLCMD" -C -S db -U sa -P "$MSSQL_SA_PASSWORD" -I -b -i "$f"
 done
 echo "Database ready."

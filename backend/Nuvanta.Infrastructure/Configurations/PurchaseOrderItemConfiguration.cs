@@ -8,7 +8,9 @@ public class PurchaseOrderItemConfiguration : IEntityTypeConfiguration<PurchaseO
 {
     public void Configure(EntityTypeBuilder<PurchaseOrderItem> builder)
     {
-        builder.ToTable("PurchaseOrderItems");
+        // ReceivedQuantity is a computed column backed by a function that reads GoodsReceiptItems, and SQL Server
+        // rejects the OUTPUT clause EF uses on insert for such tables: read the generated values back instead.
+        builder.ToTable("PurchaseOrderItems", tb => tb.UseSqlOutputClause(false));
 
         builder.HasKey(e => e.PurchaseOrderItemID);
 
