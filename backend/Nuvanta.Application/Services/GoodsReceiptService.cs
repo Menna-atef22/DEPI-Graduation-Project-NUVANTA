@@ -1,4 +1,4 @@
-﻿using Nuvanta.Application.DTOs;
+using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
@@ -11,13 +11,15 @@ namespace Nuvanta.Application.Services
     public class GoodsReceiptService : IGoodsReceiptService
     {
         private readonly IUnitOfWork _uow;
-        public GoodsReceiptService(IUnitOfWork uow) => _uow = uow;
+        private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
+        public GoodsReceiptService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
         public async Task<GenericResult<GoodsReceiptDetailDto>> CreateAsync(CreateGoodsReceiptDto dto, CancellationToken ct = default)
         {
             var order = await _uow.Repository<PurchaseOrder>().GetByIdAsync(dto.PurchaseOrderID, ct);
             if (order is null)
                 return GenericResult<GoodsReceiptDetailDto>.Failure("NOT_FOUND", "Purchase order not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, order.CompanyID)) return GenericResult<GoodsReceiptDetailDto>.Failure("NOT_FOUND", "Purchase order not found.");
 
             if (order.Status != "Issued" && order.Status != "PartiallyReceived")
                 return GenericResult<GoodsReceiptDetailDto>.Failure("INVALID_STATE", "Goods can only be received against an Issued purchase order.");
@@ -157,6 +159,8 @@ namespace Nuvanta.Application.Services
         {
             var receipt = await _uow.Repository<GoodsReceipt>().FirstOrDefaultAsync(g => g.GoodsReceiptID == id, ct);
             if (receipt is null) return null;
+            var receiptOrder = await _uow.Repository<PurchaseOrder>().GetByIdAsync(receipt.PurchaseOrderID, ct);
+            if (receiptOrder is null || !Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, receiptOrder.CompanyID)) return null;
 
             var items = await _uow.Repository<GoodsReceiptItem>().FindAsync(i => i.GoodsReceiptID == id, ct);
             var orderItemIds = items.Select(i => i.PurchaseOrderItemID).ToList();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -14,7 +14,7 @@ namespace Nuvanta.Application.DTOs
         public record SupplierDetailDto(SupplierDto Supplier, SupplierSummaryDto Summary);
 
         public record CreateSupplierDto(
-            int CompanyID, string SupplierName, string? TaxNumber, string? Email, string? Phone, string? Address);
+            [property: System.Text.Json.Serialization.JsonIgnore] int CompanyID, string SupplierName, string? TaxNumber, string? Email, string? Phone, string? Address);
 
         public record UpdateSupplierDto(
             string SupplierName, string? TaxNumber, string? Email, string? Phone, string? Address, string Status);
@@ -32,9 +32,9 @@ namespace Nuvanta.Application.DTOs
             PurchaseOrderDto Order, SupplierDto Supplier, IReadOnlyList<PurchaseOrderLineDto> Lines, string ReceiptStatus);
 
         public record CreatePurchaseOrderDto(
-            int PurchaseRequestID, int SupplierID, int CreatedBy, DateOnly? ExpectedDeliveryDate, string? DeliveryAddress);
+            int PurchaseRequestID, int SupplierID, [property: System.Text.Json.Serialization.JsonIgnore] int CreatedBy, DateOnly? ExpectedDeliveryDate, string? DeliveryAddress);
 
-        public record SubmitPurchaseOrderDto(int UserID);
+        public record SubmitPurchaseOrderDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID);
 
-        public record CancelPurchaseOrderDto(int UserID, string? Reason);
+        public record CancelPurchaseOrderDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID, string? Reason);
 }

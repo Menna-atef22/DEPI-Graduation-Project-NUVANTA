@@ -1,4 +1,4 @@
-﻿using Nuvanta.Application.DTOs;
+using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
@@ -14,7 +14,8 @@ namespace Nuvanta.Application.Services
         private const string Active = "Active";
         private static readonly string[] AllowedStatuses = { "Active", "Inactive" };
         private readonly IUnitOfWork _uow;
-        public SupplierService(IUnitOfWork uow) => _uow = uow;
+        private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
+        public SupplierService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
         public async Task<GenericResult<DTOs.SupplierDto>> CreateAsync(DTOs.CreateSupplierDto dto, CancellationToken ct = default)
         {
             if (!await _uow.Repository<Company>().AnyAsync(c => c.CompanyID == dto.CompanyID, ct))
@@ -54,6 +55,7 @@ namespace Nuvanta.Application.Services
         {
             var supplier = await _uow.Repository<Supplier>().FirstOrDefaultAsync(s => s.SupplierID == id, ct);
             if (supplier is null) return null;
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, supplier.CompanyID)) return null;
 
             var orders = await _uow.Repository<PurchaseOrder>().FindAsync(o => o.SupplierID == id && o.Status != "Cancelled", ct);
             var invoices = await _uow.Repository<SupplierInvoice>().FindAsync(i => i.SupplierID == id && i.Status != "Cancelled", ct);
@@ -95,6 +97,7 @@ namespace Nuvanta.Application.Services
             var supplier = await _uow.Repository<Supplier>().GetByIdAsync(id, ct);
             if (supplier is null)
                 return GenericResult<DTOs.SupplierDto>.Failure("NOT_FOUND", "Supplier not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, supplier.CompanyID)) return GenericResult<DTOs.SupplierDto>.Failure("NOT_FOUND", "Supplier not found.");
 
             var problem = CheckFields(dto.SupplierName, dto.TaxNumber, dto.Email, dto.Phone, dto.Address);
             if (problem is not null)

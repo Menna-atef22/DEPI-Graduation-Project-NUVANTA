@@ -8,7 +8,7 @@ namespace Nuvanta.API.Controllers;
 
 [ApiController]
 [Route("api/v1/users")]
-public class UsersController : ControllerBase
+public class UsersController : ApiControllerBase
 {
     private readonly IUserManagementService _users;
 
@@ -20,7 +20,6 @@ public class UsersController : ControllerBase
     [HasPermission("Users.View")]
     [HttpGet]
     public async Task<ActionResult<PagedResult<UserListItemDto>>> GetAll(
-        [FromQuery] int companyId = 1,
         [FromQuery] int? departmentId = null,
         [FromQuery] int? roleId = null,
         [FromQuery] bool? isActive = null,
@@ -32,15 +31,14 @@ public class UsersController : ControllerBase
         if (page < 1 || pageSize < 1 || pageSize > 100)
             return BadRequest("page must be >= 1 and pageSize must be between 1 and 100.");
 
-        return Ok(await _users.GetPagedAsync(companyId, departmentId, roleId, isActive, search, page, pageSize, ct));
+        return Ok(await _users.GetPagedAsync(CurrentCompanyId, departmentId, roleId, isActive, search, page, pageSize, ct));
     }
 
     [HasPermission("Users.View")]
     [HttpGet("hierarchy")]
     public async Task<ActionResult<IReadOnlyList<OrgHierarchyNodeDto>>> GetHierarchy(
-        [FromQuery] int companyId = 1,
         CancellationToken ct = default)
-        => Ok(await _users.GetOrgHierarchyAsync(companyId, ct));
+        => Ok(await _users.GetOrgHierarchyAsync(CurrentCompanyId, ct));
 
     [HasPermission("Users.View")]
     [HttpGet("{id:int}")]
@@ -62,9 +60,9 @@ public class UsersController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<UserDetailDto>> Create([FromBody] CreateUserDto dto, CancellationToken ct = default)
     {
-        var result = await _users.CreateAsync(dto, ct);
+        var result = await _users.CreateAsync(dto with { CompanyID = CurrentCompanyId }, ct);
         if (!result.IsSuccess)
-            return ToProblem(result.ErrorCode!, result.Error!);
+            return ToError(result.ErrorCode!, result.Error!);
 
         return CreatedAtAction(nameof(GetById), new { id = result.Value!.UserID }, result.Value);
     }
@@ -94,38 +92,4 @@ public class UsersController : ControllerBase
     public async Task<ActionResult<UserDetailDto>> AssignManager(int id, [FromBody] AssignManagerDto dto, CancellationToken ct = default)
         => Respond(await _users.AssignManagerAsync(id, dto, ct));
 
-    private ActionResult<T> Respond<T>(GenericResult<T> result)
-    {
-        if (!result.IsSuccess)
-            return ToProblem(result.ErrorCode!, result.Error!);
-
-        return Ok(result.Value);
-    }
-
-    private ObjectResult ToProblem(string code, string detail)
-    {
-        var status = code switch
-        {
-            "NOT_FOUND" => StatusCodes.Status404NotFound,
-            "FORBIDDEN" => StatusCodes.Status403Forbidden,
-            "EMAIL_IN_USE" or "CONFLICT" or "HIERARCHY_CYCLE" => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status400BadRequest
-        };
-
-        var problem = new ProblemDetails
-        {
-            Status = status,
-            Title = status switch
-            {
-                403 => "Forbidden",
-                404 => "Not Found",
-                409 => "Conflict",
-                _ => "Bad Request"
-            },
-            Detail = detail
-        };
-        problem.Extensions["code"] = code;
-        problem.Extensions["traceId"] = HttpContext.TraceIdentifier;
-        return StatusCode(status, problem);
-    }
 }

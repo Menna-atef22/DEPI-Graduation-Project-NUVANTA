@@ -13,10 +13,50 @@ public sealed class RoleManagementService : IRoleManagementService
     };
 
     private readonly IUnitOfWork _uow;
+    private readonly ICurrentUserService _currentUser;
 
-    public RoleManagementService(IUnitOfWork uow)
+    public RoleManagementService(IUnitOfWork uow, ICurrentUserService currentUser)
     {
         _uow = uow;
+        _currentUser = currentUser;
+    }
+
+    private sealed record Caller(byte BestLevel, bool IsTechnicalAdmin);
+
+    private async Task<Caller> GetCallerAsync(CancellationToken ct)
+    {
+        var companyId = _currentUser.CompanyId;
+        var roleNames = _currentUser.Roles.ToList();
+        var roles = await _uow.Repository<Role>().FindAsync(
+            r => roleNames.Contains(r.RoleName) && (r.CompanyID == null || r.CompanyID == companyId), ct);
+        var best = roles.Min(r => r.HierarchyLevel) ?? byte.MaxValue;
+        return new Caller(best, roles.Any(r => r.HierarchyLevel == 0 || r.IsTechnicalOnly));
+    }
+
+    /// <summary>Only roles of the caller's own company, at or below the caller's own level, may be changed.</summary>
+    private static bool CanModify(Role role, Caller caller, int? companyId) =>
+        role.CompanyID.HasValue && role.CompanyID == companyId &&
+        (caller.IsTechnicalAdmin || (role.HierarchyLevel ?? byte.MaxValue) >= caller.BestLevel);
+
+    private static GenericResult<RoleDetailDto>? CheckLevel(byte? level, bool technicalOnly, Caller caller)
+    {
+        if (caller.IsTechnicalAdmin) return null;
+        if (technicalOnly)
+            return GenericResult<RoleDetailDto>.Failure("FORBIDDEN", "Only a platform administrator can create technical-only roles.");
+        if (level.HasValue && level.Value < caller.BestLevel)
+            return GenericResult<RoleDetailDto>.Failure("FORBIDDEN", "Cannot define a role with higher privileges than your own.");
+        return null;
+    }
+
+    /// <summary>A caller can only grant permissions they hold themselves.</summary>
+    private async Task<GenericResult<RoleDetailDto>?> CheckGrantableAsync(IReadOnlyCollection<int> permissionIds, CancellationToken ct)
+    {
+        if (permissionIds.Count == 0) return null;
+        var perms = await _uow.Repository<Permission>().FindAsync(p => permissionIds.Contains(p.PermissionID), ct);
+        var held = new HashSet<string>(_currentUser.Permissions, StringComparer.OrdinalIgnoreCase);
+        var denied = perms.Where(p => !held.Contains(p.PermissionName)).Select(p => p.PermissionName).ToList();
+        return denied.Count == 0 ? null : GenericResult<RoleDetailDto>.Failure(
+            "FORBIDDEN", "Cannot grant permissions you do not hold: " + string.Join(", ", denied));
     }
 
     public async Task<IReadOnlyList<RoleDetailDto>> GetRolesAsync(int? companyId, CancellationToken ct = default)
@@ -46,7 +86,7 @@ public sealed class RoleManagementService : IRoleManagementService
     public async Task<RoleDetailDto?> GetRoleByIdAsync(int roleId, CancellationToken ct = default)
     {
         var role = await _uow.Repository<Role>().FirstOrDefaultAsync(r => r.RoleID == roleId, ct, r => r.ReportsToRole);
-        if (role is null)
+        if (role is null || (role.CompanyID.HasValue && role.CompanyID != _currentUser.CompanyId))
             return null;
 
         var rolePerms = await _uow.Repository<RolePermission>().FindAsync(rp => rp.RoleID == roleId, ct, rp => rp.Permission);
@@ -93,6 +133,10 @@ public sealed class RoleManagementService : IRoleManagementService
         if (!string.IsNullOrWhiteSpace(dto.DataScope) && !AllowedScopes.Contains(dto.DataScope.Trim()))
             return GenericResult<RoleDetailDto>.Failure("VALIDATION_ERROR", "DataScope must be one of: All, Company, Department, Warehouse, Own.");
 
+        var caller = await GetCallerAsync(ct);
+        var levelError = CheckLevel(dto.HierarchyLevel, dto.IsTechnicalOnly, caller);
+        if (levelError is not null) return levelError;
+
         var normalizedName = dto.RoleName.Trim();
         var duplicate = await _uow.Repository<Role>().AnyAsync(
             r => r.CompanyID == dto.CompanyID && r.RoleName.ToLower() == normalizedName.ToLower(),
@@ -114,6 +158,8 @@ public sealed class RoleManagementService : IRoleManagementService
         }
 
         var permissionIds = dto.PermissionIds?.Distinct().ToList() ?? new List<int>();
+        var grantError = await CheckGrantableAsync(permissionIds, ct);
+        if (grantError is not null) return grantError;
         if (permissionIds.Count > 0)
         {
             var foundPerms = await _uow.Repository<Permission>().FindAsync(p => permissionIds.Contains(p.PermissionID), ct);
@@ -166,8 +212,14 @@ public sealed class RoleManagementService : IRoleManagementService
             return GenericResult<RoleDetailDto>.Failure("VALIDATION_ERROR", "DataScope must be one of: All, Company, Department, Warehouse, Own.");
 
         var role = await _uow.Repository<Role>().GetByIdAsync(roleId, ct);
-        if (role is null)
+        if (role is null || (role.CompanyID.HasValue && role.CompanyID != _currentUser.CompanyId))
             return GenericResult<RoleDetailDto>.Failure("NOT_FOUND", "Role not found.");
+
+        var caller = await GetCallerAsync(ct);
+        if (!CanModify(role, caller, _currentUser.CompanyId))
+            return GenericResult<RoleDetailDto>.Failure("FORBIDDEN", "You cannot modify this role.");
+        var levelError = CheckLevel(dto.HierarchyLevel, dto.IsTechnicalOnly, caller);
+        if (levelError is not null) return levelError;
 
         var normalizedName = dto.RoleName.Trim();
         var duplicate = await _uow.Repository<Role>().AnyAsync(
@@ -202,10 +254,18 @@ public sealed class RoleManagementService : IRoleManagementService
             return GenericResult<RoleDetailDto>.Failure("VALIDATION_ERROR", "PermissionIds cannot be null.");
 
         var role = await _uow.Repository<Role>().FirstOrDefaultAsync(r => r.RoleID == roleId, ct);
-        if (role is null)
+        if (role is null || (role.CompanyID.HasValue && role.CompanyID != _currentUser.CompanyId))
             return GenericResult<RoleDetailDto>.Failure("NOT_FOUND", "Role not found.");
 
+        var caller = await GetCallerAsync(ct);
+        if (!CanModify(role, caller, _currentUser.CompanyId))
+            return GenericResult<RoleDetailDto>.Failure("FORBIDDEN", "You cannot modify this role.");
+
         var distinctPermIds = dto.PermissionIds.Distinct().ToList();
+        var alreadyGranted = (await _uow.Repository<RolePermission>().FindAsync(rp => rp.RoleID == roleId, ct))
+            .Select(rp => rp.PermissionID).ToHashSet();
+        var grantError = await CheckGrantableAsync(distinctPermIds.Where(id => !alreadyGranted.Contains(id)).ToList(), ct);
+        if (grantError is not null) return grantError;
         if (distinctPermIds.Count > 0)
         {
             var foundPerms = await _uow.Repository<Permission>().FindAsync(p => distinctPermIds.Contains(p.PermissionID), ct);

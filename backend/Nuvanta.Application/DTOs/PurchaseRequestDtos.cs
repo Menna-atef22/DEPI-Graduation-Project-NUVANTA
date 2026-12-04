@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -58,8 +58,8 @@ namespace Nuvanta.Application.DTOs
     decimal EstimatedUnitPrice);
 
     public record CreatePurchaseRequestDto(
-    int CompanyID,
-    int RequestedBy,
+    [property: System.Text.Json.Serialization.JsonIgnore] int CompanyID,
+    [property: System.Text.Json.Serialization.JsonIgnore] int RequestedBy,
     int DepartmentID,
     int BudgetID,
     int? CostCenterID,
@@ -67,20 +67,20 @@ namespace Nuvanta.Application.DTOs
     IReadOnlyList<PurchaseRequestItemInputDto> Items);
 
     public record UpdatePurchaseRequestDto(
-    int UserID,
+    [property: System.Text.Json.Serialization.JsonIgnore] int UserID,
     int DepartmentID,
     int BudgetID,
     int? CostCenterID,
     string Justification,
     IReadOnlyList<PurchaseRequestItemInputDto> Items);
 
-    public record SubmitPurchaseRequestDto(int UserID);
+    public record SubmitPurchaseRequestDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID);
 
-    public record ApprovePurchaseRequestDto(int UserID, string? Comments);
+    public record ApprovePurchaseRequestDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID, string? Comments);
 
-    public record RejectPurchaseRequestDto(int UserID, string Reason);
+    public record RejectPurchaseRequestDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID, string Reason);
 
-    public record ReturnPurchaseRequestDto(int UserID, string Reason);
+    public record ReturnPurchaseRequestDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID, string Reason);
     public record ApprovalInboxItemDto(
     int ApprovalStepID,
     int ApprovalRequestID,

@@ -34,7 +34,7 @@ public sealed record PermissionDto(
     string? Description);
 
 public sealed record CreateRoleDto(
-    int? CompanyID,
+    [property: System.Text.Json.Serialization.JsonIgnore] int? CompanyID,
     string RoleName,
     string? Description,
     byte? HierarchyLevel,
@@ -88,7 +88,7 @@ public sealed record UserDetailDto(
     IReadOnlyList<string> Permissions);
 
 public sealed record CreateUserDto(
-    int CompanyID,
+    [property: System.Text.Json.Serialization.JsonIgnore] int CompanyID,
     int? BranchID,
     int? DepartmentID,
     int? ManagerUserID,

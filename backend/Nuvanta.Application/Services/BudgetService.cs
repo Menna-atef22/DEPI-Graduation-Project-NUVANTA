@@ -1,4 +1,4 @@
-﻿using Nuvanta.Application.DTOs;
+using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Services;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
@@ -12,12 +12,13 @@ namespace Nuvanta.Application.Interfaces
     public class BudgetService : IBudgetServices
     {
         private readonly IUnitOfWork _uow;
+        private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
         private const string Draft = "Draft";
         private const string Submitted = "Submitted";
         private const string Approved = "Approved";
         private const string Rejected = "Rejected";
 
-        public BudgetService(IUnitOfWork uow) => _uow = uow;
+        public BudgetService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
         public async Task<BudgetDtos> CreateAsync(CreatedBudgetDto dto, CancellationToken ct = default)
         {
             var budget = new Domain.Entities.Budget
@@ -39,6 +40,7 @@ namespace Nuvanta.Application.Interfaces
         {
             var budget = await _uow.Repository<Budget>().FirstOrDefaultAsync(b => b.BudgetID == budgetId, ct);
             if(budget is null) return null;
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID)) return null;
 
             var allocations = await _uow.Repository<BudgetAllocation>().FindAsync(a => a.BudgetID == budgetId, ct);
             var allocationDtos = allocations.Select(a => new BudgetAllocationDto(a.AllocationID, a.BudgetID, a.DepartmentID, a.CostCenterID, a.CategoryID, a.AllocatedAmount)).ToList();
@@ -79,6 +81,7 @@ namespace Nuvanta.Application.Interfaces
         {
             var budget = await _uow.Repository<Budget>().GetByIdAsync(id, ct);
             if (budget is null) return GenericResult<BudgetDtos>.Failure("NOT_FOUND", "Budget not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID)) return GenericResult<BudgetDtos>.Failure("NOT_FOUND", "Budget not found.");
             if (budget.Status != Draft)
                 return GenericResult<BudgetDtos>.Failure("INVALID_STATE", "Only a Draft budget can be edited");
             var allocated = (await _uow.Repository<BudgetAllocation>().FindAsync(a => a.BudgetID == id, ct))
@@ -99,6 +102,7 @@ namespace Nuvanta.Application.Interfaces
             var budget = await _uow.Repository<Budget>().FirstOrDefaultAsync(a => a.BudgetID == id, ct);
             if (budget is null)
                 return GenericResult<BudgetDetailDto>.Failure("NOT_FOUND", "Budget not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID)) return GenericResult<BudgetDetailDto>.Failure("NOT_FOUND", "Budget not found.");
             
             if (budget.Status != Draft)
                 return GenericResult<BudgetDetailDto>.Failure("INVALID_STATE", "Allocations can only be changed while the budget is Draft.");
@@ -179,6 +183,7 @@ namespace Nuvanta.Application.Interfaces
 
             if (budget is null)
                 return GenericResult<BudgetDtos>.Failure("NOT_FOUND", "Budget not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID)) return GenericResult<BudgetDtos>.Failure("NOT_FOUND", "Budget not found.");
 
             if (budget.Status != Draft)
                 return GenericResult<BudgetDtos>.Failure("INVALID_STATE", "Only a Draft budget can be submitted.");
@@ -198,6 +203,7 @@ namespace Nuvanta.Application.Interfaces
 
             if (budget is null)
                 return GenericResult<BudgetDtos>.Failure("NOT_FOUND", "Budget not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID)) return GenericResult<BudgetDtos>.Failure("NOT_FOUND", "Budget not found.");
 
             if (budget.Status != Submitted)
                 return GenericResult<BudgetDtos>.Failure("INVALID_STATE", "Only a Submitted budget can be approved.");
@@ -225,6 +231,7 @@ namespace Nuvanta.Application.Interfaces
             var budget = await _uow.Repository<Budget>().GetByIdAsync(id, ct);
             if (budget is null)
                 return GenericResult<BudgetDtos>.Failure("NOT_FOUND", "Budget not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID)) return GenericResult<BudgetDtos>.Failure("NOT_FOUND", "Budget not found.");
 
             if (budget.Status != Submitted)
                 return GenericResult<BudgetDtos>.Failure("INVALID_STATE", "Only a Submitted budget can be rejected.");
@@ -241,6 +248,7 @@ namespace Nuvanta.Application.Interfaces
         {
             var budget = await _uow.Repository<Budget>().FirstOrDefaultAsync(b => b.BudgetID == id, ct);
             if (budget is null) return null;
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID)) return null;
 
             var allocations = await _uow.Repository<BudgetAllocation>().FindAsync(a => a.BudgetID == id, ct);
             var allocationIds = allocations.Select(a => a.AllocationID).ToList();
@@ -265,6 +273,7 @@ namespace Nuvanta.Application.Interfaces
         {
             var department = await _uow.Repository<Department>().FirstOrDefaultAsync(d => d.DepartmentID == departmentId, ct);
             if (department is null) return null;
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, department.CompanyID)) return null;
 
             var allocations = await _uow.Repository<BudgetAllocation>().FindAsync(a => a.DepartmentID == departmentId, ct);
             var budgetIds = allocations.Select(a => a.BudgetID).Distinct().ToList();

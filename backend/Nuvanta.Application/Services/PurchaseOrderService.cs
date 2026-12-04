@@ -1,4 +1,4 @@
-﻿using Nuvanta.Application.DTOs;
+using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
@@ -16,13 +16,15 @@ namespace Nuvanta.Application.Services
         private const string Cancelled = "Cancelled";
 
         private readonly IUnitOfWork _uow;
-        public PurchaseOrderService(IUnitOfWork uow) => _uow = uow;
+        private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
+        public PurchaseOrderService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
         public async Task<GenericResult<PurchaseOrderDetailDto>> CancelAsync(int id, CancelPurchaseOrderDto dto, CancellationToken ct = default)
         {
             var order = await _uow.Repository<PurchaseOrder>().GetByIdAsync(id, ct);
             if (order is null)
                 return GenericResult<PurchaseOrderDetailDto>.Failure("NOT_FOUND", "Purchase order not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, order.CompanyID)) return GenericResult<PurchaseOrderDetailDto>.Failure("NOT_FOUND", "Purchase order not found.");
 
             if (!await IsValidUserAsync(dto.UserID, order.CompanyID, ct))
                 return GenericResult<PurchaseOrderDetailDto>.Failure("VALIDATION", "The acting user is not valid for this company.");
@@ -49,6 +51,7 @@ namespace Nuvanta.Application.Services
             var request = await _uow.Repository<PurchaseRequest>().GetByIdAsync(dto.PurchaseRequestID, ct);
             if (request is null)
                 return GenericResult<PurchaseOrderDetailDto>.Failure("NOT_FOUND", "Purchase request not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, request.CompanyID)) return GenericResult<PurchaseOrderDetailDto>.Failure("NOT_FOUND", "Purchase request not found.");
 
             if (request.Status != "Approved")
                 return GenericResult<PurchaseOrderDetailDto>.Failure("INVALID_STATE", "A purchase order can only be created from an Approved purchase request.");
@@ -121,6 +124,7 @@ namespace Nuvanta.Application.Services
         {
             var order = await _uow.Repository<PurchaseOrder>().FirstOrDefaultAsync(o => o.PurchaseOrderID == id, ct);
             if (order is null) return null;
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, order.CompanyID)) return null;
 
             var supplier = await _uow.Repository<Supplier>().FirstOrDefaultAsync(s => s.SupplierID == order.SupplierID, ct);
             var lines = await _uow.Repository<PurchaseOrderItem>().FindAsync(l => l.PurchaseOrderID == id, ct);
@@ -173,6 +177,7 @@ namespace Nuvanta.Application.Services
             var order = await _uow.Repository<PurchaseOrder>().GetByIdAsync(id, ct);
             if (order is null)
                 return GenericResult<PurchaseOrderDetailDto>.Failure("NOT_FOUND", "Purchase order not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, order.CompanyID)) return GenericResult<PurchaseOrderDetailDto>.Failure("NOT_FOUND", "Purchase order not found.");
 
             if (order.CreatedBy != dto.UserID)
                 return GenericResult<PurchaseOrderDetailDto>.Failure("FORBIDDEN", "Only the creator can submit this purchase order.");

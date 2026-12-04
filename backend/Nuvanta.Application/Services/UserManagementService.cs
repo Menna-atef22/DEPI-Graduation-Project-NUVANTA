@@ -91,6 +91,7 @@ public sealed class UserManagementService : IUserManagementService
 
         if (user is null)
             return null;
+        if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, user.CompanyID)) return null;
 
         return await BuildUserDetailAsync(user, ct);
     }
@@ -191,6 +192,7 @@ public sealed class UserManagementService : IUserManagementService
         var user = await _uow.Repository<User>().GetByIdAsync(userId, ct);
         if (user is null)
             return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
+        if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, user.CompanyID)) return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
 
         if (await _uow.Repository<User>().AnyAsync(u => u.UserID != userId && u.Email.ToLower() == normalizedEmail, ct))
             return GenericResult<UserDetailDto>.Failure("EMAIL_IN_USE", "An account with this email already exists.");
@@ -225,6 +227,7 @@ public sealed class UserManagementService : IUserManagementService
         var user = await _uow.Repository<User>().GetByIdAsync(userId, ct);
         if (user is null)
             return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
+        if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, user.CompanyID)) return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
 
         if (!isActive && _currentUser.UserId == userId)
             return GenericResult<UserDetailDto>.Failure("VALIDATION_ERROR", "You cannot deactivate your own account.");
@@ -245,6 +248,7 @@ public sealed class UserManagementService : IUserManagementService
         var user = await _uow.Repository<User>().FirstOrDefaultAsync(u => u.UserID == userId, ct);
         if (user is null)
             return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
+        if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, user.CompanyID)) return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
 
         var roleValidation = await ValidateAssignableRolesAsync(user.CompanyID, dto.RoleIds, ct);
         if (!roleValidation.IsSuccess)
@@ -285,6 +289,7 @@ public sealed class UserManagementService : IUserManagementService
         var user = await _uow.Repository<User>().GetByIdAsync(userId, ct);
         if (user is null)
             return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
+        if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, user.CompanyID)) return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
 
         if (dto.ManagerUserID.HasValue)
         {
@@ -309,6 +314,7 @@ public sealed class UserManagementService : IUserManagementService
         var target = await _uow.Repository<User>().FirstOrDefaultAsync(u => u.UserID == userId, ct);
         if (target is null)
             return GenericResult<IReadOnlyList<UserListItemDto>>.Failure("NOT_FOUND", "User not found.");
+        if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, target.CompanyID)) return GenericResult<IReadOnlyList<UserListItemDto>>.Failure("NOT_FOUND", "User not found.");
 
         var companyUsers = await _uow.Repository<User>().FindAsync(
             u => u.CompanyID == target.CompanyID,

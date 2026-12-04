@@ -8,7 +8,8 @@ namespace Nuvanta.Application.Services;
 public class DepartmentService : IDepartmentService
 {
     private readonly IUnitOfWork _uow;
-    public DepartmentService(IUnitOfWork uow) => _uow = uow;
+        private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
+    public DepartmentService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
     public async Task<DepartmentDto> CreateAsync(CreateDepartmentDto dto, CancellationToken ct = default)
     {
@@ -48,7 +49,7 @@ public class DepartmentService : IDepartmentService
     public async Task<DepartmentDto?> GetByIdAsync(int departmentId, CancellationToken ct = default)
     {
         var depatrment =await _uow.Repository<Department>().GetByIdAsync(departmentId, ct);
-        return depatrment is null ? null : ToDto(depatrment);
+        return depatrment is null || !Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, depatrment.CompanyID) ? null : ToDto(depatrment);
     }
 
     public async Task<IReadOnlyList<CostCenterDto>> GetCostCentersAsync(int companyId, CancellationToken ct = default)
@@ -59,7 +60,7 @@ public class DepartmentService : IDepartmentService
 
     public async Task<IReadOnlyList<DepatrtmentMemberDto>> GetMembersAsync(int departmentId, CancellationToken ct = default)
     {
-        var  exsits = await _uow.Repository<Department>().AnyAsync(d => d.DepartmentID == departmentId, ct);
+        var  exsits = await _uow.Repository<Department>().AnyAsync(d => d.DepartmentID == departmentId && d.CompanyID == _currentUser.CompanyId, ct);
         if (!exsits) return null;
 
         var users = await _uow.Repository<User>().FindAsync(u => u.DepartmentID == departmentId, ct);
@@ -76,6 +77,7 @@ public class DepartmentService : IDepartmentService
     {
         var department = await  _uow.Repository<Department>().GetByIdAsync(id, ct);
         if (department is null) return null;
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, department.CompanyID)) return null;
 
         department.BranchID = dto.BranchID;
         department.ParentDepartmentID = dto.ParentDepartmentID;

@@ -1,4 +1,4 @@
-﻿using Nuvanta.Application.DTOs;
+using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
@@ -21,8 +21,9 @@ namespace Nuvanta.Application.Services
 
         private record Issue(string Code, string Message);
         private readonly IUnitOfWork _uow;
+        private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
 
-        public PurchaseRequestService(IUnitOfWork uow) => _uow = uow;
+        public PurchaseRequestService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
         public async Task<GenericResult<PurchaseRequestDetailDto>> CreateAsync(CreatePurchaseRequestDto dto, CancellationToken ct = default)
         {
@@ -66,6 +67,7 @@ namespace Nuvanta.Application.Services
             var request = await _uow.Repository<PurchaseRequest>().FirstOrDefaultAsync(r => r.PurchaseRequestID == id, ct);
             if (request is null)
                 return null;
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, request.CompanyID)) return null;
 
             var items = await _uow.Repository<PurchaseRequestItem>().FindAsync(i => i.PurchaseRequestID == id, ct);
             var itemDtos = items.Select(ToItemDto).ToList();
@@ -125,6 +127,7 @@ namespace Nuvanta.Application.Services
             var request = await _uow.Repository<PurchaseRequest>().GetByIdAsync(id, ct);
             if (request is null)
                 return GenericResult<PurchaseRequestDetailDto>.Failure("NOT_FOUND", "Purchase request not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, request.CompanyID)) return GenericResult<PurchaseRequestDetailDto>.Failure("NOT_FOUND", "Purchase request not found.");
 
             if (request.RequestedBy != dto.UserID)
                 return GenericResult<PurchaseRequestDetailDto>.Failure("FORBIDDEN", "Only the requester can edit this request.");
@@ -160,6 +163,7 @@ namespace Nuvanta.Application.Services
             var request = await _uow.Repository<PurchaseRequest>().GetByIdAsync(id, ct);
             if (request is null)
                 return GenericResult<PurchaseRequestDetailDto>.Failure("NOT_FOUND", "Purchase request not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, request.CompanyID)) return GenericResult<PurchaseRequestDetailDto>.Failure("NOT_FOUND", "Purchase request not found.");
 
             if (request.RequestedBy != dto.UserID)
                 return GenericResult<PurchaseRequestDetailDto>.Failure("FORBIDDEN", "Only the requester can submit this request.");
@@ -363,6 +367,7 @@ namespace Nuvanta.Application.Services
             var request = await _uow.Repository<PurchaseRequest>().GetByIdAsync(id, ct);
             if (request is null)
                 return GenericResult<PurchaseRequestDetailDto>.Failure("NOT_FOUND", "Purchase request not found.");
+            if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, request.CompanyID)) return GenericResult<PurchaseRequestDetailDto>.Failure("NOT_FOUND", "Purchase request not found.");
 
             if (request.Status != PendingApproval)
                 return GenericResult<PurchaseRequestDetailDto>.Failure("INVALID_STATE", "The request is not waiting for approval.");

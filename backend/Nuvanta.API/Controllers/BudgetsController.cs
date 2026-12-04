@@ -12,18 +12,18 @@ namespace Nuvanta.API.Controllers
 {
     [Route("api/v1/budgets")]
     [ApiController]
-    public class BudgetsController : ControllerBase
+    public class BudgetsController : ApiControllerBase
     {
         private readonly IBudgetServices _budgetServices;
         public BudgetsController(IBudgetServices budgetServices )=>  _budgetServices = budgetServices;
 
         [HasPermission("Budget.View")]
         [HttpGet]
-        public async Task<ActionResult<PagedResult<BudgetDtos>>> GetAll([FromQuery] int companyId, [FromQuery] int? financialPeriodId, [FromQuery] string? status, [FromQuery] int? departmentId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10,  CancellationToken ct = default)
+        public async Task<ActionResult<PagedResult<BudgetDtos>>> GetAll([FromQuery] int? financialPeriodId, [FromQuery] string? status, [FromQuery] int? departmentId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10,  CancellationToken ct = default)
         {
             if (page < 1 || pageSize < 1 || pageSize > 100)
                 return BadRequest("Page must be >=1 and pageSize must be between 1 and 100");
-            return Ok(await _budgetServices.GetBudgetsByCompanyAsync(companyId, financialPeriodId, status, departmentId, page, pageSize, ct));
+            return Ok(await _budgetServices.GetBudgetsByCompanyAsync(CurrentCompanyId, financialPeriodId, status, departmentId, page, pageSize, ct));
         }
 
         [HasPermission("Budget.View")]
@@ -38,6 +38,7 @@ namespace Nuvanta.API.Controllers
         [HttpPost]
         public async Task<ActionResult<BudgetDtos>> create([FromBody] CreatedBudgetDto dto,CancellationToken ct)
         {
+            dto = dto with { CompanyID = CurrentCompanyId, CreatedBy = CurrentUserId };
             if (string.IsNullOrWhiteSpace(dto.BudgetName))
                 return BadRequest("BudgetName Is Requird");
 
@@ -99,7 +100,7 @@ namespace Nuvanta.API.Controllers
         [HttpPost("{id:int}/approve")]
         public async Task<ActionResult<BudgetDtos>> approve(int id , [FromBody] ApproveBudgetDto dto,CancellationToken ct)
         {
-            var result = await _budgetServices.ApproveAsync(id, dto, ct);
+            var result = await _budgetServices.ApproveAsync(id, dto with { UserId = CurrentUserId }, ct);
             if (!result.IsSuccess)
                 return ToError(result.ErrorCode!, result.Error!);
             return Ok(result.Value);
@@ -109,7 +110,7 @@ namespace Nuvanta.API.Controllers
         [HttpPost("{id:int}/reject")]
         public async Task<ActionResult<BudgetDtos>> Reject(int id, [FromBody] RejectBudgetDto dto, CancellationToken ct)
         {
-            var result = await _budgetServices.RejectAsync(id, dto, ct);
+            var result = await _budgetServices.RejectAsync(id, dto with { UserId = CurrentUserId }, ct);
             if (!result.IsSuccess) return ToError(result.ErrorCode!, result.Error!);
             return Ok(result.Value);
         }
@@ -130,18 +131,5 @@ namespace Nuvanta.API.Controllers
             return summary is null ? NotFound() : Ok(summary);
         }
 
-        private ObjectResult ToError(string code,string message)
-        {
-            var status = code switch
-            {
-                "NOT_FOUND" => 404,
-                "INVALID_STATE" => 409,
-                _ => 400
-            };
-            var problem = new ProblemDetails { Status = status, Title = message };
-            problem.Extensions["errorCode"] = code;
-
-            return StatusCode(status, problem);
-        }
     }
 }

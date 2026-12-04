@@ -8,7 +8,7 @@ namespace Nuvanta.API.Controllers
 {
     [Route("api/v1")]
     [ApiController]
-    public class DepartmentsController : ControllerBase
+    public class DepartmentsController : ApiControllerBase
     {
         public readonly IDepartmentService _departmentService;
 
@@ -16,11 +16,11 @@ namespace Nuvanta.API.Controllers
 
         [HasPermission("Organization.View")]
         [HttpGet("departments")]
-        public async Task<ActionResult<IReadOnlyList<DepartmentDto>>> GetAll([FromQuery] int companyId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        public async Task<ActionResult<IReadOnlyList<DepartmentDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
         {
             if (page < 1 || pageSize < 1 || pageSize > 100)
                 return BadRequest("page must be >= 1 and pageSize must be between 1 and 100.");
-            return Ok(await _departmentService.GetByCompanyPagedAsync(companyId, page, pageSize, ct));
+            return Ok(await _departmentService.GetByCompanyPagedAsync(CurrentCompanyId, page, pageSize, ct));
         }
 
         [HasPermission("Organization.View")]
@@ -35,6 +35,7 @@ namespace Nuvanta.API.Controllers
         [HttpPost("departments")]
         public async Task<ActionResult<DepartmentDto>> Create([FromBody] CreateDepartmentDto dto, CancellationToken ct = default)
         {
+            dto = dto with { CompanyID = CurrentCompanyId };
             if (string.IsNullOrWhiteSpace(dto.DepartmentName))
                 return BadRequest("DepartmentName is required.");
 
@@ -72,9 +73,9 @@ namespace Nuvanta.API.Controllers
 
         [HasPermission("Organization.View")]
         [HttpGet("cost-centers")]
-        public async Task<ActionResult<IReadOnlyList<CostCenterDto>>> GetCostCenters([FromQuery] int companyId, CancellationToken ct = default)
+        public async Task<ActionResult<IReadOnlyList<CostCenterDto>>> GetCostCenters(CancellationToken ct = default)
         {
-            var centers = await _departmentService.GetCostCentersAsync(companyId, ct);
+            var centers = await _departmentService.GetCostCentersAsync(CurrentCompanyId, ct);
             return Ok(centers);
         }
 

@@ -8,7 +8,7 @@ namespace Nuvanta.API.Controllers;
 
 [ApiController]
 [Route("api/v1")]
-public class RolesController : ControllerBase
+public class RolesController : ApiControllerBase
 {
     private readonly IRoleManagementService _roles;
 
@@ -20,16 +20,14 @@ public class RolesController : ControllerBase
     [HasPermission("Roles.View")]
     [HttpGet("roles")]
     public async Task<ActionResult<IReadOnlyList<RoleDetailDto>>> GetRoles(
-        [FromQuery] int? companyId = null,
         CancellationToken ct = default)
-        => Ok(await _roles.GetRolesAsync(companyId, ct));
+        => Ok(await _roles.GetRolesAsync(CurrentCompanyId, ct));
 
     [HasPermission("Roles.View")]
     [HttpGet("roles/hierarchy")]
     public async Task<ActionResult<IReadOnlyList<RoleHierarchyNodeDto>>> GetRoleHierarchy(
-        [FromQuery] int? companyId = null,
         CancellationToken ct = default)
-        => Ok(await _roles.GetRoleHierarchyAsync(companyId, ct));
+        => Ok(await _roles.GetRoleHierarchyAsync(CurrentCompanyId, ct));
 
     [HasPermission("Roles.View")]
     [HttpGet("roles/{id:int}")]
@@ -43,9 +41,9 @@ public class RolesController : ControllerBase
     [HttpPost("roles")]
     public async Task<ActionResult<RoleDetailDto>> CreateRole([FromBody] CreateRoleDto dto, CancellationToken ct = default)
     {
-        var result = await _roles.CreateRoleAsync(dto, ct);
+        var result = await _roles.CreateRoleAsync(dto with { CompanyID = CurrentCompanyId }, ct);
         if (!result.IsSuccess)
-            return ToProblem(result.ErrorCode!, result.Error!);
+            return ToError(result.ErrorCode!, result.Error!);
 
         return CreatedAtAction(nameof(GetRoleById), new { id = result.Value!.RoleID }, result.Value);
     }
@@ -65,38 +63,4 @@ public class RolesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<PermissionDto>>> GetPermissions(CancellationToken ct = default)
         => Ok(await _roles.GetPermissionsAsync(ct));
 
-    private ActionResult<T> Respond<T>(GenericResult<T> result)
-    {
-        if (!result.IsSuccess)
-            return ToProblem(result.ErrorCode!, result.Error!);
-
-        return Ok(result.Value);
-    }
-
-    private ObjectResult ToProblem(string code, string detail)
-    {
-        var status = code switch
-        {
-            "NOT_FOUND" => StatusCodes.Status404NotFound,
-            "FORBIDDEN" => StatusCodes.Status403Forbidden,
-            "CONFLICT" or "HIERARCHY_CYCLE" => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status400BadRequest
-        };
-
-        var problem = new ProblemDetails
-        {
-            Status = status,
-            Title = status switch
-            {
-                403 => "Forbidden",
-                404 => "Not Found",
-                409 => "Conflict",
-                _ => "Bad Request"
-            },
-            Detail = detail
-        };
-        problem.Extensions["code"] = code;
-        problem.Extensions["traceId"] = HttpContext.TraceIdentifier;
-        return StatusCode(status, problem);
-    }
 }

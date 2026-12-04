@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -18,7 +18,7 @@ namespace Nuvanta.Application.DTOs
         int PurchaseOrderItemID, decimal ReceivedQuantity, decimal AcceptedQuantity, decimal RejectedQuantity, string? Notes);
 
     public record CreateGoodsReceiptDto(
-        int PurchaseOrderID, int WarehouseID, int ReceivedBy, DateOnly? ReceiptDate, string? Notes,
+        int PurchaseOrderID, int WarehouseID, [property: System.Text.Json.Serialization.JsonIgnore] int ReceivedBy, DateOnly? ReceiptDate, string? Notes,
         IReadOnlyList<GoodsReceiptLineInputDto> Lines);
 
     public record InventoryItemDto(

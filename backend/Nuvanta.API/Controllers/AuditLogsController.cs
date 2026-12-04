@@ -6,9 +6,8 @@ using Nuvanta.Application.Interfaces;
 
 namespace Nuvanta.API.Controllers
 {
-    [ApiController]
     [Route("api/v1/audit-logs")]
-    public class AuditLogsController : ControllerBase
+    public class AuditLogsController : ApiControllerBase
     {
         private readonly IAuditLogService _auditLogs;
 
@@ -17,7 +16,6 @@ namespace Nuvanta.API.Controllers
         [HasPermission("Audit.View")]
         [HttpGet]
         public async Task<ActionResult<PagedResult<AuditLogDto>>> GetAll(
-            [FromQuery] int companyId,
             [FromQuery] string? entityType,
             [FromQuery] int? entityId,
             [FromQuery] int? userId,
@@ -34,14 +32,14 @@ namespace Nuvanta.API.Controllers
             if (fromDate is not null && toDate is not null && fromDate > toDate)
                 return BadRequest("fromDate must be before or equal to toDate.");
 
-            return Ok(await _auditLogs.SearchAsync(companyId, entityType, entityId, userId, actionType, fromDate, toDate, page, pageSize, ct));
+            return Ok(await _auditLogs.SearchAsync(CurrentCompanyId, entityType, entityId, userId, actionType, fromDate, toDate, page, pageSize, ct));
         }
 
         [HasPermission("Audit.View")]
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<AuditLogDto>> GetById(int id, [FromQuery] int companyId, CancellationToken ct)
+        public async Task<ActionResult<AuditLogDto>> GetById(int id, CancellationToken ct)
         {
-            var log = await _auditLogs.GetByIdAsync(id, companyId, ct);
+            var log = await _auditLogs.GetByIdAsync(id, CurrentCompanyId, ct);
             return log is null ? NotFound() : Ok(log);
         }
     }

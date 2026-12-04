@@ -1,4 +1,4 @@
-﻿using Nuvanta.Application.DTOs;
+using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
@@ -11,7 +11,8 @@ namespace Nuvanta.Application.Services
     public class InventoryService : IInventoryService
     {
         private readonly IUnitOfWork _uow;
-        public InventoryService(IUnitOfWork uow) => _uow = uow;
+        private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
+        public InventoryService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
         public async Task<PagedResult<InventoryItemDto>> GetItemsAsync(int companyId, string? search, int? categoryId, bool? isActive, int page, int pageSize, CancellationToken ct = default)
         {
@@ -58,7 +59,7 @@ namespace Nuvanta.Application.Services
 
         public async Task<PagedResult<StockMovementDto>?> GetMovementsAsync(int itemId, int? warehouseId, DateTime? fromDate, DateTime? toDate, int page, int pageSize, CancellationToken ct = default)
         {
-            if (!await _uow.Repository<InventoryItem>().AnyAsync(i => i.ItemID == itemId, ct))
+            if (!await _uow.Repository<InventoryItem>().AnyAsync(i => i.ItemID == itemId && i.CompanyID == _currentUser.CompanyId, ct))
                 return null;
 
             var toExclusive = toDate?.Date.AddDays(1);

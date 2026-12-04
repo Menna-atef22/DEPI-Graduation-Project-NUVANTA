@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -37,12 +37,12 @@ namespace Nuvanta.Application.DTOs
         decimal TotalAllocated);
 
     public record CreatedBudgetDto(
-        int CompanyID,
+        [property: System.Text.Json.Serialization.JsonIgnore] int CompanyID,
         int FinancialPeriodID,
         string BudgetName,
         decimal TotalAmount,
         string CurrencyCode,
-        int CreatedBy);
+        [property: System.Text.Json.Serialization.JsonIgnore] int CreatedBy);
 
     public record UpdateBudgetDto(string BudgetName, decimal TotalAmount, string CurrencyCode);
 
@@ -50,9 +50,9 @@ namespace Nuvanta.Application.DTOs
 
     public record UpsertAllocationsDto(IReadOnlyList<AllocationItemDto> Allocations);
 
-    public record ApproveBudgetDto(int UserId);
+    public record ApproveBudgetDto([property: System.Text.Json.Serialization.JsonIgnore] int UserId);
 
-    public record RejectBudgetDto(int UserId, string Reson);
+    public record RejectBudgetDto([property: System.Text.Json.Serialization.JsonIgnore] int UserId, string Reson);
 
     public record BudgetSummaryDto(
         int BudgetId,

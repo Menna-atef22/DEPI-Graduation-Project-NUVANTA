@@ -9,7 +9,7 @@ public record DepartmentDto(
     string? Description);
 
 public record CreateDepartmentDto(
-    int CompanyID,
+    [property: System.Text.Json.Serialization.JsonIgnore] int CompanyID,
     int? BranchID,
     int? ParentDepartmentID,
     string DepartmentName,

@@ -14,7 +14,7 @@ public class HierarchyServicesTests
     public async Task AssignManager_Rejects_Self_And_Circular_Chains()
     {
         var (uow, store) = CreateSeededUow();
-        var service = new UserManagementService(uow, new PasswordHasher<User>(), new FakeCurrentUser());
+        var service = new UserManagementService(uow, new PasswordHasher<User>(), new FakeCurrentUser { CompanyId = 1 });
 
         // Self-manager
         var selfResult = await service.AssignManagerAsync(2, new AssignManagerDto(2));
@@ -37,7 +37,7 @@ public class HierarchyServicesTests
     public async Task GetSubordinates_And_OrgHierarchy_Build_Expected_Tree()
     {
         var (uow, _) = CreateSeededUow();
-        var service = new UserManagementService(uow, new PasswordHasher<User>(), new FakeCurrentUser());
+        var service = new UserManagementService(uow, new PasswordHasher<User>(), new FakeCurrentUser { CompanyId = 1 });
 
         var directOnly = await service.GetSubordinatesAsync(1, includeIndirect: false);
         Assert.True(directOnly.IsSuccess);
@@ -87,7 +87,7 @@ public class HierarchyServicesTests
     public async Task RoleManagement_Validates_Level_Scope_And_Cycles()
     {
         var (uow, _) = CreateSeededUow();
-        var service = new RoleManagementService(uow);
+        var service = new RoleManagementService(uow, AdminCaller());
 
         var badLevel = await service.CreateRoleAsync(new CreateRoleDto(1, "Invalid", null, 6, null));
         Assert.False(badLevel.IsSuccess);
@@ -101,6 +101,71 @@ public class HierarchyServicesTests
         var cycle = await service.UpdateRoleAsync(2, new UpdateRoleDto("CEO", null, 1, 3, false, "Company"));
         Assert.False(cycle.IsSuccess);
         Assert.Equal("HIERARCHY_CYCLE", cycle.ErrorCode);
+    }
+
+    private static FakeCurrentUser AdminCaller() => new()
+    {
+        IsAuthenticated = true, UserId = 99, CompanyId = 1, Roles = new[] { "Platform Administrator" }
+    };
+
+    private static FakeCurrentUser FinanceManagerCaller(params string[] permissions) => new()
+    {
+        IsAuthenticated = true, UserId = 2, CompanyId = 1, Roles = new[] { "Finance Manager" }, Permissions = permissions
+    };
+
+    [Fact]
+    public async Task ReplaceRolePermissions_Cannot_Grant_Permissions_The_Caller_Does_Not_Hold()
+    {
+        var (uow, store) = CreateSeededUow();
+        store.Permissions.Add(new Permission { PermissionID = 2, PermissionName = "Budget.Approve" });
+        var service = new RoleManagementService(uow, FinanceManagerCaller("Roles.Manage", "Request.View"));
+
+        var denied = await service.ReplaceRolePermissionsAsync(4, new ReplaceRolePermissionsDto(new[] { 1, 2 }));
+        Assert.False(denied.IsSuccess);
+        Assert.Equal("FORBIDDEN", denied.ErrorCode);
+
+        var kept = await service.ReplaceRolePermissionsAsync(4, new ReplaceRolePermissionsDto(new[] { 1 }));
+        Assert.True(kept.IsSuccess);
+    }
+
+    [Fact]
+    public async Task UpdateRole_Cannot_Modify_A_Role_Above_The_Callers_Level()
+    {
+        var (uow, _) = CreateSeededUow();
+        var service = new RoleManagementService(uow, FinanceManagerCaller("Roles.Manage"));
+
+        var result = await service.UpdateRoleAsync(2, new UpdateRoleDto("CEO", null, 1, null, false, "Company"));
+        Assert.False(result.IsSuccess);
+        Assert.Equal("FORBIDDEN", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task CreateRole_Cannot_Define_A_Role_Above_The_Callers_Level()
+    {
+        var (uow, _) = CreateSeededUow();
+        var service = new RoleManagementService(uow, FinanceManagerCaller("Roles.Manage"));
+
+        var result = await service.CreateRoleAsync(new CreateRoleDto(1, "Shadow CEO", null, 1, null));
+        Assert.False(result.IsSuccess);
+        Assert.Equal("FORBIDDEN", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Roles_And_Users_Of_Another_Company_Are_Not_Found()
+    {
+        var (uow, store) = CreateSeededUow();
+        store.Roles.Add(new Role { RoleID = 50, CompanyID = 2, RoleName = "Foreign", HierarchyLevel = 5 });
+        store.Users.Add(new User { UserID = 60, CompanyID = 2, FirstName = "Eve", LastName = "Other", Email = "eve@other.com", IsActive = true });
+
+        var roles = new RoleManagementService(uow, AdminCaller());
+        Assert.Null(await roles.GetRoleByIdAsync(50));
+        var update = await roles.UpdateRoleAsync(50, new UpdateRoleDto("Foreign", null, 5, null, false, "Own"));
+        Assert.Equal("NOT_FOUND", update.ErrorCode);
+
+        var users = new UserManagementService(uow, new PasswordHasher<User>(), AdminCaller());
+        Assert.Null(await users.GetByIdAsync(60));
+        var deactivate = await users.SetActiveAsync(60, false);
+        Assert.Equal("NOT_FOUND", deactivate.ErrorCode);
     }
 
     private static (InMemoryUnitOfWork Uow, InMemoryStore Store) CreateSeededUow()
