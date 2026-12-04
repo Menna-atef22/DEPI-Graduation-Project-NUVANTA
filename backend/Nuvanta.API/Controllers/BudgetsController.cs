@@ -43,8 +43,8 @@ namespace Nuvanta.API.Controllers
             if (dto.TotalAmount <= 0)
                 return BadRequest("totalAmount Must ne greter than Zero");
 
-            if (!await _budgetServices.PeriodExistsAsync(dto.CompanyID, dto.FinancialPeriodID, ct)) ;
-            return BadRequest("FinancialPeriodId does not exist for this company");
+            if (!await _budgetServices.PeriodExistsAsync(dto.CompanyID, dto.FinancialPeriodID, ct))
+                return BadRequest("FinancialPeriodId does not exist for this company");
 
             var created = await _budgetServices.CreateAsync(dto, ct);
                 return CreatedAtAction(nameof(GetBudgetDetails), new { budgetId = created.BudgetID }, created);
