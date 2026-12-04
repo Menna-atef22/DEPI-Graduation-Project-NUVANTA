@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-05.
 Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 72 unit + 32 HTTP integration (backend), 22 Vitest (frontend), all passing.
-**Nothing has been run against a real SQL Server yet** (integration tests use an in-memory database) and the Docker files have never been run.
+GROUP1–12 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker files have never been run.
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
 then record it here with the commit hash. Claude leads and does the git steps itself (user's decision, 2026-12-05; see CLAUDE.md).
@@ -63,7 +63,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 ### Remaining work (nothing here blocks the core flow)
 - [ ] **R1 Concurrency.** The spec asks for optimistic concurrency on budgets (two requests committing at the same moment must not overspend). Today the check is read-then-write inside the service; add a `rowversion` column on `Budgets`/`BudgetAllocations` (new SQL script) and a concurrency token in the mapping, then a test with two parallel approvals.
-- [ ] **R2 Run it for real.** Run GROUP1–12 on SQL Server, start the API and walk the demo with the seeded users; run `docker compose up --build` once and fix whatever it shows.
+- [ ] **R2 Docker.** Run `docker compose up --build` once and fix whatever it shows (the SQL Server walk-through itself is done).
 - [ ] **R3 Screens still missing:** approval-rules editor, audit-log viewer, department / cost-center / role management, manual cash transaction form, supplier edit.
 - [ ] **R4 Not built (not in the core spec):** reports and export (`Report.View/Export` permissions exist), attachments, budget transfers, period close, AI forecasting and anomaly review (`AI.*` permissions).
 - [ ] **R5 Frontend e2e** (Playwright) once the stack runs against a real database.
