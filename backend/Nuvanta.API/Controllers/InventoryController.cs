@@ -14,6 +14,11 @@ namespace Nuvanta.API.Controllers
 
         public InventoryController(IInventoryService inventory) => _inventory = inventory;
 
+        [HasPermission("Inventory.View", "Receipt.Record")]
+        [HttpGet("warehouses")]
+        public async Task<ActionResult<IReadOnlyList<WarehouseDto>>> GetWarehouses(CancellationToken ct)
+            => Ok(await _inventory.GetWarehousesAsync(CurrentCompanyId, ct));
+
         [HasPermission("Inventory.View")]
         [HttpGet("items")]
         public async Task<ActionResult<PagedResult<InventoryItemDto>>> GetItems(

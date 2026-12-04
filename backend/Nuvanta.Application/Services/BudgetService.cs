@@ -19,6 +19,14 @@ namespace Nuvanta.Application.Interfaces
         private const string Rejected = "Rejected";
 
         public BudgetService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
+        public async Task<IReadOnlyList<FinancialPeriodDto>> GetPeriodsAsync(CancellationToken ct = default)
+        {
+            var companyId = _currentUser.CompanyId;
+            var periods = await _uow.Repository<FinancialPeriod>().FindAsync(p => p.CompanyID == companyId, ct);
+            return periods.OrderByDescending(p => p.StartDate)
+                .Select(p => new FinancialPeriodDto(p.FinancialPeriodID, p.PeriodName, p.StartDate, p.EndDate, p.Status)).ToList();
+        }
+
         public async Task<BudgetDtos> CreateAsync(CreatedBudgetDto dto, CancellationToken ct = default)
         {
             var budget = new Domain.Entities.Budget

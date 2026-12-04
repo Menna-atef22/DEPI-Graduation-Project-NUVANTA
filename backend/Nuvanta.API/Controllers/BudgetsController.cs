@@ -116,6 +116,11 @@ namespace Nuvanta.API.Controllers
         }
 
         [HasPermission("Budget.View")]
+        [HttpGet("/api/v1/financial-periods")]
+        public async Task<ActionResult<IReadOnlyList<FinancialPeriodDto>>> GetPeriods(CancellationToken ct)
+            => Ok(await _budgetServices.GetPeriodsAsync(ct));
+
+        [HasPermission("Budget.View")]
         [HttpGet("{id:int}/summary")]
         public async Task<ActionResult<BudgetSummaryDto>> GetSummary(int id, CancellationToken ct)
         {

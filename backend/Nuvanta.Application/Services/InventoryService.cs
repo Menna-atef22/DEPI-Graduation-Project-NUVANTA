@@ -14,6 +14,12 @@ namespace Nuvanta.Application.Services
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
         public InventoryService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
+        public async Task<IReadOnlyList<WarehouseDto>> GetWarehousesAsync(int companyId, CancellationToken ct = default)
+        {
+            var warehouses = await _uow.Repository<Warehouse>().FindAsync(w => w.CompanyID == companyId, ct);
+            return warehouses.OrderBy(w => w.WarehouseName).Select(w => new WarehouseDto(w.WarehouseID, w.WarehouseName, w.Location, w.Status)).ToList();
+        }
+
         public async Task<PagedResult<InventoryItemDto>> GetItemsAsync(int companyId, string? search, int? categoryId, bool? isActive, int page, int pageSize, CancellationToken ct = default)
         {
             var items = await _uow.Repository<InventoryItem>().FindAsync(

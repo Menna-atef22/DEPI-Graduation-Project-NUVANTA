@@ -25,6 +25,8 @@ namespace Nuvanta.Application.DTOs
         int ItemID, int CompanyID, int? InventoryCategoryID, string ItemName, string SKU, string? Description,
         string UnitOfMeasure, decimal? MinimumStockLevel, bool IsActive, decimal QuantityOnHand);
 
+    public record WarehouseDto(int WarehouseID, string WarehouseName, string? Location, string Status);
+
     public record StockDto(
         int ItemID, string ItemName, string SKU, string UnitOfMeasure,
         int WarehouseID, string WarehouseName, decimal QuantityOnHand, DateTime? LastUpdatedAt);

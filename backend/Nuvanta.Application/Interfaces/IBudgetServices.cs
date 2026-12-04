@@ -1,4 +1,4 @@
-﻿using Nuvanta.Application.DTOs;
+using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Services;
 using System;
 using System.Collections.Generic;
@@ -10,6 +10,7 @@ namespace Nuvanta.Application.Interfaces
     {
         Task<PagedResult<BudgetDtos>> GetBudgetsByCompanyAsync(int companyId, int? financialPeriodId , string? status, int? departmentId , int page, int pageSize, CancellationToken ct = default);
         Task<BudgetDetailDto?> GetBudgetDetailsAsync(int budgetId, CancellationToken ct = default);
+        Task<IReadOnlyList<FinancialPeriodDto>> GetPeriodsAsync(CancellationToken ct = default);
         Task<bool> PeriodExistsAsync(int companyId, int financialPeriodId, CancellationToken ct = default);
         Task<BudgetDtos> CreateAsync(CreatedBudgetDto dto, CancellationToken ct = default);
         Task<GenericResult<BudgetDtos>> UpdateAsync(int id, UpdateBudgetDto dto, CancellationToken ct = default);

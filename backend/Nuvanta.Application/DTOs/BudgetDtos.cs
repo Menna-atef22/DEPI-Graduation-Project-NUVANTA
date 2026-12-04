@@ -54,6 +54,8 @@ namespace Nuvanta.Application.DTOs
 
     public record RejectBudgetDto([property: System.Text.Json.Serialization.JsonIgnore] int UserId, string Reson);
 
+    public record FinancialPeriodDto(int FinancialPeriodID, string PeriodName, DateOnly StartDate, DateOnly EndDate, string Status);
+
     public record BudgetSummaryDto(
         int BudgetId,
         string Currency,
