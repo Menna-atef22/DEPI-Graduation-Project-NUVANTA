@@ -17,7 +17,6 @@ namespace Nuvanta.Application.Services
         private const string PendingApproval = "PendingApproval";
         private const string Approved = "Approved";
         private const string PendingStep = "Pending";
-        private const string ApproverRoleName = "System Administrator";
 
         private record Issue(string Code, string Message);
         private readonly IUnitOfWork _uow;
@@ -192,10 +191,10 @@ namespace Nuvanta.Application.Services
             if (rule is null)
                 return GenericResult<PurchaseRequestDetailDto>.Failure("VALIDATION", "No approval rule matches this request amount.");
 
-            var role = await _uow.Repository<Role>().FirstOrDefaultAsync(
-                r => r.RoleName == ApproverRoleName && (r.CompanyID == request.CompanyID || r.CompanyID == null), ct);
-            if (role is null)
-                return GenericResult<PurchaseRequestDetailDto>.Failure("VALIDATION", "The approver role was not found.");
+            var chain = await BuildApprovalChainAsync(request, rule, ct);
+            if (chain.Count == 0)
+                return GenericResult<PurchaseRequestDetailDto>.Failure("VALIDATION",
+                    "No approver could be determined for this request (the rule has no steps, or the requester has no manager).");
 
             var approvalRequest = new ApprovalRequest
             {
@@ -211,20 +210,25 @@ namespace Nuvanta.Application.Services
                 await _uow.Repository<ApprovalRequest>().AddAsync(approvalRequest, ct);
                 await _uow.SaveChangesAsync(ct);   // now approvalRequest.ApprovalRequestID has its real value
 
-                await _uow.Repository<ApprovalStep>().AddAsync(new ApprovalStep
-                {
-                    ApprovalRequestID = approvalRequest.ApprovalRequestID,
-                    StepNumber = 1,
-                    RequiredRoleID = role.RoleID,
-                    IsRequired = true,
-                    Status = PendingStep
-                }, ct);
+                // every level of the chain is created up front; the lowest pending step is the current one
+                foreach (var planned in chain)
+                    await _uow.Repository<ApprovalStep>().AddAsync(new ApprovalStep
+                    {
+                        ApprovalRequestID = approvalRequest.ApprovalRequestID,
+                        StepNumber = planned.StepNumber,
+                        AssignedTo = planned.AssignedTo,
+                        RequiredRoleID = planned.RequiredRoleId,
+                        IsRequired = planned.IsRequired,
+                        Status = PendingStep
+                    }, ct);
 
                 request.Status = PendingApproval;
                 request.SubmittedAt = DateTime.UtcNow;
                 await _uow.SaveChangesAsync(ct);
                 return true;
             }, ct);
+
+            await NotifyApproversAsync(request, chain[0].AssignedTo, chain[0].RequiredRoleId, ct);
 
             var detail = await GetDetailAsync(id, ct);
             return GenericResult<PurchaseRequestDetailDto>.Success(detail!);
@@ -268,7 +272,7 @@ namespace Nuvanta.Application.Services
 
             var requestIds = approvalRequests.Select(a => a.EntityID).Distinct().ToList();
             var requests = await _uow.Repository<PurchaseRequest>().FindAsync(
-                r => requestIds.Contains(r.PurchaseRequestID) && r.Status == PendingApproval, ct);
+                r => requestIds.Contains(r.PurchaseRequestID) && r.Status == PendingApproval && r.CompanyID == _currentUser.CompanyId, ct);
             var requestById = requests.ToDictionary(r => r.PurchaseRequestID);
             var totals = await GetTotalsAsync(requestIds, ct);
 
@@ -400,6 +404,12 @@ namespace Nuvanta.Application.Services
                 !await _uow.Repository<UserRole>().AnyAsync(ur => ur.UserID == userId && ur.RoleID == currentStep.RequiredRoleID, ct))
                 return GenericResult<PurchaseRequestDetailDto>.Failure("FORBIDDEN", "You do not hold the role required for this approval step.");
 
+            // separation of duties across the chain: one person cannot satisfy two levels of the same approval
+            var stepIds = (await _uow.Repository<ApprovalStep>().FindAsync(s => s.ApprovalRequestID == openApproval.ApprovalRequestID, ct))
+                .Select(s => s.ApprovalStepID).ToList();
+            if (await _uow.Repository<ApprovalAction>().AnyAsync(a => stepIds.Contains(a.ApprovalStepID) && a.ActionBy == userId && a.ActionType == "Approve", ct))
+                return GenericResult<PurchaseRequestDetailDto>.Failure("FORBIDDEN", "You already approved an earlier level of this request.");
+
             var isApprove = actionType == "Approve";
             var hasMoreSteps = pendingSteps.Any(s => s.StepNumber > currentStep.StepNumber && s.IsRequired);
             var isFinalApproval = isApprove && !hasMoreSteps;
@@ -462,7 +472,12 @@ namespace Nuvanta.Application.Services
 
             await _uow.SaveChangesAsync(ct);   // ONE save: everything is written together, or nothing
 
-            if (!(isApprove && hasMoreSteps))
+            if (isApprove && hasMoreSteps)
+            {
+                var next = pendingSteps.Where(s => s.StepNumber > currentStep.StepNumber).OrderBy(s => s.StepNumber).First();
+                await NotifyApproversAsync(request, next.AssignedTo, next.RequiredRoleID, ct);
+            }
+            else
                 await _notifications.NotifyAsync(request.CompanyID, new[] { request.RequestedBy }, $"PurchaseRequest{outcome}",
                     $"Purchase request {outcome.ToLowerInvariant()}",
                     $"Your purchase request #{id} was {outcome.ToLowerInvariant()}." + (string.IsNullOrWhiteSpace(comments) ? "" : $" Comment: {comments}"),
@@ -470,6 +485,52 @@ namespace Nuvanta.Application.Services
 
             var detail = await GetDetailAsync(id, ct);
             return GenericResult<PurchaseRequestDetailDto>.Success(detail!);
+        }
+
+        private sealed record PlannedStep(int StepNumber, int? AssignedTo, int? RequiredRoleId, bool IsRequired);
+
+        // Turns the matched rule into concrete steps: the requester's direct manager and/or required roles.
+        private async Task<List<PlannedStep>> BuildApprovalChainAsync(PurchaseRequest request, ApprovalRule rule, CancellationToken ct)
+        {
+            var ruleSteps = (await _uow.Repository<ApprovalRuleStep>().FindAsync(s => s.ApprovalRuleID == rule.ApprovalRuleID, ct))
+                .OrderBy(s => s.StepNumber).ToList();
+            var requester = await _uow.Repository<User>().GetByIdAsync(request.RequestedBy, ct);
+            var requesterRoleIds = (await _uow.Repository<UserRole>().FindAsync(ur => ur.UserID == request.RequestedBy, ct))
+                .Select(ur => ur.RoleID).ToHashSet();
+
+            var chain = new List<PlannedStep>();
+            foreach (var step in ruleSteps)
+            {
+                if (step.StepType == "DirectManager")
+                {
+                    var managerId = requester?.ManagerUserID;
+                    if (managerId is null || managerId == request.RequestedBy) continue;
+                    if (!await IsValidUserAsync(managerId.Value, request.CompanyID, ct)) continue;
+                    chain.Add(new PlannedStep(chain.Count + 1, managerId, null, step.IsRequired));
+                }
+                else
+                {
+                    // the requester can never approve their own request, so a level they hold themselves is skipped
+                    if (step.RequiredRoleID is null || requesterRoleIds.Contains(step.RequiredRoleID.Value)) continue;
+                    chain.Add(new PlannedStep(chain.Count + 1, null, step.RequiredRoleID, step.IsRequired));
+                }
+            }
+            return chain;
+        }
+
+        private async Task NotifyApproversAsync(PurchaseRequest request, int? assignedTo, int? roleId, CancellationToken ct)
+        {
+            var approverIds = new List<int>();
+            if (assignedTo is int userId) approverIds.Add(userId);
+            else if (roleId is int rid)
+            {
+                var holders = (await _uow.Repository<UserRole>().FindAsync(ur => ur.RoleID == rid, ct)).Select(ur => ur.UserID).ToList();
+                approverIds.AddRange((await _uow.Repository<User>().FindAsync(u => holders.Contains(u.UserID) && u.IsActive && u.CompanyID == request.CompanyID, ct))
+                    .Select(u => u.UserID));
+            }
+            approverIds.Remove(request.RequestedBy);
+            await _notifications.NotifyAsync(request.CompanyID, approverIds, "ApprovalRequested", "Purchase request awaiting your approval",
+                $"Purchase request #{request.PurchaseRequestID} needs your decision.", "PurchaseRequest", request.PurchaseRequestID, ct);
         }
 
         // the allocation of the request's budget that matches its department (and cost center if given)

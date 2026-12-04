@@ -13,5 +13,6 @@ public class ApprovalRule
 
     public Company Company { get; set; } = null!;
 
+    public ICollection<ApprovalRuleStep> Steps { get; set; } = new List<ApprovalRuleStep>();
     public ICollection<ApprovalRequest> ApprovalRequests { get; set; } = new List<ApprovalRequest>();
 }
