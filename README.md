@@ -1,1 +1,101 @@
-# DEPI-Graduation-Project-NUVANTA
+# NUVANTA
+
+AI-powered enterprise financial & operations management system (ERP-style), built as a DEPI graduation project
+(Full-Stack .NET Web track).
+
+**Stack:** ASP.NET Core Web API (.NET 10, EF Core 10, SQL Server) · Angular 22 (standalone components, Tailwind CSS 4, Chart.js) ·
+xUnit + `WebApplicationFactory` (backend tests) · Vitest (frontend tests).
+
+> Live task list and open decisions: [`Documents/STATUS.md`](Documents/STATUS.md). Rules for working in this repo: [`CLAUDE.md`](CLAUDE.md).
+
+## What it does
+
+Budgets → purchase requests with an amount-based approval chain → purchase orders → goods receipt and inventory →
+supplier invoices (3-way matching) → payments → general ledger and cash, with role-based dashboards, notifications and an
+audit trail. Everything is enforced on the server: permission **and** company/department scope on every endpoint,
+maker–checker on approvals, idempotent payments, balanced and immutable ledger entries.
+
+## Repository layout
+
+```
+backend/    Nuvanta.Domain · Nuvanta.Application · Nuvanta.Infrastructure · Nuvanta.API   (layered, dependencies point inward)
+frontend/   Angular app (core/ auth + typed API, features/ pages, shared/ components, layout/)
+database/   SQL scripts NUVANTA_GROUP1..12_SQLSERVER.sql  (database-first, run in order)
+tests/      Nuvanta.UnitTests · Nuvanta.IntegrationTests
+Documents/  specifications, design documents and STATUS.md
+```
+
+## Requirements
+
+- .NET 10 SDK
+- SQL Server (Express is fine)
+- Node.js **22.22.3 or newer** (the Angular 22 CLI refuses older versions)
+
+## First-time setup
+
+1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP12` (SSMS or `sqlcmd`). GROUP1 creates the
+   `nuvanta` database. GROUP10 seeds the role hierarchy, permissions and demo users; GROUP11 adds finance constraints and the
+   notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md).
+2. **Secrets** (the API refuses to start without the first two):
+
+   ```bash
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost\SQLEXPRESS;Database=nuvanta;Trusted_Connection=True;TrustServerCertificate=True;" --project backend/Nuvanta.API
+   dotnet user-secrets set "Jwt:Key" "<at least 32 random characters>" --project backend/Nuvanta.API
+   dotnet user-secrets set "Auth:DevSeedPassword" "<password for the seeded demo users>" --project backend/Nuvanta.API
+   ```
+
+   The seeded users (for example `cfo@advancedtech.com`, `accountant@advancedtech.com`) carry a placeholder hash. In the
+   **Development** environment they accept `Auth:DevSeedPassword` and are re-hashed on first login. Never commit secrets.
+
+## Run
+
+```bash
+dotnet run --project backend/Nuvanta.API --launch-profile https   # https://localhost:7197, Swagger at /swagger
+npm --prefix frontend ci
+npm --prefix frontend start                                       # http://localhost:4200 (proxies /api to the API)
+```
+
+In Swagger use **Authorize** and paste the access token returned by `POST /api/v1/auth/login`.
+
+## Test and build
+
+```bash
+dotnet build Nuvanta.slnx
+dotnet test Nuvanta.slnx                  # unit tests + HTTP integration tests (in-memory database)
+npm --prefix frontend test -- --watch=false
+npm --prefix frontend run build
+```
+
+The integration tests host the real API in memory and drive the spec's end-to-end demonstration (budget → request → approval →
+PO → receipt → invoice → payment → ledger → audit) with a different person at each control point, plus 401/403/scope checks.
+They use an in-memory database, so SQL-Server specifics (triggers, computed columns, real transactions) are not exercised by them.
+
+CI (`.github/workflows/ci.yml`) runs the same build and tests on every push and pull request, and fails on committed secrets.
+
+## Docker
+
+```bash
+cp .env.example .env        # then edit the passwords and the JWT key
+docker compose up --build   # http://localhost:8080
+```
+
+Compose starts SQL Server, runs every script in `database/` (`database/docker-init.sh`), the API and an nginx container that
+serves the Angular build and forwards `/api` to the API. The Docker files were written but **not run** in the environment where
+they were authored (no Docker available); treat the first `docker compose up` as their first test.
+
+## Security model in one minute
+
+- Every endpoint requires a signed-in user unless it is explicitly public (login/refresh/forgot-password and `GET /api/health`).
+- `[HasPermission("Budget.Approve")]` on each action checks the JWT `permission` claims; the names come from the permission
+  catalogue seeded by GROUP10.
+- `userId` and `companyId` are read from the token only. Records of another company answer `404`.
+- The user who creates a financial item can never approve it (`MAKER_CANNOT_APPROVE`). A role cannot be given permissions or a
+  level above the person assigning it.
+- Errors are `application/problem+json` with `code` and `traceId`; validation errors list the fields.
+- Hiding a menu entry in Angular is only a convenience: the API decides.
+
+## Production notes
+
+Provide `ConnectionStrings__DefaultConnection` and `Jwt__Key` (and `Cors__AllowedOrigins__0` when the UI is on another origin) as
+environment variables or a secret manager. Swagger and the seeded dev logins exist only in the Development environment. Use a
+database login with least privilege, back up before applying SQL scripts and keep HTTPS in front of the API.
