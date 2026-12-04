@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAuditWriter, AuditWriter>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IApprovalRuleService, ApprovalRuleService>();
+        services.AddScoped<Nuvanta.Application.Chat.IChatAssistantService, Nuvanta.Application.Chat.HelpAssistantService>();
         services.Configure<Nuvanta.Application.Common.FinanceSettings>(configuration.GetSection(Nuvanta.Application.Common.FinanceSettings.SectionName));
         services.AddScoped<ILedgerPostingService, LedgerPostingService>();
         services.AddScoped<ISupplierInvoiceService, SupplierInvoiceService>();

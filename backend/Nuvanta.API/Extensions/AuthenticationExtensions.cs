@@ -11,6 +11,7 @@ namespace Nuvanta.API.Extensions;
 public static class AuthenticationExtensions
 {
     public const string AuthRateLimitPolicy = "AuthRateLimit";
+    public const string ChatRateLimitPolicy = "ChatRateLimit";
 
     public static IServiceCollection AddNuvantaAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
@@ -101,12 +102,26 @@ public static class AuthenticationExtensions
                 {
                     Status = StatusCodes.Status429TooManyRequests,
                     Title = "Too Many Requests",
-                    Detail = "Too many authentication attempts. Please try again later."
+                    Detail = "Too many requests. Please try again in a minute."
                 };
                 problem.Extensions["code"] = "RATE_LIMIT_EXCEEDED";
                 problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
                 await context.HttpContext.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken: ct);
             };
+
+            // chat: per signed-in user (the limiter runs after authentication), by IP as a fallback
+            var chatPerMinute = configuration.GetValue("Chat:RateLimitPerMinute", 10);
+            options.AddPolicy(ChatRateLimitPolicy, httpContext =>
+            {
+                var key = httpContext.User.FindFirst("uid")?.Value ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter("chat:" + key, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = chatPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+            });
 
             options.AddPolicy(AuthRateLimitPolicy, httpContext =>
             {

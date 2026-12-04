@@ -62,8 +62,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();   // after authentication so per-user limits can read the token
 app.UseAuthorization();
 app.MapControllers();
 

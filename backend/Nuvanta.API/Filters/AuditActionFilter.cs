@@ -7,6 +7,10 @@ using Nuvanta.Application.Interfaces;
 
 namespace Nuvanta.API.Filters;
 
+/// <summary>Marks an endpoint whose request content must not be written to the audit log.</summary>
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
+public sealed class SkipAuditAttribute : Attribute { }
+
 /// <summary>
 /// Writes one audit row for every successful state-changing request (POST/PUT/PATCH/DELETE) of an
 /// authenticated user: who, when, which entity, which action and the (redacted) request arguments.
@@ -28,6 +32,9 @@ public sealed class AuditActionFilter : IAsyncActionFilter
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var executed = await next();
+
+        // endpoints marked [SkipAudit] (the chat: message text is not stored) are not logged
+        if (context.ActionDescriptor.EndpointMetadata.OfType<SkipAuditAttribute>().Any()) return;
 
         var http = context.HttpContext;
         if (!Mutating.Contains(http.Request.Method) || http.User.Identity?.IsAuthenticated != true) return;
