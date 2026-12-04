@@ -1,0 +1,83 @@
+using System.Collections;
+using System.Linq.Expressions;
+using System.Reflection;
+using Microsoft.Extensions.Options;
+using Nuvanta.Application.Interfaces;
+using Nuvanta.Domain.Interfaces;
+
+namespace Nuvanta.UnitTests.TestSupport;
+
+/// <summary>Generic in-memory unit of work for service tests: one list per entity type, auto identity on Add.</summary>
+public sealed class InMemoryUnitOfWork : IUnitOfWork
+{
+    private readonly Dictionary<Type, IList> _lists = new();
+    public int TransactionsRun { get; private set; }
+
+    public List<T> Set<T>() where T : class
+    {
+        if (!_lists.TryGetValue(typeof(T), out var list)) _lists[typeof(T)] = list = new List<T>();
+        return (List<T>)list;
+    }
+
+    public IGenericRepository<T> Repository<T>() where T : class => new Repo<T>(Set<T>());
+    public Task<int> SaveChangesAsync(CancellationToken ct = default) => Task.FromResult(1);
+
+    public Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> action, CancellationToken ct = default)
+    {
+        TransactionsRun++;
+        return action();
+    }
+
+    private sealed class Repo<T> : IGenericRepository<T> where T : class
+    {
+        private readonly List<T> _list;
+        private static readonly PropertyInfo? Key = typeof(T).GetProperty(typeof(T).Name + "ID");
+        public Repo(List<T> list) => _list = list;
+
+        public Task<T?> GetByIdAsync(int id, CancellationToken ct = default)
+            => Task.FromResult(_list.FirstOrDefault(e => Key != null && (int)Key.GetValue(e)! == id));
+        public Task<T?> GetByKeysAsync(object[] keyValues, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<T>> GetAllAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<T>>(_list.ToList());
+        public Task<IReadOnlyList<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default, params Expression<Func<T, object?>>[] includes)
+            => Task.FromResult<IReadOnlyList<T>>(_list.Where(predicate.Compile()).ToList());
+        public Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default, params Expression<Func<T, object?>>[] includes)
+            => Task.FromResult(_list.FirstOrDefault(predicate.Compile()));
+        public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default) => Task.FromResult(_list.Any(predicate.Compile()));
+        public Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null, CancellationToken ct = default)
+            => Task.FromResult(predicate is null ? _list.Count : _list.Count(predicate.Compile()));
+
+        public Task AddAsync(T entity, CancellationToken ct = default)
+        {
+            if (Key is not null && (int)Key.GetValue(entity)! == 0)
+                Key.SetValue(entity, _list.Count == 0 ? 1 : _list.Max(e => (int)Key.GetValue(e)!) + 1);
+            _list.Add(entity);
+            return Task.CompletedTask;
+        }
+        public Task AddRangeAsync(IEnumerable<T> entities, CancellationToken ct = default)
+        {
+            foreach (var e in entities) AddAsync(e, ct);
+            return Task.CompletedTask;
+        }
+        public void Update(T entity) { }
+        public void Remove(T entity) => _list.Remove(entity);
+    }
+}
+
+public sealed class FakeUser : ICurrentUserService
+{
+    public int? UserId { get; set; }
+    public int? CompanyId { get; set; } = 1;
+    public int? BranchId => null;
+    public int? DepartmentId => null;
+    public string? Email => null;
+    public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<string> Permissions { get; set; } = Array.Empty<string>();
+    public bool IsAuthenticated => UserId.HasValue;
+    public string? IpAddress => null;
+    public string? CorrelationId => null;
+}
+
+public static class Opts
+{
+    public static IOptions<T> Of<T>(T value) where T : class => Microsoft.Extensions.Options.Options.Create(value);
+}
