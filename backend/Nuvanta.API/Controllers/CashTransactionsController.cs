@@ -11,6 +11,11 @@ public class CashTransactionsController : ApiControllerBase
     private readonly ICashService _cash;
     public CashTransactionsController(ICashService cash) => _cash = cash;
 
+    [HasPermission("Cash.View", "Payment.Approve")]
+    [HttpGet("accounts")]
+    public async Task<ActionResult<IReadOnlyList<CashAccountDto>>> GetAccounts(CancellationToken ct)
+        => Ok(await _cash.GetAccountsAsync(ct));
+
     [HasPermission("Cash.View")]
     [HttpGet]
     public async Task<ActionResult<PagedResult<CashTransactionDto>>> GetAll(

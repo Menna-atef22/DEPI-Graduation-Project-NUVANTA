@@ -63,6 +63,8 @@ public record JournalEntryDetailDto(JournalEntryDto Entry, IReadOnlyList<Journal
 
 public record ReverseJournalEntryDto(string Reason);
 
+public record CashAccountDto(int CashAccountID, string AccountName, string AccountType, string CurrencyCode, bool IsActive, decimal CurrentBalance);
+
 public record CashTransactionDto(
     int CashTransactionID, int CashAccountID, string CashAccountName, int? PaymentID, DateTime TransactionDate,
     string TransactionType, decimal Amount, string? ReferenceNumber, string Status);

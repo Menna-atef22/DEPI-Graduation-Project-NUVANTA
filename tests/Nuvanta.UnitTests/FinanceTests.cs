@@ -258,3 +258,30 @@ public class FinanceTests
         Assert.Equal("MAKER_CANNOT_APPROVE", result.ErrorCode);
     }
 }
+
+public class CashAccountTests
+{
+    [Fact]
+    public async Task Cash_account_balance_is_opening_plus_incoming_minus_outgoing_and_ignores_other_companies()
+    {
+        var uow = new Nuvanta.UnitTests.TestSupport.InMemoryUnitOfWork();
+        uow.Set<Nuvanta.Domain.Entities.CashAccount>().AddRange(new[]
+        {
+            new Nuvanta.Domain.Entities.CashAccount { CashAccountID = 1, CompanyID = 1, AccountName = "Main", AccountType = "Bank", CurrencyCode = "EGP", OpeningBalance = 1000m, IsActive = true },
+            new Nuvanta.Domain.Entities.CashAccount { CashAccountID = 2, CompanyID = 2, AccountName = "Other", AccountType = "Bank", CurrencyCode = "EGP", OpeningBalance = 5m, IsActive = true },
+        });
+        uow.Set<Nuvanta.Domain.Entities.CashTransaction>().AddRange(new[]
+        {
+            new Nuvanta.Domain.Entities.CashTransaction { CashTransactionID = 1, CashAccountID = 1, TransactionType = "Incoming", Amount = 300m, Status = "Completed" },
+            new Nuvanta.Domain.Entities.CashTransaction { CashTransactionID = 2, CashAccountID = 1, TransactionType = "Outgoing", Amount = 120m, Status = "Completed" },
+            new Nuvanta.Domain.Entities.CashTransaction { CashTransactionID = 3, CashAccountID = 1, TransactionType = "Outgoing", Amount = 999m, Status = "Pending" },
+        });
+        var cash = new Nuvanta.Application.Services.CashService(uow, new Nuvanta.UnitTests.TestSupport.FakeUser { UserId = 1, CompanyId = 1 },
+            new Nuvanta.Application.Services.LedgerPostingService(uow),
+            Nuvanta.UnitTests.TestSupport.Opts.Of(new Nuvanta.Application.Common.FinanceSettings()));
+
+        var account = Assert.Single(await cash.GetAccountsAsync());
+        Assert.Equal("Main", account.AccountName);
+        Assert.Equal(1180m, account.CurrentBalance);
+    }
+}

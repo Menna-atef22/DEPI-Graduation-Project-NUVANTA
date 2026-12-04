@@ -137,6 +137,20 @@ public sealed class CashService : ICashService
     private int CompanyId => _currentUser.CompanyId ?? throw new InvalidOperationException("No company in token.");
     private int UserId => _currentUser.UserId ?? throw new InvalidOperationException("No user in token.");
 
+    public async Task<IReadOnlyList<CashAccountDto>> GetAccountsAsync(CancellationToken ct = default)
+    {
+        var accounts = await _uow.Repository<CashAccount>().FindAsync(a => a.CompanyID == CompanyId, ct);
+        var ids = accounts.Select(a => a.CashAccountID).ToList();
+        var transactions = await _uow.Repository<CashTransaction>().FindAsync(t => ids.Contains(t.CashAccountID) && t.Status == "Completed", ct);
+
+        // balance = opening balance + completed incoming - completed outgoing
+        return accounts.OrderBy(a => a.AccountName).Select(a => new CashAccountDto(
+            a.CashAccountID, a.AccountName, a.AccountType, a.CurrencyCode, a.IsActive,
+            a.OpeningBalance
+            + transactions.Where(t => t.CashAccountID == a.CashAccountID && t.TransactionType == "Incoming").Sum(t => t.Amount)
+            - transactions.Where(t => t.CashAccountID == a.CashAccountID && t.TransactionType == "Outgoing").Sum(t => t.Amount))).ToList();
+    }
+
     public async Task<PagedResult<CashTransactionDto>> GetTransactionsAsync(
         int? cashAccountId, string? type, DateTime? fromDate, DateTime? toDate, int page, int pageSize, CancellationToken ct = default)
     {

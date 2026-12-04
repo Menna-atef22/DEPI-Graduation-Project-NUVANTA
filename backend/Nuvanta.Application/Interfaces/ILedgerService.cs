@@ -13,6 +13,7 @@ public interface ILedgerService
 
 public interface ICashService
 {
+    Task<IReadOnlyList<CashAccountDto>> GetAccountsAsync(CancellationToken ct = default);
     Task<PagedResult<CashTransactionDto>> GetTransactionsAsync(int? cashAccountId, string? type, DateTime? fromDate, DateTime? toDate, int page, int pageSize, CancellationToken ct = default);
     Task<GenericResult<CashTransactionDto>> CreateAsync(CreateCashTransactionDto dto, CancellationToken ct = default);
 }
