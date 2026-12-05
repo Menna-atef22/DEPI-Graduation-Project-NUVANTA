@@ -76,7 +76,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 ### 🟡 P3 — all done (see Done above)
 
 ### Remaining work (nothing here blocks the core flow)
-- [x] **R2 Docker** (2026-12-05): `docker compose up --build` builds all images, `db-init` applies GROUP1–14, the stack serves the SPA and the API through nginx, `tests/smoke/walkthrough.py` passes against it (same numbers as the local run), Production hides Swagger. Found and fixed: a CRLF `docker-init.sh` kills `db-init` (the committed file is LF; only a working copy rewritten on Windows broke). Docker Engine runs in a separate WSL2 distro `nuvanta-docker` on `D:\wsl` because `C:` has little free space; it stops when no WSL session is open (see README).
+- [x] **R2 Docker** (2026-12-05): `docker compose up --build` builds all images, `db-init` applies GROUP1–14, the stack serves the SPA and the API through nginx, `tests/smoke/walkthrough.py` passes against it (same numbers as the local run), Production hides Swagger. Found and fixed: `db-init` ran GROUP1 again after a restart because SQL Server answered before the existing databases were ONLINE (it now waits for them); a CRLF `docker-init.sh` kills `db-init` (the committed file is LF; only a working copy rewritten on Windows broke). Docker Engine runs in a separate WSL2 distro `nuvanta-docker` on `D:\wsl` because `C:` has little free space; it stops when no WSL session is open (see README).
 - [ ] **R4 Not built (not in the core spec):** Excel/PDF export (reports export CSV), attachments, budget transfers, period close. (AI forecasting and anomaly review are done as rule-based insights, see Done.)
 - [ ] **R5 Frontend e2e** (Playwright): postponed by decision.
 
@@ -108,4 +108,6 @@ then record it here with the commit hash. Claude leads and does the git steps it
 | 2026-12-05 | P2.6 approval chains + rules | 1e84d5e |
 | 2026-12-05 | Concurrent payment creation closed + decisions recorded | 1487137 |
 | 2026-12-05 | Rule-based insights: anomaly alerts + review, budget risk, cash forecast | (this commit) |
-| 2026-12-05 | Docker stack run and verified; walkthrough can target another stack | (this commit) |
+| 2026-12-05 | Docker stack run and verified; walkthrough can target another stack | 966163d |
+| 2026-12-05 | Security review: self-registration off, /companies scoped, forwarded headers, data scope, password reset email | 201e0a8 … c3c4e03 |
+| 2026-12-05 | db-init waits for the databases after a restart | (this commit) |
