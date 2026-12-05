@@ -111,5 +111,18 @@ export class PurchaseRequests {
     });
   }
 
+  /** The requester withdraws the request; for an approved one the budget commitment is released. */
+  cancel(): void {
+    const d = this.detail();
+    if (!d) return;
+    const approved = d.request.status === 'Approved';
+    if (!confirm(approved ? 'Cancel this approved request? Its budget commitment will be released.' : 'Cancel this request?')) return;
+    this.error.set(''); this.notice.set('');
+    this.api.cancelPurchaseRequest(d.request.purchaseRequestID).subscribe({
+      next: (res) => { this.detail.set(res); this.notice.set(approved ? 'Request cancelled and its budget released.' : 'Request cancelled.'); this.load(); },
+      error: (e) => this.error.set(errorMessage(e)),
+    });
+  }
+
   departmentName(id: number): string { return this.departments().find((d) => d.departmentID === id)?.departmentName ?? `#${id}`; }
 }

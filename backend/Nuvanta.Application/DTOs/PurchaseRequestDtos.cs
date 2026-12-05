@@ -76,6 +76,8 @@ namespace Nuvanta.Application.DTOs
 
     public record SubmitPurchaseRequestDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID);
 
+    public record CancelPurchaseRequestDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID);
+
     public record ApprovePurchaseRequestDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID, string? Comments);
 
     public record RejectPurchaseRequestDto([property: System.Text.Json.Serialization.JsonIgnore] int UserID, string Reason);

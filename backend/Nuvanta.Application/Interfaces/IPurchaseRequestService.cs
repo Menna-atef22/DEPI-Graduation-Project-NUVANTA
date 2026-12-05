@@ -18,6 +18,7 @@ namespace Nuvanta.Application.Interfaces
 
         Task<GenericResult<PurchaseRequestDetailDto>> UpdateAsync(int id, UpdatePurchaseRequestDto dto, CancellationToken ct = default);
         Task<GenericResult<PurchaseRequestDetailDto>> SubmitAsync(int id, SubmitPurchaseRequestDto dto, CancellationToken ct = default);
+        Task<GenericResult<PurchaseRequestDetailDto>> CancelAsync(int id, CancelPurchaseRequestDto dto, CancellationToken ct = default);
         Task<GenericResult<PurchaseRequestDetailDto>> ApproveAsync(int id, ApprovePurchaseRequestDto dto, CancellationToken ct = default);
         Task<GenericResult<PurchaseRequestDetailDto>> RejectAsync(int id, RejectPurchaseRequestDto dto, CancellationToken ct = default);
         Task<GenericResult<PurchaseRequestDetailDto>> ReturnAsync(int id, ReturnPurchaseRequestDto dto, CancellationToken ct = default);

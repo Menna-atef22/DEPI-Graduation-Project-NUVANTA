@@ -117,11 +117,19 @@ export class Budget {
     });
   }
 
-  act(kind: 'submit' | 'approve' | 'reject'): void {
+  act(kind: 'submit' | 'approve' | 'reject' | 'cancel'): void {
     const d = this.detail();
     if (!d) return;
     const id = d.budget.budgetID;
     this.error.set(''); this.notice.set('');
+    if (kind === 'cancel') {
+      if (!confirm('Cancel this budget? It was never approved, and a cancelled budget cannot be reopened.')) return;
+      this.api.cancelBudget(id).subscribe({
+        next: () => { this.notice.set('Budget cancelled.'); this.detail.set(null); this.load(); },
+        error: (e) => this.error.set(errorMessage(e)),
+      });
+      return;
+    }
     if (kind === 'reject' && !this.rejectReason.trim()) { this.error.set('A reason is required to reject a budget.'); return; }
     const call = kind === 'submit' ? this.api.submitBudget(id) : kind === 'approve' ? this.api.approveBudget(id) : this.api.rejectBudget(id, this.rejectReason.trim());
     call.subscribe({

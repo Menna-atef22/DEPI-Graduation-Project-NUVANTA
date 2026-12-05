@@ -238,6 +238,58 @@ namespace Nuvanta.Application.Services
             return GenericResult<PurchaseRequestDetailDto>.Success(detail!);
         }
 
+        /// <summary>
+        /// The requester withdraws a request that is not finished: a Draft, Returned or PendingApproval one, or an Approved one
+        /// that has no active purchase order. The budget commitment of an approved request is released exactly once, in the same
+        /// save that marks the request Cancelled; an open approval is closed so nobody is asked to decide a withdrawn request.
+        /// </summary>
+        public async Task<GenericResult<PurchaseRequestDetailDto>> CancelAsync(int id, CancelPurchaseRequestDto dto, CancellationToken ct = default)
+        {
+            var request = await _uow.Repository<PurchaseRequest>().GetByIdAsync(id, ct);
+            if (request is null || !Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, request.CompanyID))
+                return GenericResult<PurchaseRequestDetailDto>.Failure("NOT_FOUND", "Purchase request not found.");
+            if (request.RequestedBy != dto.UserID)
+                return GenericResult<PurchaseRequestDetailDto>.Failure("FORBIDDEN", "Only the requester can cancel this request.");
+            if (request.Status == "Cancelled")
+                return GenericResult<PurchaseRequestDetailDto>.Success((await GetDetailAsync(id, ct))!);   // idempotent
+            if (request.Status is not (Draft or Returned or PendingApproval or Approved))
+                return GenericResult<PurchaseRequestDetailDto>.Failure("INVALID_STATE", $"A {request.Status} request cannot be cancelled.");
+            if (await _uow.Repository<PurchaseOrder>().AnyAsync(o => o.PurchaseRequestID == id && o.Status != "Cancelled", ct))
+                return GenericResult<PurchaseRequestDetailDto>.Failure("INVALID_STATE", "Cancel the purchase order of this request first.");
+
+            var now = DateTime.UtcNow;
+            // tracked copies of everything this save changes
+            var open = await _uow.Repository<ApprovalRequest>().FindAsync(a => a.EntityType == EntityType && a.EntityID == id && a.Status == PendingStep, ct);
+            var openSteps = new List<ApprovalStep>();
+            foreach (var approval in open)
+            {
+                var tracked = (await _uow.Repository<ApprovalRequest>().GetByIdAsync(approval.ApprovalRequestID, ct))!;
+                tracked.Status = "Cancelled";
+                foreach (var step in await _uow.Repository<ApprovalStep>().FindAsync(s => s.ApprovalRequestID == approval.ApprovalRequestID && s.Status == PendingStep, ct))
+                {
+                    var trackedStep = (await _uow.Repository<ApprovalStep>().GetByIdAsync(step.ApprovalStepID, ct))!;
+                    trackedStep.Status = "Cancelled";
+                    openSteps.Add(trackedStep);
+                }
+            }
+
+            foreach (var reservation in await _uow.Repository<BudgetReservation>().FindAsync(r => r.PurchaseRequestID == id && r.Status == "Reserved", ct))
+            {
+                var tracked = (await _uow.Repository<BudgetReservation>().GetByIdAsync(reservation.ReservationID, ct))!;
+                tracked.Status = "Released";
+                tracked.ReleasedAt = now;
+                // touching the allocation makes this save depend on its RowVersion, like reserving does
+                var allocation = await _uow.Repository<BudgetAllocation>().GetByIdAsync(reservation.AllocationID, ct);
+                if (allocation is not null) allocation.LastCommitmentAt = now;
+            }
+
+            request.Status = "Cancelled";
+            request.UpdatedAt = now;
+            await _uow.SaveChangesAsync(ct);
+
+            return GenericResult<PurchaseRequestDetailDto>.Success((await GetDetailAsync(id, ct))!);
+        }
+
         public Task<GenericResult<PurchaseRequestDetailDto>> ApproveAsync(int id, ApprovePurchaseRequestDto dto, CancellationToken ct = default)
                    => DecideAsync(id, dto.UserID, "Approve", dto.Comments, ct);
 

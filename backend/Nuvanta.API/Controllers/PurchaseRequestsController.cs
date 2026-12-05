@@ -68,6 +68,12 @@ namespace Nuvanta.API.Controllers
         public async Task<ActionResult<PurchaseRequestDetailDto>> Submit(int id, CancellationToken ct)
             => Respond(await _purchaseRequestService.SubmitAsync(id, new SubmitPurchaseRequestDto(CurrentUserId), ct));
 
+        /// <summary>The requester withdraws their request; an approved request's budget commitment is released.</summary>
+        [HasPermission("Request.Create")]
+        [HttpPost("{id:int}/cancel")]
+        public async Task<ActionResult<PurchaseRequestDetailDto>> Cancel(int id, CancellationToken ct)
+            => Respond(await _purchaseRequestService.CancelAsync(id, new CancelPurchaseRequestDto(CurrentUserId), ct));
+
         [HasPermission("Approval.Decide")]
         [HttpPost("{id:int}/approve")]
         public async Task<ActionResult<PurchaseRequestDetailDto>> Approve(int id, [FromBody] ApprovePurchaseRequestDto dto, CancellationToken ct)

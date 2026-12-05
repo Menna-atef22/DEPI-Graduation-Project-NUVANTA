@@ -46,6 +46,7 @@ export class ApiService {
   saveAllocations(id: number, allocations: { allocationId: number | null; departmentId: number | null; costCenterId: number | null; categoryId: number | null; allocatedAmount: number }[]) {
     return this.post<M.BudgetDetail>(`/budgets/${id}/allocations`, { allocations });
   }
+  cancelBudget(id: number) { return this.post<M.Budget>(`/budgets/${id}/cancel`); }
   submitBudget(id: number) { return this.post<M.Budget>(`/budgets/${id}/submit`); }
   approveBudget(id: number) { return this.post<M.Budget>(`/budgets/${id}/approve`); }
   rejectBudget(id: number, reson: string) { return this.post<M.Budget>(`/budgets/${id}/reject`, { reson }); }
@@ -54,6 +55,7 @@ export class ApiService {
   purchaseRequests(q: Query) { return this.get<M.Paged<M.PurchaseRequest>>('/purchase-requests', q); }
   purchaseRequest(id: number) { return this.get<M.PurchaseRequestDetail>(`/purchase-requests/${id}`); }
   createPurchaseRequest(r: M.CreatePurchaseRequest) { return this.post<M.PurchaseRequestDetail>('/purchase-requests', r); }
+  cancelPurchaseRequest(id: number) { return this.post<M.PurchaseRequestDetail>(`/purchase-requests/${id}/cancel`); }
   submitPurchaseRequest(id: number) { return this.post<M.PurchaseRequestDetail>(`/purchase-requests/${id}/submit`); }
   approvePurchaseRequest(id: number, comments: string | null) { return this.post<M.PurchaseRequestDetail>(`/purchase-requests/${id}/approve`, { comments }); }
   rejectPurchaseRequest(id: number, reason: string) { return this.post<M.PurchaseRequestDetail>(`/purchase-requests/${id}/reject`, { reason }); }

@@ -18,6 +18,7 @@ namespace Nuvanta.Application.Interfaces
         Task<GenericResult<BudgetDtos>> SubmitAsync(int id, CancellationToken ct);
         Task<GenericResult<BudgetDtos>> ApproveAsync(int id, ApproveBudgetDto dto, CancellationToken ct = default);
         Task<GenericResult<BudgetDtos>> RejectAsync(int id, RejectBudgetDto dto, CancellationToken ct = default);
+        Task<GenericResult<BudgetDtos>> CancelAsync(int id, CancellationToken ct = default);
         Task<BudgetSummaryDto?> GetSummaryAsync(int id, CancellationToken ct = default);
         Task<DepartmentBudgetSummaryDto?> GetDepartmentSummaryAsync(int departmentId, CancellationToken ct = default);
     }

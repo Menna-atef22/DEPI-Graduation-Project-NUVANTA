@@ -106,6 +106,16 @@ namespace Nuvanta.API.Controllers
             return Ok(result.Value);
         }
 
+        /// <summary>The creator abandons a budget that was never approved.</summary>
+        [HasPermission("Budget.Create")]
+        [HttpPost("{id:int}/cancel")]
+        public async Task<ActionResult<BudgetDtos>> Cancel(int id, CancellationToken ct)
+        {
+            var result = await _budgetServices.CancelAsync(id, ct);
+            if (!result.IsSuccess) return ToError(result.ErrorCode!, result.Error!);
+            return Ok(result.Value);
+        }
+
         [HasPermission("Budget.Approve")]
         [HttpPost("{id:int}/reject")]
         public async Task<ActionResult<BudgetDtos>> Reject(int id, [FromBody] RejectBudgetDto dto, CancellationToken ct)

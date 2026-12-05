@@ -95,6 +95,9 @@
         @if (isMine() && (d.request.status === 'Draft' || d.request.status === 'Returned')) {
           <button type="button" (click)="submit()" class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white">Submit for approval</button>
         }
+        @if (isMine() && ['Draft', 'Returned', 'PendingApproval', 'Approved'].includes(d.request.status)) {
+          <button type="button" (click)="cancel()" class="rounded-lg border border-rose-300 px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-50">Cancel request</button>
+        }
         <button type="button" (click)="detail.set(null)" class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Close</button>
       </div>
     </div>

@@ -265,6 +265,25 @@ namespace Nuvanta.Application.Interfaces
             return GenericResult<BudgetDtos>.Success(ToDto(budget));
         }
 
+        /// <summary>The creator abandons a budget that was never approved (Draft, Submitted or Rejected). Approved budgets are locked.</summary>
+        public async Task<GenericResult<BudgetDtos>> CancelAsync(int id, CancellationToken ct = default)
+        {
+            var budget = await _uow.Repository<Budget>().GetByIdAsync(id, ct);
+            if (budget is null || !Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID))
+                return GenericResult<BudgetDtos>.Failure("NOT_FOUND", "Budget not found.");
+            if (budget.CreatedBy != _currentUser.UserId)
+                return GenericResult<BudgetDtos>.Failure("FORBIDDEN", "Only the creator of a budget can cancel it.");
+            if (budget.Status == "Cancelled")
+                return GenericResult<BudgetDtos>.Success(ToDto(budget));   // idempotent
+            if (budget.Status is not (Draft or Submitted or Rejected))
+                return GenericResult<BudgetDtos>.Failure("INVALID_STATE", $"A {budget.Status} budget cannot be cancelled.");
+
+            budget.Status = "Cancelled";
+            budget.UpdatedAt = DateTime.UtcNow;
+            await _uow.SaveChangesAsync(ct);
+            return GenericResult<BudgetDtos>.Success(ToDto(budget));
+        }
+
         public async Task<GenericResult<BudgetDtos>> RejectAsync(int id, RejectBudgetDto dto, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(dto.Reson))
