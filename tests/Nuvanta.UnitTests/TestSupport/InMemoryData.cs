@@ -38,7 +38,13 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
 
         public Task<T?> GetByIdAsync(int id, CancellationToken ct = default)
             => Task.FromResult(_list.FirstOrDefault(e => Key != null && (int)Key.GetValue(e)! == id));
-        public Task<T?> GetByKeysAsync(object[] keyValues, CancellationToken ct = default) => throw new NotSupportedException();
+        // composite keys (UserRole): the int properties ending in ID, in declaration order, are the key
+        public Task<T?> GetByKeysAsync(object[] keyValues, CancellationToken ct = default)
+        {
+            var props = typeof(T).GetProperties().Where(p => p.PropertyType == typeof(int) && p.Name.EndsWith("ID", StringComparison.Ordinal)).Take(keyValues.Length).ToArray();
+            return Task.FromResult(props.Length != keyValues.Length ? default
+                : _list.FirstOrDefault(e => props.Select((p, i) => (int)p.GetValue(e)! == Convert.ToInt32(keyValues[i])).All(match => match)));
+        }
         public Task<IReadOnlyList<T>> GetAllAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<T>>(_list.ToList());
         public Task<IReadOnlyList<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default, params Expression<Func<T, object?>>[] includes)
             => Task.FromResult<IReadOnlyList<T>>(_list.Where(predicate.Compile()).ToList());

@@ -210,6 +210,8 @@ public sealed class UserManagementService : IUserManagementService
         if (user is null)
             return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
         if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, user.CompanyID)) return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
+        var allowed = await EnsureCanManageAsync(user, ct);
+        if (!allowed.IsSuccess) return GenericResult<UserDetailDto>.Failure(allowed.ErrorCode!, allowed.Error!);
 
         if (await _uow.Repository<User>().AnyAsync(u => u.UserID != userId && u.Email.ToLower() == normalizedEmail, ct))
             return GenericResult<UserDetailDto>.Failure("EMAIL_IN_USE", "An account with this email already exists.");
@@ -248,6 +250,8 @@ public sealed class UserManagementService : IUserManagementService
 
         if (!isActive && _currentUser.UserId == userId)
             return GenericResult<UserDetailDto>.Failure("VALIDATION_ERROR", "You cannot deactivate your own account.");
+        var allowed = await EnsureCanManageAsync(user, ct);
+        if (!allowed.IsSuccess) return GenericResult<UserDetailDto>.Failure(allowed.ErrorCode!, allowed.Error!);
 
         user.IsActive = isActive;
         user.UpdatedAt = DateTime.UtcNow;
@@ -266,6 +270,11 @@ public sealed class UserManagementService : IUserManagementService
         if (user is null)
             return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
         if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, user.CompanyID)) return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
+
+        if (_currentUser.UserId == userId)
+            return GenericResult<UserDetailDto>.Failure("FORBIDDEN", "You cannot change your own roles.");
+        var allowed = await EnsureCanManageAsync(user, ct);
+        if (!allowed.IsSuccess) return GenericResult<UserDetailDto>.Failure(allowed.ErrorCode!, allowed.Error!);
 
         var roleValidation = await ValidateAssignableRolesAsync(user.CompanyID, dto.RoleIds, ct);
         if (!roleValidation.IsSuccess)
@@ -307,6 +316,9 @@ public sealed class UserManagementService : IUserManagementService
         if (user is null)
             return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
         if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, user.CompanyID)) return GenericResult<UserDetailDto>.Failure("NOT_FOUND", "User not found.");
+
+        var allowed = await EnsureCanManageAsync(user, ct);
+        if (!allowed.IsSuccess) return GenericResult<UserDetailDto>.Failure(allowed.ErrorCode!, allowed.Error!);
 
         if (dto.ManagerUserID.HasValue)
         {
@@ -586,6 +598,31 @@ public sealed class UserManagementService : IUserManagementService
         }
 
         return new Result(true, null, null);
+    }
+
+    /// <summary>
+    /// Nobody changes (edits, deactivates, re-roles, re-points the manager of) a user who outranks them: a lower hierarchy
+    /// number is a higher rank. Peers are allowed. Technical administrators (level 0) manage everyone; they still cannot
+    /// change their own roles (checked by the caller).
+    /// </summary>
+    private async Task<Result> EnsureCanManageAsync(User target, CancellationToken ct)
+    {
+        if (!_currentUser.IsAuthenticated) return new Result(true, null, null);   // internal use (seeding, tests): there is no caller to outrank
+
+        var companyId = target.CompanyID;
+        var callerRoles = await _uow.Repository<Role>().FindAsync(
+            r => _currentUser.Roles.Contains(r.RoleName) && (r.CompanyID == null || r.CompanyID == companyId), ct);
+        if (callerRoles.Any(r => r.HierarchyLevel == 0 || r.IsTechnicalOnly)) return new Result(true, null, null);
+        var callerLevel = callerRoles.Min(r => r.HierarchyLevel) ?? byte.MaxValue;
+
+        var targetRoleIds = (await _uow.Repository<UserRole>().FindAsync(ur => ur.UserID == target.UserID, ct)).Select(ur => ur.RoleID).ToList();
+        if (targetRoleIds.Count == 0) return new Result(true, null, null);
+        var targetRoles = await _uow.Repository<Role>().FindAsync(r => targetRoleIds.Contains(r.RoleID), ct);
+        var targetLevel = targetRoles.Any(r => r.IsTechnicalOnly) ? (byte)0 : (targetRoles.Min(r => r.HierarchyLevel) ?? byte.MaxValue);
+
+        return targetLevel < callerLevel
+            ? new Result(false, "You cannot change a user who ranks above you.", "FORBIDDEN")
+            : new Result(true, null, null);
     }
 
     private static RoleSummaryDto ToRoleSummary(Role r) => new(
