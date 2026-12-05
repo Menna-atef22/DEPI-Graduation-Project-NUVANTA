@@ -60,8 +60,12 @@ public sealed class PaymentService : IPaymentService
             return Fail("NOT_FOUND", "Supplier not found.");
 
         var invoiceIds = dto.Allocations.Select(a => a.SupplierInvoiceID).ToList();
-        var invoices = (await _uow.Repository<SupplierInvoice>().FindAsync(i => invoiceIds.Contains(i.SupplierInvoiceID), ct))
-            .ToDictionary(i => i.SupplierInvoiceID);
+        // tracked copies, read BEFORE computing what is already allocated: the save below touches them, so if a concurrent
+        // payment for the same invoice commits first, our UPDATE hits a different RowVersion and fails with 409
+        // instead of letting both payments over-allocate the invoice
+        var invoices = new Dictionary<int, SupplierInvoice>();
+        foreach (var invoiceId in invoiceIds)
+            if (await _uow.Repository<SupplierInvoice>().GetByIdAsync(invoiceId, ct) is { } tracked) invoices[invoiceId] = tracked;
         if (invoices.Count != invoiceIds.Count || invoices.Values.Any(i => i.CompanyID != companyId))
             return Fail("NOT_FOUND", "One or more invoices were not found.");
         if (invoices.Values.Any(i => i.SupplierID != dto.SupplierID))
@@ -105,6 +109,9 @@ public sealed class PaymentService : IPaymentService
                     SupplierInvoiceID = a.SupplierInvoiceID,
                     AllocatedAmount = a.Amount
                 }, ct);
+            // touch the invoices so the optimistic lock (RowVersion) is checked for this save
+            foreach (var invoice in invoices.Values)
+                _uow.Repository<SupplierInvoice>().Update(invoice);
             await _uow.SaveChangesAsync(ct);
             return true;
         }, ct);

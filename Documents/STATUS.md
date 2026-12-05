@@ -1,7 +1,7 @@
 # NUVANTA — Project Status
 
 Last updated: 2026-12-05.
-Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 72 unit + 32 HTTP integration (backend), 41 Vitest (frontend), all passing.
+Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 84 unit + 37 HTTP integration (backend), 45 Vitest (frontend), all passing.
 GROUP1–13 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker files have never been run.
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
@@ -50,7 +50,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Reports and export** — `GET /api/v1/reports` and `/reports/{id}`: budget vs actual, spend by supplier, payables aging, cash flow, trial balance. JSON for the screen; `?format=csv` downloads an Excel-ready CSV (UTF-8 BOM, formula-injection safe) and needs the separate `Report.Export` permission; every export is audited. Checked on SQL Server: the trial balance balances.
 
-**Concurrency (race conditions)** — optimistic locking with `rowversion` on `Budgets`, `BudgetAllocations` and `SupplierInvoices` (GROUP13). Reserving budget touches the allocation, so two approvals on the same allocation collide: one wins, the other gets `409 CONCURRENCY_CONFLICT`. `tests/smoke/concurrency.py` reproduced the overspend before the fix (15/15 rounds committed 80,000 on a 60,000 allocation) and shows 0/15 after. Known gap: two payments being *created* at the very same instant for one invoice can both pass the create-time check; confirmation re-checks the balance and the second confirm is refused, so no money is settled twice.
+**Concurrency (race conditions)** — optimistic locking with `rowversion` on `Budgets`, `BudgetAllocations` and `SupplierInvoices` (GROUP13). Reserving budget touches the allocation, so two approvals on the same allocation collide: one wins, the other gets `409 CONCURRENCY_CONFLICT`. `tests/smoke/concurrency.py` reproduced the overspend before the fix (15/15 rounds committed 80,000 on a 60,000 allocation) and shows 0/15 after. Creating a payment touches the invoice too, so two payments created at the same instant for one invoice collide the same way (`tests/smoke/payment_race.py`: 8/8 rounds accepted both before the fix, 0/8 after; the loser gets `409 CONCURRENCY_CONFLICT`).
 
 **Stage 6 chatbot** — `POST /api/chat/messages`: answers only from a curated, versioned knowledge base (no AI provider is approved; the interface is ready for one), refuses actions/data/SQL/prompt-injection, per-user rate limit, message text not audited. See `Documents/Chatbot_User_Guide.md`.
 
@@ -68,17 +68,21 @@ then record it here with the commit hash. Claude leads and does the git steps it
 ### Remaining work (nothing here blocks the core flow)
 - [ ] **R2 Docker.** Run `docker compose up --build` once and fix whatever it shows (the SQL Server walk-through itself is done).
 - [ ] **R4 Not built (not in the core spec):** Excel/PDF export (reports export CSV), attachments, budget transfers, period close, AI forecasting and anomaly review (`AI.*` permissions).
-- [ ] **R5 Frontend e2e** (Playwright) once the stack runs against a real database.
+- [ ] **R5 Frontend e2e** (Playwright): postponed by decision.
 
 ---
 
-## Decisions still open (the code runs on a PROPOSAL; confirm with the team)
-- Approval tiers are proposed in GROUP12: ≤ 50,000 direct manager; ≤ 250,000 + CFO; above + CEO. Change via `/api/v1/approval-rules`.
-- Ledger posting uses accounts 1100 / 2100 / 5100 (configurable under `Finance` in appsettings): invoice Dr expense / Cr payables, payment Dr payables / Cr cash.
-- Invoice price tolerance defaults to 0 %; partial payments are allowed.
+## Decisions (confirmed by the user, 2026-12-05)
+- Approval tiers: ≤ 50,000 direct manager; ≤ 250,000 + CFO; above + CEO. Editable via `/api/v1/approval-rules`.
+- Ledger accounts 1100 (cash) / 2100 (payables) / 5100 (expense), configurable under `Finance` in appsettings.
+- Invoice price tolerance 0 %; partial payments allowed.
 - Phase-1 payment methods: Bank Transfer, Sandbox, External Transfer (external needs a transaction reference).
-- Partial receipts / over-receipt rules (currently: over-receipt rejected).
-- Single-company assumption for Phase 1.
+- Over-receipt is rejected.
+- Single company in Phase 1 (company isolation is enforced and tested; no company-management screen).
+- Docker: install and run `docker compose up --build` at the end of the project (needs the user's OK to install).
+- Playwright e2e: postponed (at most one journey test if time is left).
+- Still to discuss: out-of-spec features (Excel/PDF export, attachments, budget transfers, period close, AI).
+- Pending reminder: clean the test data out of the local `nuvanta` database.
 
 ## Log
 | Date | Task | Commit |
@@ -92,3 +96,4 @@ then record it here with the commit hash. Claude leads and does the git steps it
 | 2026-12-05 | P2.2 + P2.3 invoices, payments, ledger, cash | eee1738 |
 | 2026-12-05 | P2.4 notifications | dcd3782 |
 | 2026-12-05 | P2.6 approval chains + rules | 1e84d5e |
+| 2026-12-05 | Concurrent payment creation closed + decisions recorded | (this commit) |
