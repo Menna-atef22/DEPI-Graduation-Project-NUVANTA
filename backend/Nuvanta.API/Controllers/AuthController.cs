@@ -114,7 +114,7 @@ public class AuthController : ControllerBase
         var status = code switch
         {
             "INVALID_CREDENTIALS" or "UNAUTHORIZED" or "INVALID_REFRESH_TOKEN" or "REFRESH_TOKEN_EXPIRED" or "TOKEN_REUSE_DETECTED" or "INVALID_CURRENT_PASSWORD" => StatusCodes.Status401Unauthorized,
-            "ACCOUNT_INACTIVE" => StatusCodes.Status403Forbidden,
+            "ACCOUNT_INACTIVE" or "REGISTRATION_DISABLED" => StatusCodes.Status403Forbidden,
             "EMAIL_IN_USE" => StatusCodes.Status409Conflict,
             "NOT_FOUND" => StatusCodes.Status404NotFound,
             _ => StatusCodes.Status400BadRequest

@@ -34,7 +34,7 @@ Inject `ICurrentUserService` (`Nuvanta.Application.Interfaces.ICurrentUserServic
 - `IsAuthenticated` (`bool`)
 
 ## 4. Implemented Endpoints (Available at both `/api/auth/...` and `/api/v1/auth/...`)
-- `POST /api/auth/register` — Public registration; assigns safe default `Employee` role only.
+- `POST /api/auth/register` — Public registration, **disabled by default** (403 `REGISTRATION_DISABLED`); enable only with `Auth:AllowSelfRegistration=true`. When enabled it assigns the safe default `Employee` role only. Accounts are normally created by an administrator (`POST /api/v1/users`).
 - `POST /api/auth/login` — Validates email, `IsActive`, and password hash; rate-limited (10 req/min/IP); returns generic failure message.
 - `POST /api/auth/refresh` — Rotates refresh token, stores SHA-256 hash only, revokes old token, and revokes all user sessions if reuse is detected.
 - `POST /api/auth/logout` — Revokes provided refresh token or all active sessions for the authenticated user.

@@ -46,6 +46,11 @@ public sealed class AuthService : IAuthService
         string? deviceInfo,
         CancellationToken ct = default)
     {
+        // Public sign-up is OFF unless explicitly enabled (Auth:AllowSelfRegistration=true): in an ERP, accounts are
+        // created by an administrator (POST /api/v1/users), never by an anonymous caller choosing a company.
+        if (!_config.GetValue("Auth:AllowSelfRegistration", false))
+            return GenericResult<AuthResponseDto>.Failure("REGISTRATION_DISABLED", "Self-registration is disabled. Ask an administrator to create your account.");
+
         if (string.IsNullOrWhiteSpace(request.FirstName) ||
             string.IsNullOrWhiteSpace(request.LastName) ||
             string.IsNullOrWhiteSpace(request.Email) ||

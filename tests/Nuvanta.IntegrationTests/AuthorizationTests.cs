@@ -150,4 +150,17 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         var titles = (await Json(response)).GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()).ToList();
         Assert.Equal(new[] { "Mine" }, titles);
     }
+
+    // ---------- public self-registration is closed by default ----------
+    [Fact]
+    public async Task Anonymous_self_registration_is_disabled_by_default()
+    {
+        var response = await _factory.CreateClient().PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            firstName = "Eve", lastName = "Intruder", email = "eve@example.com", password = "Str0ng!Passw0rd", companyId = 1
+        });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("REGISTRATION_DISABLED", (await Json(response)).GetProperty("code").GetString());
+    }
 }
