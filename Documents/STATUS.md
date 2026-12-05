@@ -48,6 +48,8 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Frontend (Angular)** — real login, session in `sessionStorage`, bearer interceptor with single-flight refresh, guards, permission-aware menu, notification bell, and pages for: dashboard (live KPIs), budget, purchase requests, approvals inbox, suppliers + purchase orders + goods receipt, inventory, invoices (3-way match), payments (confirm/fail), ledger (reversal), users, notifications, settings. Administration screens: approval-rules editor, audit-log viewer, organization (departments + cost centers), roles and permission matrix, manual cash transactions (Ledger > Cash), supplier editing. Help-assistant chat panel (session-only).
 
+**Reports and export** — `GET /api/v1/reports` and `/reports/{id}`: budget vs actual, spend by supplier, payables aging, cash flow, trial balance. JSON for the screen; `?format=csv` downloads an Excel-ready CSV (UTF-8 BOM, formula-injection safe) and needs the separate `Report.Export` permission; every export is audited. Checked on SQL Server: the trial balance balances.
+
 **Concurrency (race conditions)** — optimistic locking with `rowversion` on `Budgets`, `BudgetAllocations` and `SupplierInvoices` (GROUP13). Reserving budget touches the allocation, so two approvals on the same allocation collide: one wins, the other gets `409 CONCURRENCY_CONFLICT`. `tests/smoke/concurrency.py` reproduced the overspend before the fix (15/15 rounds committed 80,000 on a 60,000 allocation) and shows 0/15 after. Known gap: two payments being *created* at the very same instant for one invoice can both pass the create-time check; confirmation re-checks the balance and the second confirm is refused, so no money is settled twice.
 
 **Stage 6 chatbot** — `POST /api/chat/messages`: answers only from a curated, versioned knowledge base (no AI provider is approved; the interface is ready for one), refuses actions/data/SQL/prompt-injection, per-user rate limit, message text not audited. See `Documents/Chatbot_User_Guide.md`.
@@ -65,7 +67,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 ### Remaining work (nothing here blocks the core flow)
 - [ ] **R2 Docker.** Run `docker compose up --build` once and fix whatever it shows (the SQL Server walk-through itself is done).
-- [ ] **R4 Not built (not in the core spec):** reports and export (`Report.View/Export` permissions exist), attachments, budget transfers, period close, AI forecasting and anomaly review (`AI.*` permissions).
+- [ ] **R4 Not built (not in the core spec):** Excel/PDF export (reports export CSV), attachments, budget transfers, period close, AI forecasting and anomaly review (`AI.*` permissions).
 - [ ] **R5 Frontend e2e** (Playwright) once the stack runs against a real database.
 
 ---

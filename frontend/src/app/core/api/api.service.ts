@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -115,6 +115,14 @@ export class ApiService {
   notifications(q: Query) { return this.get<M.Paged<M.AppNotification>>('/notifications', q); }
   unreadCount() { return this.get<{ count: number }>('/notifications/unread-count'); }
   markNotificationRead(id: number) { return this.post<void>(`/notifications/${id}/read`); }
+
+  // reports
+  reportCatalogue() { return this.get<M.ReportInfo[]>('/reports'); }
+  runReport(id: string, q: Query) { return this.get<M.ReportResult>(`/reports/${id}`, q); }
+  /** CSV download: needs Report.Export; the file name comes from the server. */
+  exportReport(id: string, q: Query): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.base}/reports/${id}`, { params: params({ ...q, format: 'csv' }), observe: 'response', responseType: 'blob' });
+  }
 
   // administration
   users(q: Query) { return this.get<M.Paged<M.UserListItem>>('/users', q); }

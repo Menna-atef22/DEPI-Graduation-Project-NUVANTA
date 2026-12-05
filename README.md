@@ -11,7 +11,7 @@ xUnit + `WebApplicationFactory` (backend tests) · Vitest (frontend tests).
 ## What it does
 
 Budgets → purchase requests with an amount-based approval chain → purchase orders → goods receipt and inventory →
-supplier invoices (3-way matching) → payments → general ledger and cash, with role-based dashboards, notifications and an
+supplier invoices (3-way matching) → payments → general ledger and cash, with role-based dashboards, financial reports with CSV export, notifications and an
 audit trail. Everything is enforced on the server: permission **and** company/department scope on every endpoint,
 maker–checker on approvals, idempotent payments, balanced and immutable ledger entries.
 

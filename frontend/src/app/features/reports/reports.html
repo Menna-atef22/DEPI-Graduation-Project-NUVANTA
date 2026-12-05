@@ -1,0 +1,77 @@
+<app-page-header title="Reports" subtitle="Financial reports for your company. Export to CSV opens directly in Excel." />
+
+<app-alert [message]="error()" />
+
+<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+  @for (r of catalogue(); track r.id) {
+    <button type="button" (click)="choose(r)" [attr.aria-pressed]="selected()?.id === r.id"
+            class="rounded-2xl border bg-white p-4 text-left transition hover:border-teal-400"
+            [class]="selected()?.id === r.id ? 'border-teal-500 ring-2 ring-teal-100' : 'border-slate-200'">
+      <p class="font-semibold text-slate-800">{{ r.title }}</p>
+      <p class="mt-1 text-xs text-slate-500">{{ r.description }}</p>
+    </button>
+  } @empty { <p class="text-sm text-slate-500">No reports available.</p> }
+</div>
+
+@if (selected(); as report) {
+  <form (ngSubmit)="run()" class="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+    @for (p of report.parameters; track p.key) {
+      <label class="text-sm font-medium text-slate-600">{{ p.label }}
+        @if (p.type === 'date') {
+          <input [name]="p.key" type="date" [(ngModel)]="values[p.key]" class="mt-1 block rounded-lg border border-slate-200 px-3 py-2">
+        } @else {
+          <select [name]="p.key" [(ngModel)]="values[p.key]" class="mt-1 block rounded-lg border border-slate-200 px-3 py-2">
+            <option [ngValue]="null">All periods</option>
+            @for (fp of periods(); track fp.financialPeriodID) { <option [ngValue]="fp.financialPeriodID">{{ fp.periodName }}</option> }
+          </select>
+        }
+      </label>
+    }
+    <button type="submit" [disabled]="busy()" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60">{{ busy() ? 'Running…' : 'Run report' }}</button>
+    @if (result() && canExport()) {
+      <button type="button" (click)="exportCsv()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Export CSV</button>
+    }
+  </form>
+}
+
+@if (result(); as r) {
+  <section class="mt-6 rounded-2xl border border-slate-200 bg-white">
+    <div class="border-b border-slate-100 px-4 py-3">
+      <h2 class="text-lg font-semibold text-slate-800">{{ r.title }}</h2>
+      <p class="text-xs text-slate-500">{{ r.parameters }} · generated {{ r.generatedAtUtc | date:'medium' }}</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <tr>@for (c of r.columns; track c.key) { <th class="px-4 py-3" [class]="c.type === 'text' ? 'text-left' : 'text-right'">{{ c.label }}</th> }</tr>
+        </thead>
+        <tbody>
+          @for (row of r.rows; track $index) {
+            <tr class="border-t border-slate-100">
+              @for (c of r.columns; track c.key) {
+                <td class="px-4 py-2" [class]="c.type === 'text' ? 'text-left' : 'text-right'">
+                  @if (c.type === 'money') { {{ cell(row, c.key) | number:'1.2-2' }} }
+                  @else if (c.type === 'number') { {{ cell(row, c.key) | number:'1.0-2' }} }
+                  @else { {{ cell(row, c.key) }} }
+                </td>
+              }
+            </tr>
+          } @empty { <tr><td [attr.colspan]="r.columns.length" class="px-4 py-8 text-center text-slate-500">No data for these parameters.</td></tr> }
+        </tbody>
+        @if (r.rows.length) {
+          <tfoot>
+            <tr class="border-t-2 border-slate-200 bg-slate-50 font-semibold">
+              @for (c of r.columns; track c.key; let i = $index) {
+                <td class="px-4 py-2" [class]="c.type === 'text' ? 'text-left' : 'text-right'">
+                  @if (i === 0) { Total }
+                  @else if (r.totals[c.key] !== undefined) { {{ r.totals[c.key] | number:(c.type === 'money' ? '1.2-2' : '1.0-2') }} }
+                </td>
+              }
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+    @if (r.note) { <p class="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">{{ r.note }}</p> }
+  </section>
+}

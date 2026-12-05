@@ -105,5 +105,12 @@ export interface ApprovalRule {
 export interface FinancialPeriod { financialPeriodID: number; periodName: string; startDate: string; endDate: string; status: string; }
 export interface Warehouse { warehouseID: number; warehouseName: string; location: string | null; status: string; }
 export interface ChatReply { conversationId: string; reply: string; sources: string[]; answered: boolean; }
+export interface ReportParameter { key: string; label: string; type: string; }
+export interface ReportInfo { id: string; title: string; description: string; parameters: ReportParameter[]; }
+export interface ReportColumn { key: string; label: string; type: string; }
+export interface ReportResult {
+  id: string; title: string; generatedAtUtc: string; parameters: string; columns: ReportColumn[];
+  rows: Record<string, string | number | null>[]; totals: Record<string, number>; note: string | null;
+}
 export interface Permission { permissionID: number; permissionName: string; description: string | null; }
 export interface CashTransaction { cashTransactionID: number; cashAccountID: number; cashAccountName: string; paymentID: number | null; transactionDate: string; transactionType: string; amount: number; referenceNumber: string | null; status: string; }
