@@ -4,14 +4,14 @@ import { FormsModule } from '@angular/forms';
 
 import { ApiService } from '../../core/api/api.service';
 import { errorMessage } from '../../core/api/error';
-import { Budget as BudgetModel, BudgetDetail, BudgetSummary, CostCenter, Department, FinancialPeriod } from '../../core/api/models';
+import { Budget as BudgetModel, BudgetDetail, BudgetSummary, CostCenter, Department, ExpenseCategory, FinancialPeriod } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { Alert } from '../../shared/components/alert/alert';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { Pager } from '../../shared/components/pager/pager';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
 
-interface AllocationRow { allocationId: number | null; departmentId: number | null; costCenterId: number | null; allocatedAmount: number | null; }
+interface AllocationRow { allocationId: number | null; departmentId: number | null; costCenterId: number | null; categoryId: number | null; allocatedAmount: number | null; }
 
 @Component({
   selector: 'app-budget',
@@ -36,6 +36,7 @@ export class Budget {
   readonly periods = signal<FinancialPeriod[]>([]);
   readonly departments = signal<Department[]>([]);
   readonly costCenters = signal<CostCenter[]>([]);
+  readonly categories = signal<ExpenseCategory[]>([]);
 
   // create form
   readonly showCreate = signal(false);
@@ -56,6 +57,7 @@ export class Budget {
     this.api.periods().subscribe({ next: (p) => this.periods.set(p), error: () => undefined });
     this.api.departments().subscribe({ next: (d) => this.departments.set(Array.isArray(d) ? d : d.items), error: () => undefined });
     this.api.costCenters().subscribe({ next: (c) => this.costCenters.set(c), error: () => undefined });
+    this.api.expenseCategories().subscribe({ next: (c) => this.categories.set(c), error: () => undefined });
   }
 
   load(page = this.page()): void {
@@ -96,13 +98,13 @@ export class Budget {
 
   private show(d: BudgetDetail): void {
     this.detail.set(d);
-    this.rows = d.allocations.map((a) => ({ allocationId: a.allocationId, departmentId: a.departmentId, costCenterId: a.costCenterId, allocatedAmount: a.allocatedAmount }));
+    this.rows = d.allocations.map((a) => ({ allocationId: a.allocationId, departmentId: a.departmentId, costCenterId: a.costCenterId, categoryId: a.categoryId, allocatedAmount: a.allocatedAmount }));
     if (this.rows.length === 0) this.addRow();
   }
 
   close(): void { this.detail.set(null); this.summary.set(null); }
 
-  addRow(): void { this.rows = [...this.rows, { allocationId: null, departmentId: null, costCenterId: null, allocatedAmount: null }]; }
+  addRow(): void { this.rows = [...this.rows, { allocationId: null, departmentId: null, costCenterId: null, categoryId: null, allocatedAmount: null }]; }
 
   saveAllocations(): void {
     const d = this.detail();
@@ -111,7 +113,7 @@ export class Budget {
     if (items.some((r) => !r.departmentId && !r.costCenterId)) { this.error.set('Every allocation needs a department or a cost center.'); return; }
     if (this.allocatedTotal() > d.budget.totalAmount) { this.error.set('Allocations cannot exceed the budget amount.'); return; }
     this.error.set('');
-    this.api.saveAllocations(d.budget.budgetID, items.map((r) => ({ allocationId: r.allocationId, departmentId: r.departmentId, costCenterId: r.costCenterId, categoryId: null, allocatedAmount: r.allocatedAmount! }))).subscribe({
+    this.api.saveAllocations(d.budget.budgetID, items.map((r) => ({ allocationId: r.allocationId, departmentId: r.departmentId, costCenterId: r.costCenterId, categoryId: r.categoryId, allocatedAmount: r.allocatedAmount! }))).subscribe({
       next: (res) => { this.show(res); this.notice.set('Allocations saved.'); },
       error: (e) => this.error.set(errorMessage(e)),
     });

@@ -80,7 +80,7 @@
     @if (d.budget.status === 'Draft' && canCreate()) {
       <div class="mt-2 space-y-2">
         @for (r of rows; track $index) {
-          <div class="grid gap-2 md:grid-cols-3">
+          <div class="grid gap-2 md:grid-cols-4">
             <select [name]="'dept' + $index" [(ngModel)]="r.departmentId" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Department">
               <option [ngValue]="null">Department…</option>
               @for (dep of departments(); track dep.departmentID) { <option [ngValue]="dep.departmentID">{{ dep.departmentName }}</option> }
@@ -88,6 +88,10 @@
             <select [name]="'cc' + $index" [(ngModel)]="r.costCenterId" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Cost center">
               <option [ngValue]="null">Cost center (optional)…</option>
               @for (c of costCenters(); track c.costCenterID) { <option [ngValue]="c.costCenterID">{{ c.costCenterName }}</option> }
+            </select>
+            <select [name]="'cat' + $index" [(ngModel)]="r.categoryId" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Expense category">
+              <option [ngValue]="null">Category (optional)…</option>
+              @for (c of categories(); track c.categoryID) { <option [ngValue]="c.categoryID">{{ c.categoryName }}</option> }
             </select>
             <input [name]="'amt' + $index" type="number" min="0" step="0.01" [(ngModel)]="r.allocatedAmount" placeholder="Amount" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
           </div>
