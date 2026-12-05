@@ -37,6 +37,7 @@ export class MainLayout {
     { label: 'Organization', to: '/organization', permissions: ['Organization.View'] },
     { label: 'Approval rules', to: '/approval-rules', permissions: ['Approval.Configure', 'Approval.View'] },
     { label: 'Users', to: '/users', permissions: ['Users.View'] },
+    { label: 'Roles', to: '/roles', permissions: ['Roles.View'] },
     { label: 'Audit log', to: '/audit', permissions: ['Audit.View'] },
     { label: 'Notifications', to: '/notifications', permissions: [] },
     { label: 'Settings', to: '/settings', permissions: [] },

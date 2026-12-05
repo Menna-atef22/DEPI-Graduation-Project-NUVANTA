@@ -5,6 +5,9 @@
 
 <div class="mb-4 flex gap-2 border-b border-slate-200" role="tablist">
   <button type="button" role="tab" (click)="tab.set('entries')" [attr.aria-selected]="tab() === 'entries'" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'entries' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Journal entries</button>
+  @if (canViewCash()) {
+    <button type="button" role="tab" (click)="tab.set('cash')" [attr.aria-selected]="tab() === 'cash'" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'cash' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Cash</button>
+  }
   <button type="button" role="tab" (click)="tab.set('accounts')" [attr.aria-selected]="tab() === 'accounts'" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium" [class]="tab() === 'accounts' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'">Chart of accounts</button>
 </div>
 
@@ -51,6 +54,61 @@
       }
     </section>
   }
+}
+
+@if (tab() === 'cash') {
+  <div class="mb-4 grid gap-3 md:grid-cols-3">
+    @for (a of cashAccounts(); track a.cashAccountID) {
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <p class="text-sm text-slate-500">{{ a.accountName }} · {{ a.accountType }}</p>
+        <p class="mt-1 text-xl font-bold text-slate-800">{{ a.currencyCode }} {{ a.currentBalance | number:'1.2-2' }}</p>
+      </div>
+    }
+  </div>
+
+  @if (canManageCash()) {
+    <div class="mb-4"><button type="button" (click)="showCashForm.set(!showCashForm())" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white">New cash transaction</button></div>
+  }
+  @if (showCashForm()) {
+    <form (ngSubmit)="saveCash()" class="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-3">
+      <select name="acc" [(ngModel)]="cashForm.cashAccountID" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Cash account">
+        <option [ngValue]="null">Cash account…</option>
+        @for (a of cashAccounts(); track a.cashAccountID) { <option [ngValue]="a.cashAccountID">{{ a.accountName }}</option> }
+      </select>
+      <select name="type" [(ngModel)]="cashForm.transactionType" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Type">
+        <option value="Incoming">Money in</option><option value="Outgoing">Money out</option>
+      </select>
+      <input name="amt" type="number" min="0" step="0.01" [(ngModel)]="cashForm.amount" placeholder="Amount" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <select name="counter" [(ngModel)]="cashForm.counterAccountID" class="rounded-lg border border-slate-200 px-3 py-2 text-sm md:col-span-2" aria-label="Other ledger account">
+        <option [ngValue]="null">Other side of the entry (ledger account)…</option>
+        @for (a of accounts(); track a.accountID) { <option [ngValue]="a.accountID">{{ a.accountCode }} · {{ a.accountName }}</option> }
+      </select>
+      <input name="ref" [(ngModel)]="cashForm.referenceNumber" placeholder="Reference" class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <input name="desc" [(ngModel)]="cashForm.description" placeholder="Description" class="rounded-lg border border-slate-200 px-3 py-2 text-sm md:col-span-3">
+      <p class="text-xs text-slate-500 md:col-span-3">Money in debits the cash account and credits the other account; money out does the opposite.</p>
+      <div class="md:col-span-3 flex gap-2">
+        <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white">Record</button>
+        <button type="button" (click)="showCashForm.set(false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Account</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">Reference</th><th class="px-4 py-3 text-right">Amount</th></tr></thead>
+      <tbody>
+        @for (t of cashTx(); track t.cashTransactionID) {
+          <tr class="border-t border-slate-100">
+            <td class="px-4 py-3">{{ t.transactionDate | date:'yyyy-MM-dd' }}</td><td class="px-4 py-3">{{ t.cashAccountName }}</td>
+            <td class="px-4 py-3">{{ t.transactionType === 'Incoming' ? 'In' : 'Out' }}{{ t.paymentID ? ' (payment #' + t.paymentID + ')' : '' }}</td>
+            <td class="px-4 py-3">{{ t.referenceNumber || '—' }}</td>
+            <td class="px-4 py-3 text-right" [class]="t.transactionType === 'Incoming' ? 'text-emerald-700' : 'text-rose-700'">{{ t.transactionType === 'Incoming' ? '+' : '−' }}{{ t.amount | number:'1.2-2' }}</td>
+          </tr>
+        } @empty { <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No cash transactions.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  <app-pager [page]="cashPage()" [pageSize]="pageSize" [total]="cashTotal()" (pageChange)="loadCash($event)" />
 }
 
 @if (tab() === 'accounts') {

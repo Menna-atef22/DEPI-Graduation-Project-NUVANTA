@@ -94,7 +94,7 @@ export interface UserListItem {
   userID: number; companyID: number; branchID: number | null; departmentID: number | null; departmentName: string | null; managerUserID: number | null; managerName: string | null;
   firstName: string; lastName: string; email: string; isActive: boolean; lastLoginAt: string | null; roles: RoleSummary[];
 }
-export interface RoleDetail { roleID: number; companyID: number | null; roleName: string; description: string | null; hierarchyLevel: number | null; isTechnicalOnly: boolean; dataScope: string | null; permissions: string[]; }
+export interface RoleDetail { roleID: number; companyID: number | null; roleName: string; description: string | null; hierarchyLevel: number | null; reportsToRoleID: number | null; reportsToRoleName: string | null; isTechnicalOnly: boolean; dataScope: string | null; permissions: string[]; }
 
 export interface AuditLog { auditLogID: number; userID: number | null; actionType: string; entityType: string; entityID: number | null; oldValues: string | null; newValues: string | null; ipAddress: string | null; correlationID: string | null; createdAt: string | null; }
 export interface ApprovalRule {

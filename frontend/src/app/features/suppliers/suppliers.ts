@@ -34,6 +34,8 @@ export class Suppliers {
   readonly supplierPage = signal(1);
   search = '';
   readonly showSupplierForm = signal(false);
+  readonly editingSupplier = signal<Supplier | null>(null);
+  editForm = { supplierName: '', taxNumber: '', email: '', phone: '', address: '', status: 'Active' };
   supplierForm = { supplierName: '', taxNumber: '', email: '', phone: '', address: '' };
 
   // orders
@@ -93,6 +95,24 @@ export class Suppliers {
         this.notice.set(`Supplier "${s.supplierName}" added.`);
         this.loadSuppliers(1);
       },
+      error: (e) => this.error.set(errorMessage(e)),
+    });
+  }
+
+  editSupplier(s: Supplier): void {
+    this.error.set(''); this.notice.set('');
+    this.editingSupplier.set(s);
+    this.editForm = { supplierName: s.supplierName, taxNumber: s.taxNumber ?? '', email: s.email ?? '', phone: s.phone ?? '', address: s.address ?? '', status: s.status };
+  }
+
+  saveSupplierEdit(): void {
+    const s = this.editingSupplier();
+    if (!s) return;
+    this.error.set(''); this.notice.set('');
+    const f = this.editForm;
+    if (!f.supplierName.trim()) { this.error.set('Supplier name is required.'); return; }
+    this.api.updateSupplier(s.supplierID, { supplierName: f.supplierName.trim(), taxNumber: f.taxNumber.trim() || null, email: f.email.trim() || null, phone: f.phone.trim() || null, address: f.address.trim() || null, status: f.status }).subscribe({
+      next: () => { this.editingSupplier.set(null); this.notice.set('Supplier updated. Past orders and invoices keep their history.'); this.loadSuppliers(); },
       error: (e) => this.error.set(errorMessage(e)),
     });
   }

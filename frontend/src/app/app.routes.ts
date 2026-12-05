@@ -65,6 +65,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/audit/audit').then((m) => m.Audit),
       },
       {
+        path: 'roles', canActivate: [permissionGuard], data: { permissions: ['Roles.View'] },
+        loadComponent: () => import('./features/roles/roles').then((m) => m.Roles),
+      },
+      {
         path: 'users', canActivate: [permissionGuard], data: { permissions: ['Users.View'] },
         loadComponent: () => import('./features/users/users').then((m) => m.Users),
       },
