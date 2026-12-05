@@ -3,3 +3,9 @@
 Dockerfile text eol=lf
 nginx.conf text eol=lf
 docker-compose.yml text eol=lf
+
+# Never touch the bytes of binary documents
+*.pdf binary
+*.docx binary
+*.jpeg binary
+*.png binary
