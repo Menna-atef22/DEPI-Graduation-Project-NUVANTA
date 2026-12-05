@@ -26,7 +26,7 @@ Jwt__Key=<at least 32 random characters, from the secret store>
 Jwt__Issuer=Nuvanta.API            Jwt__Audience=Nuvanta.Client
 Cors__AllowedOrigins__0=https://<your approved site>             # only needed if the site is on another origin than the API
 App__PublicBaseUrl=https://<your site>                           # used in the password-reset link
-# Docker compose already runs Mailpit (local inbox on http://localhost:8025) when EMAIL_* is empty. For real mail, free: Gmail smtp.gmail.com:587 + App password.
+# Docker compose runs Mailpit (local inbox http://localhost:8025) as Email__Host. Real addresses are also sent through Email__Relay* (RelayHost, RelayPort, RelayUseSsl, RelayUser, RelayPassword, RelayFromAddress), e.g. Gmail smtp.gmail.com:587 + App password. In production without Mailpit set Email__Host to your own SMTP server.
 Email__Host=<smtp host>  Email__Port=587  Email__User=<user>  Email__Password=<secret>  Email__FromAddress=<sender>
 ForwardedHeaders__Enabled=true                                   # only when the API is reachable only through your reverse proxy
 Auth__AllowSelfRegistration=false                                # default; leave it off

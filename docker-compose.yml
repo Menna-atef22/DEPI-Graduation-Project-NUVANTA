@@ -47,8 +47,9 @@ services:
       Jwt__Key: ${JWT_KEY:?set JWT_KEY in .env}
       # nginx is the only way in: trust its X-Forwarded-For so rate limits and the audit IP are per real client
       ForwardedHeaders__Enabled: "true"
-      # password-reset email: the link in the message points at App__PublicBaseUrl.
-      # Default: the bundled Mailpit catcher (free, local inbox at http://localhost:8025). Set EMAIL_* in .env to use a real SMTP account instead.
+      # Password-reset email. Every message lands in the bundled Mailpit inbox (http://localhost:8025, free, local).
+      # Real addresses are ALSO sent through MAIL_RELAY_* (for example Gmail + App password) when you fill those in .env.
+      # The seeded @advancedtech.com users are never sent anywhere outside this machine.
       App__PublicBaseUrl: ${APP_PUBLIC_BASE_URL:-http://localhost:8080}
       Email__Host: ${EMAIL_HOST:-mailpit}
       Email__Port: ${EMAIL_PORT:-1025}
@@ -56,6 +57,12 @@ services:
       Email__User: ${EMAIL_USER:-}
       Email__Password: ${EMAIL_PASSWORD:-}
       Email__FromAddress: ${EMAIL_FROM:-no-reply@nuvanta.local}
+      Email__RelayHost: ${MAIL_RELAY_HOST:-}
+      Email__RelayPort: ${MAIL_RELAY_PORT:-587}
+      Email__RelayUseSsl: ${MAIL_RELAY_USE_SSL:-true}
+      Email__RelayUser: ${MAIL_RELAY_USER:-}
+      Email__RelayPassword: ${MAIL_RELAY_PASSWORD:-}
+      Email__RelayFromAddress: ${MAIL_RELAY_FROM:-}
       Auth__DevSeedPassword: ${AUTH_DEV_SEED_PASSWORD:-}
 
   web:

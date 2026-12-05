@@ -71,7 +71,7 @@ public class AuthController : ControllerBase
     [EnableRateLimiting(AuthenticationExtensions.AuthRateLimitPolicy)]
     public async Task<ActionResult<ForgotPasswordResponseDto>> ForgotPassword([FromBody] ForgotPasswordRequestDto request, CancellationToken ct)
     {
-        var result = await _authService.ForgotPasswordAsync(request, ct);
+        var result = await _authService.ForgotPasswordAsync(request, ct, Request.Headers.Origin.ToString());
         return Ok(result.Value);
     }
 

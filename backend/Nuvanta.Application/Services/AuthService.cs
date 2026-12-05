@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Nuvanta.Application.Common;
 using Nuvanta.Application.DTOs.Auth;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
@@ -317,7 +318,8 @@ public sealed class AuthService : IAuthService
 
     public async Task<GenericResult<ForgotPasswordResponseDto>> ForgotPasswordAsync(
         ForgotPasswordRequestDto request,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? requestOrigin = null)
     {
         const string genericMsg = "If an account with that email exists, password reset instructions have been issued.";
 
@@ -358,7 +360,8 @@ public sealed class AuthService : IAuthService
         _logger.LogInformation("Password reset token generated for user {UserId}", user.UserID);
 
         // the token only ever leaves the server inside this email (Development also returns it, below)
-        var baseUrl = (_config["App:PublicBaseUrl"] ?? "http://localhost:4200").TrimEnd('/');
+        var baseUrl = ResetLinkBase.Resolve(requestOrigin, _config["App:PublicBaseUrl"] ?? "http://localhost:4200",
+            _config.GetSection("Cors:AllowedOrigins").GetChildren().Select(c => c.Value ?? "").Where(v => v.Length > 0), _env.IsDevelopment());
         var link = $"{baseUrl}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(rawResetToken)}";
         var sent = await _email.SendAsync(user.Email, "Reset your NUVANTA password",
             $"Hello {user.FirstName},{Environment.NewLine}{Environment.NewLine}" +

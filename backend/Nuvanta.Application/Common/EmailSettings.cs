@@ -17,4 +17,15 @@ public sealed class EmailSettings
     public string? Password { get; set; }
     public string FromAddress { get; set; } = "no-reply@nuvanta.local";
     public string FromName { get; set; } = "NUVANTA";
+
+    // Optional real SMTP server (for example Gmail with an App password). Real addresses are sent through it as well as to Host.
+    public string? RelayHost { get; set; }
+    public int RelayPort { get; set; } = 587;
+    public bool RelayUseSsl { get; set; } = true;
+    public string? RelayUser { get; set; }
+    public string? RelayPassword { get; set; }
+    public string? RelayFromAddress { get; set; }
+
+    /// <summary>Comma-separated domains that belong to nobody (the seeded users): these only reach the local capture inbox.</summary>
+    public string LocalDomains { get; set; } = "advancedtech.com,nuvanta.local,example.com,example.org,example.net,x.com";
 }
