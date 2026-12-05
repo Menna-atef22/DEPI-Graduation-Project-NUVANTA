@@ -40,6 +40,7 @@ export class PurchaseRequests {
   readonly budgets = signal<Budget[]>([]);
 
   readonly showCreate = signal(false);
+  private defaultDepartment: number | null = null;
   form = { departmentID: null as number | null, budgetID: null as number | null, costCenterID: null as number | null, justification: '' };
   items: ItemRow[] = [{ itemDescription: '', quantity: 1, estimatedUnitPrice: null }];
 
@@ -51,7 +52,15 @@ export class PurchaseRequests {
 
   constructor() {
     this.load();
-    this.api.departments().subscribe({ next: (d) => this.departments.set(Array.isArray(d) ? d : d.items), error: () => undefined });
+    const own = this.auth.user()?.scope.departmentId ?? null;
+    this.defaultDepartment = this.auth.hasPermission('Organization.View') ? null : own;
+    if (this.auth.hasPermission('Organization.View')) {
+      this.api.departments().subscribe({ next: (d) => this.departments.set(Array.isArray(d) ? d : d.items), error: () => undefined });
+    } else if (own !== null) {
+      // Requesters cannot list departments; they raise requests for their own, which the server checks anyway.
+      this.departments.set([{ departmentID: own, companyID: this.auth.user()?.scope.companyId ?? 0, branchID: null, parentDepartmentID: null, departmentName: 'My department', description: null }]);
+      this.form.departmentID = own;
+    }
     this.api.costCenters().subscribe({ next: (c) => this.costCenters.set(c), error: () => undefined });
     if (this.auth.hasPermission('Budget.View')) {
       this.api.budgets({ status: 'Approved', pageSize: 100 }).subscribe({ next: (r) => this.budgets.set(r.items), error: () => undefined });
@@ -88,7 +97,7 @@ export class PurchaseRequests {
     }).subscribe({
       next: (d) => {
         this.showCreate.set(false);
-        this.form = { departmentID: null, budgetID: null, costCenterID: null, justification: '' };
+        this.form = { departmentID: this.defaultDepartment, budgetID: null, costCenterID: null, justification: '' };
         this.items = [{ itemDescription: '', quantity: 1, estimatedUnitPrice: null }];
         this.notice.set(`Request #${d.request.purchaseRequestID} saved as a draft. Open it to submit for approval.`);
         this.load(1);
