@@ -39,8 +39,14 @@ public sealed class AuditActionFilter : IAsyncActionFilter
         var http = context.HttpContext;
         if (!Mutating.Contains(http.Request.Method) || http.User.Identity?.IsAuthenticated != true) return;
         if (executed.Exception is not null && !executed.ExceptionHandled) return;
-        if (executed.Result is not ObjectResult { StatusCode: null or (>= 200 and < 300) } and not StatusCodeResult) return;
-        if (executed.Result is StatusCodeResult { StatusCode: < 200 or >= 300 }) return;
+
+        // A refused attempt (403: maker-checker, privilege escalation, wrong scope) is audited too, as "<Controller>.<Action>.Denied".
+        var denied = executed.Result is ObjectResult { StatusCode: StatusCodes.Status403Forbidden };
+        if (!denied)
+        {
+            if (executed.Result is not ObjectResult { StatusCode: null or (>= 200 and < 300) } and not StatusCodeResult) return;
+            if (executed.Result is StatusCodeResult { StatusCode: < 200 or >= 300 }) return;
+        }
 
         try
         {
@@ -52,11 +58,18 @@ public sealed class AuditActionFilter : IAsyncActionFilter
                 .Where(a => a.Value is not CancellationToken)
                 .ToDictionary(a => a.Key, a => a.Value);
 
+            string? values = args.Count == 0 ? null : JsonSerializer.Serialize(args);
+            if (denied)
+            {
+                var code = (executed.Result as ObjectResult)?.Value is Microsoft.AspNetCore.Mvc.ProblemDetails p && p.Extensions.TryGetValue("code", out var c) ? c?.ToString() : null;
+                values = JsonSerializer.Serialize(new { deniedCode = code ?? "FORBIDDEN", request = args });
+            }
+
             await _audit.WriteAsync(new AuditEntry(
-                ActionType: $"{controller}.{action}",
+                ActionType: denied ? $"{controller}.{action}.Denied" : $"{controller}.{action}",
                 EntityType: controller,
-                EntityId: ResolveEntityId(context, executed.Result),
-                NewValues: args.Count == 0 ? null : JsonSerializer.Serialize(args)), http.RequestAborted);
+                EntityId: ResolveEntityId(context, denied ? null : executed.Result),
+                NewValues: values), http.RequestAborted);
         }
         catch (Exception ex)
         {
