@@ -1,7 +1,7 @@
 # NUVANTA — Project Status
 
 Last updated: 2026-12-05.
-Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 72 unit + 32 HTTP integration (backend), 22 Vitest (frontend), all passing.
+Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 72 unit + 32 HTTP integration (backend), 41 Vitest (frontend), all passing.
 GROUP1–13 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker files have never been run.
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
@@ -46,7 +46,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Tests:** see the header. Integration tests drive the spec's end-to-end demonstration over HTTP; the first run caught a real bug (payment confirmation did not save the invoice status).
 
-**Frontend (Angular)** — real login, session in `sessionStorage`, bearer interceptor with single-flight refresh, guards, permission-aware menu, notification bell, and pages for: dashboard (live KPIs), budget, purchase requests, approvals inbox, suppliers + purchase orders + goods receipt, inventory, invoices (3-way match), payments (confirm/fail), ledger (reversal), users, notifications, settings. Help-assistant chat panel (session-only).
+**Frontend (Angular)** — real login, session in `sessionStorage`, bearer interceptor with single-flight refresh, guards, permission-aware menu, notification bell, and pages for: dashboard (live KPIs), budget, purchase requests, approvals inbox, suppliers + purchase orders + goods receipt, inventory, invoices (3-way match), payments (confirm/fail), ledger (reversal), users, notifications, settings. Administration screens: approval-rules editor, audit-log viewer, organization (departments + cost centers), roles and permission matrix, manual cash transactions (Ledger > Cash), supplier editing. Help-assistant chat panel (session-only).
 
 **Concurrency (race conditions)** — optimistic locking with `rowversion` on `Budgets`, `BudgetAllocations` and `SupplierInvoices` (GROUP13). Reserving budget touches the allocation, so two approvals on the same allocation collide: one wins, the other gets `409 CONCURRENCY_CONFLICT`. `tests/smoke/concurrency.py` reproduced the overspend before the fix (15/15 rounds committed 80,000 on a 60,000 allocation) and shows 0/15 after. Known gap: two payments being *created* at the very same instant for one invoice can both pass the create-time check; confirmation re-checks the balance and the second confirm is refused, so no money is settled twice.
 
@@ -65,7 +65,6 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 ### Remaining work (nothing here blocks the core flow)
 - [ ] **R2 Docker.** Run `docker compose up --build` once and fix whatever it shows (the SQL Server walk-through itself is done).
-- [ ] **R3 Screens still missing:** approval-rules editor, audit-log viewer, department / cost-center / role management, manual cash transaction form, supplier edit.
 - [ ] **R4 Not built (not in the core spec):** reports and export (`Report.View/Export` permissions exist), attachments, budget transfers, period close, AI forecasting and anomaly review (`AI.*` permissions).
 - [ ] **R5 Frontend e2e** (Playwright) once the stack runs against a real database.
 
