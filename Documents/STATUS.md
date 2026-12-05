@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-05.
 Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 101 unit + 41 HTTP integration (backend), 52 Vitest (frontend), all passing.
-GROUP1–14 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker files have never been run.
+GROUP1–14 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
 then record it here with the commit hash. Claude leads and does the git steps itself (user's decision, 2026-12-05; see CLAUDE.md).
@@ -60,7 +60,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Stage 6 chatbot** — `POST /api/chat/messages`: answers only from a curated, versioned knowledge base (no AI provider is approved; the interface is ready for one), refuses actions/data/SQL/prompt-injection, per-user rate limit, message text not audited. See `Documents/Chatbot_User_Guide.md`.
 
-**Stage 8/9** — HTTP integration tests, GitHub Actions CI (`.github/workflows/ci.yml`), Dockerfiles + `docker-compose.yml` (never run), README with setup.
+**Stage 8/9** — HTTP integration tests, GitHub Actions CI (`.github/workflows/ci.yml`), Dockerfiles + `docker-compose.yml` (run and verified 2026-12-05, see Docker below), README with setup.
 
 ---
 
@@ -72,7 +72,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 ### 🟡 P3 — all done (see Done above)
 
 ### Remaining work (nothing here blocks the core flow)
-- [ ] **R2 Docker.** Run `docker compose up --build` once and fix whatever it shows (the SQL Server walk-through itself is done).
+- [x] **R2 Docker** (2026-12-05): `docker compose up --build` builds all images, `db-init` applies GROUP1–14, the stack serves the SPA and the API through nginx, `tests/smoke/walkthrough.py` passes against it (same numbers as the local run), Production hides Swagger. Found and fixed: a CRLF `docker-init.sh` kills `db-init` (the committed file is LF; only a working copy rewritten on Windows broke). Docker Engine runs in a separate WSL2 distro `nuvanta-docker` on `D:\wsl` because `C:` has little free space; it stops when no WSL session is open (see README).
 - [ ] **R4 Not built (not in the core spec):** Excel/PDF export (reports export CSV), attachments, budget transfers, period close. (AI forecasting and anomaly review are done as rule-based insights, see Done.)
 - [ ] **R5 Frontend e2e** (Playwright): postponed by decision.
 
@@ -85,7 +85,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 - Phase-1 payment methods: Bank Transfer, Sandbox, External Transfer (external needs a transaction reference).
 - Over-receipt is rejected.
 - Single company in Phase 1 (company isolation is enforced and tested; no company-management screen).
-- Docker: install and run `docker compose up --build` at the end of the project (needs the user's OK to install).
+- Docker: done 2026-12-05 (see R2).
 - Playwright e2e: postponed (at most one journey test if time is left).
 - Out-of-spec features: AI done as rule-based insights (decided 2026-12-05). Still undecided / not requested: Excel/PDF export, attachments, budget transfers, period close.
 - Local `nuvanta` database was rebuilt from GROUP1–14 on 2026-12-05 (test data from the smoke runs removed; a backup of the old one is in the SQL Server Backup folder as `nuvanta_before_cleanup_20261205.bak`). It now holds the original seed plus ONE walkthrough run (`tests/smoke/walkthrough.py`). Do not run the smoke scripts again before the demo: every run adds budgets, invoices of 9,000 for the same supplier (which Insights flags as duplicates) and payments.
@@ -104,3 +104,4 @@ then record it here with the commit hash. Claude leads and does the git steps it
 | 2026-12-05 | P2.6 approval chains + rules | 1e84d5e |
 | 2026-12-05 | Concurrent payment creation closed + decisions recorded | 1487137 |
 | 2026-12-05 | Rule-based insights: anomaly alerts + review, budget risk, cash forecast | (this commit) |
+| 2026-12-05 | Docker stack run and verified; walkthrough can target another stack | (this commit) |

@@ -3,12 +3,14 @@ Smoke test against a RUNNING API and a database seeded with GROUP1-12 (Developme
 in user-secrets). Walks the spec's demonstration with the seeded users and checks every control point:
     dotnet run --project backend/Nuvanta.API --launch-profile https
     python -I tests/smoke/walkthrough.py
+Against another stack (e.g. docker compose on :8080): set NUVANTA_BASE=http://localhost:8080/api/v1 and NUVANTA_PASSWORD.
 It creates a new budget, request, order, invoice and payment on every run (names are unique), so use a dev database.
 """
 import json, ssl, subprocess, sys, urllib.request, urllib.error
-BASE="https://localhost:7197/api/v1"
+import os
+BASE=os.environ.get("NUVANTA_BASE","https://localhost:7197/api/v1")
 ctx=ssl._create_unverified_context()
-pw=[l.split(" = ",1)[1] for l in subprocess.check_output(["dotnet","user-secrets","list","--project",__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)),"..","..","backend","Nuvanta.API")],text=True).splitlines() if l.startswith("Auth:DevSeedPassword")][0]
+pw=os.environ.get("NUVANTA_PASSWORD") or [l.split(" = ",1)[1] for l in subprocess.check_output(["dotnet","user-secrets","list","--project",__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)),"..","..","backend","Nuvanta.API")],text=True).splitlines() if l.startswith("Auth:DevSeedPassword")][0]
 tokens={}
 def call(method, path, body=None, who=None, expect=(200,201)):
     h={"Content-Type":"application/json"}

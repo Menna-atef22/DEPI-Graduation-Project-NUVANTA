@@ -85,8 +85,18 @@ docker compose up --build   # http://localhost:8080
 ```
 
 Compose starts SQL Server, runs every script in `database/` (`database/docker-init.sh`), the API and an nginx container that
-serves the Angular build and forwards `/api` to the API. The Docker files were written but **not run** in the environment where
-they were authored (no Docker available); treat the first `docker compose up` as their first test.
+serves the Angular build and forwards `/api` to the API.
+
+Tested on 2026-12-05 (Docker Engine 29 + Compose v5 inside WSL2 on Windows): all images build, `db-init` applies GROUP1–14, the stack comes up and
+`tests/smoke/walkthrough.py` passes against it with identical numbers to a local run
+(`NUVANTA_BASE=http://localhost:8080/api/v1 NUVANTA_PASSWORD=<AUTH_DEV_SEED_PASSWORD> python -I tests/smoke/walkthrough.py`, which needs
+`ASPNETCORE_ENVIRONMENT=Development`). With `Production` (the default) Swagger is not mapped and the seeded demo logins are refused.
+
+Notes:
+- Keep `database/docker-init.sh` and the Dockerfiles on LF line endings (`.gitattributes` does it for a git checkout). With CRLF the init
+  container dies with `set: Illegal option -`.
+- Docker Engine inside WSL stops when no WSL session is open, which also stops the containers. Keep a terminal open with
+  `wsl -d <distro> -e sleep infinity`, or use Docker Desktop.
 
 ## Security model in one minute
 
