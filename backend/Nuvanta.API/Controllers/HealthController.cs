@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Nuvanta.API.Authorization;
 using Nuvanta.Application.Interfaces;
 
 namespace Nuvanta.API.Controllers;
@@ -18,6 +19,7 @@ public class HealthController : ControllerBase
     public IActionResult Get() => Ok(new { status = "Healthy", service = "Nuvanta.API", utc = DateTime.UtcNow });
 
     /// <summary>Connects to SQL Server and reads all 41 tables through EF Core.</summary>
+    [HasPermission("System.Health")]
     [HttpGet("database")]
     public async Task<IActionResult> Database(CancellationToken ct)
     {

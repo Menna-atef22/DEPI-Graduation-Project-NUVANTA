@@ -115,6 +115,7 @@ public class AuthController : ControllerBase
         {
             "INVALID_CREDENTIALS" or "UNAUTHORIZED" or "INVALID_REFRESH_TOKEN" or "REFRESH_TOKEN_EXPIRED" or "TOKEN_REUSE_DETECTED" or "INVALID_CURRENT_PASSWORD" => StatusCodes.Status401Unauthorized,
             "ACCOUNT_INACTIVE" or "REGISTRATION_DISABLED" => StatusCodes.Status403Forbidden,
+            "ACCOUNT_LOCKED" => StatusCodes.Status423Locked,
             "EMAIL_IN_USE" => StatusCodes.Status409Conflict,
             "NOT_FOUND" => StatusCodes.Status404NotFound,
             _ => StatusCodes.Status400BadRequest
@@ -129,6 +130,7 @@ public class AuthController : ControllerBase
                 403 => "Forbidden",
                 404 => "Not Found",
                 409 => "Conflict",
+                423 => "Locked",
                 _ => "Bad Request"
             },
             Detail = detail

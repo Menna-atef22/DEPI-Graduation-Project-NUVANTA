@@ -254,6 +254,7 @@ public sealed class UserManagementService : IUserManagementService
         if (!allowed.IsSuccess) return GenericResult<UserDetailDto>.Failure(allowed.ErrorCode!, allowed.Error!);
 
         user.IsActive = isActive;
+        if (isActive) { user.FailedLoginCount = 0; user.LockoutEndUtc = null; }   // reactivating also unlocks
         user.UpdatedAt = DateTime.UtcNow;
         await _uow.SaveChangesAsync(ct);
 

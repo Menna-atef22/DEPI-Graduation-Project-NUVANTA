@@ -169,12 +169,36 @@ public sealed class AuthService : IAuthService
             return GenericResult<AuthResponseDto>.Failure("INVALID_CREDENTIALS", InvalidCredentialsMessage);
         }
 
+        // a locked account refuses even the right password until the lock runs out
+        var now = DateTime.UtcNow;
+        if (trackedUser.LockoutEndUtc is { } lockedUntil && lockedUntil > now)
+        {
+            _logger.LogWarning("Login refused for locked user {UserId}", trackedUser.UserID);
+            return GenericResult<AuthResponseDto>.Failure("ACCOUNT_LOCKED", LockedMessage(lockedUntil - now));
+        }
+
         var verificationResult = VerifyPasswordWithFallback(trackedUser, request.Password);
         if (verificationResult == PasswordVerificationResult.Failed)
         {
             _logger.LogWarning("Failed login attempt for user {UserId}", trackedUser.UserID);
+
+            // N wrong passwords in a row lock the account for a while (Auth:MaxFailedAttempts / Auth:LockoutMinutes)
+            var maxAttempts = _config.GetValue("Auth:MaxFailedAttempts", 5);
+            trackedUser.FailedLoginCount++;
+            if (maxAttempts > 0 && trackedUser.FailedLoginCount >= maxAttempts)
+            {
+                var span = TimeSpan.FromMinutes(_config.GetValue("Auth:LockoutMinutes", 15));
+                trackedUser.LockoutEndUtc = now + span;
+                trackedUser.FailedLoginCount = 0;
+                await _uow.SaveChangesAsync(ct);
+                _logger.LogWarning("User {UserId} locked for {Minutes} minutes after repeated failures", trackedUser.UserID, span.TotalMinutes);
+                return GenericResult<AuthResponseDto>.Failure("ACCOUNT_LOCKED", LockedMessage(span));
+            }
+            await _uow.SaveChangesAsync(ct);
             return GenericResult<AuthResponseDto>.Failure("INVALID_CREDENTIALS", InvalidCredentialsMessage);
         }
+        trackedUser.FailedLoginCount = 0;
+        trackedUser.LockoutEndUtc = null;
 
         if (verificationResult == PasswordVerificationResult.SuccessRehashNeeded)
         {
@@ -379,6 +403,8 @@ public sealed class AuthService : IAuthService
             return new Result(false, "Invalid or expired reset token.", "INVALID_RESET_TOKEN");
 
         trackedUser.PasswordHash = _passwordHasher.HashPassword(trackedUser, request.NewPassword);
+        trackedUser.FailedLoginCount = 0;      // a reset is the way out of a lockout
+        trackedUser.LockoutEndUtc = null;
         trackedToken.UsedAtUtc = DateTime.UtcNow;
 
         await _uow.SaveChangesAsync(ct);
@@ -566,6 +592,9 @@ public sealed class AuthService : IAuthService
 
         return PasswordVerificationResult.Failed;
     }
+
+    private static string LockedMessage(TimeSpan left)
+        => $"Too many failed sign-in attempts. Try again in {Math.Max(1, (int)Math.Ceiling(left.TotalMinutes))} minute(s), or reset your password.";
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 

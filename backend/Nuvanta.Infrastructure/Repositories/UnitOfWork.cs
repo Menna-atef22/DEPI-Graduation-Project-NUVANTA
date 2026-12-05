@@ -43,5 +43,10 @@ public class UnitOfWork : IUnitOfWork
             // someone else changed the same row first (rowversion mismatch): surface it as a domain conflict
             throw new Nuvanta.Domain.Exceptions.ConcurrencyConflictException(ex);
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            // a unique index or constraint refused the row (2601 / 2627)
+            throw new Nuvanta.Domain.Exceptions.UniqueViolationException(ex);
+        }
     }
 }

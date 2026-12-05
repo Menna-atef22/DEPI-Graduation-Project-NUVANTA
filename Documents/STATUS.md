@@ -1,8 +1,8 @@
 # NUVANTA — Project Status
 
 Last updated: 2026-12-05.
-Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 101 unit + 41 HTTP integration (backend), 52 Vitest (frontend), all passing.
-GROUP1–14 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
+Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 144 unit + 50 HTTP integration (backend), 61 Vitest (frontend), all passing.
+GROUP1–15 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
 then record it here with the commit hash. Claude leads and does the git steps itself (user's decision, 2026-12-05; see CLAUDE.md).
@@ -16,7 +16,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Database & Domain**
 - 45 entities + Fluent API configurations (41 original + `RefreshToken`, `PasswordResetToken`, `Notification`, `ApprovalRuleStep`, `AnomalyReview`), `GenericRepository<T>`, `UnitOfWork` with transactions.
-- SQL scripts GROUP1–14. **GROUP11** (finance unique indexes + `Notifications`), **GROUP12** (`ApprovalRuleSteps` + proposed approval tiers) **GROUP13** (`rowversion` columns) and **GROUP14** (`AnomalyReviews`) **must be run on every database** before the new endpoints work.
+- SQL scripts GROUP1–15. **GROUP11** (finance unique indexes + `Notifications`), **GROUP12** (`ApprovalRuleSteps` + proposed approval tiers) **GROUP13** (`rowversion` columns), **GROUP14** (`AnomalyReviews`) and **GROUP15** (login lockout columns, one-active-order index, `System.Health`) **must be run on every database** before the new endpoints work.
 
 **Authentication (Person 1)** — all 8 endpoints at `/api/auth/*` and `/api/v1/auth/*`.
 
@@ -59,6 +59,8 @@ then record it here with the commit hash. Claude leads and does the git steps it
 **Data scope inside a company** (`Documents/DataScope_Matrix.md`) — `Roles.DataScope` is now enforced: Own / Department / Company / All for purchase requests, budgets, users and the dashboard overview, with the exemptions the matrix lists (approvers, procurement, budget owners). Warehouse scope behaves like Department until users can be assigned to warehouses. Other modules are permission-gated by function.
 
 **Security review fixes (2026-12-05)** — anonymous self-registration is disabled by default (`Auth:AllowSelfRegistration`); `/companies` shows only the caller's own company; the API trusts nginx's `X-Forwarded-For` in Docker (`ForwardedHeaders:Enabled`) so rate limits and the audit IP are per real client; password reset now works end to end: a link is emailed over SMTP (`Email:*` settings, `IEmailSender`), the new Forgot / Reset password pages exist, a new request cancels earlier links, and the token is returned in the response only in Development.
+
+**Review fixes, second batch (2026-12-05)** — a user cannot change someone ranked above them (edit, deactivate, re-role, re-point manager) nor their own roles; purchase requests can be cancelled by the requester (Draft / Returned / PendingApproval, or Approved without an active order) and the reservation is released exactly once, and a never-approved budget can be cancelled by its creator (`POST .../cancel`, buttons on both pages); 5 wrong passwords lock an account for 15 minutes (423 `ACCOUNT_LOCKED`; a password reset or reactivation unlocks; `Auth:MaxFailedAttempts`, `Auth:LockoutMinutes`); two simultaneous purchase orders for one request: one wins, the other gets 409 (filtered unique index, `UniqueViolationException`); `GET /health/database` needs `System.Health` (technical administrators) and now probes all 46 tables. Verified in Docker through nginx on SQL Server.
 
 **Concurrency (race conditions)** — optimistic locking with `rowversion` on `Budgets`, `BudgetAllocations` and `SupplierInvoices` (GROUP13). Reserving budget touches the allocation, so two approvals on the same allocation collide: one wins, the other gets `409 CONCURRENCY_CONFLICT`. `tests/smoke/concurrency.py` reproduced the overspend before the fix (15/15 rounds committed 80,000 on a 60,000 allocation) and shows 0/15 after. Creating a payment touches the invoice too, so two payments created at the same instant for one invoice collide the same way (`tests/smoke/payment_race.py`: 8/8 rounds accepted both before the fix, 0/8 after; the loser gets `409 CONCURRENCY_CONFLICT`).
 
@@ -110,4 +112,5 @@ then record it here with the commit hash. Claude leads and does the git steps it
 | 2026-12-05 | Rule-based insights: anomaly alerts + review, budget risk, cash forecast | (this commit) |
 | 2026-12-05 | Docker stack run and verified; walkthrough can target another stack | 966163d |
 | 2026-12-05 | Security review: self-registration off, /companies scoped, forwarded headers, data scope, password reset email | 201e0a8 … c3c4e03 |
-| 2026-12-05 | db-init waits for the databases after a restart | (this commit) |
+| 2026-12-05 | db-init waits for the databases after a restart | 6cd9593 |
+| 2026-12-05 | Review fixes: rank guard, cancel request/budget, lockout, PO unique index, diagnostics permission | e0d46c9 … (this commit) |

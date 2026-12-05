@@ -15,6 +15,10 @@ public class User
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
+    /// <summary>Wrong passwords in a row; reset by a good login or a password reset.</summary>
+    public int FailedLoginCount { get; set; }
+    /// <summary>While this is in the future the account refuses to sign in.</summary>
+    public DateTime? LockoutEndUtc { get; set; }
 
     public Company Company { get; set; } = null!;
     public Branch? Branch { get; set; }

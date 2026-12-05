@@ -53,12 +53,12 @@ what is missing, and what to do next. Keep it updated as tasks finish.
 ```
 Nuvanta.slnx                     solution (backend + tests)
 backend/
-  Nuvanta.Domain/                entities (41), IGenericRepository<T>, IUnitOfWork
+  Nuvanta.Domain/                entities (46), IGenericRepository<T>, IUnitOfWork
   Nuvanta.Application/           DTOs, service interfaces (Interfaces/), services (Services/), Result/GenericResult<T>
-  Nuvanta.Infrastructure/        NuvantaDbContext, 41 Fluent API configurations, repositories, JWT/CurrentUser services
+  Nuvanta.Infrastructure/        NuvantaDbContext, one Fluent API configuration per entity, repositories, JWT/CurrentUser services
   Nuvanta.API/                   controllers, middleware, Program.cs, Extensions/
 frontend/                        Angular app (features/, shared/components/, layout/, core/services/)
-database/                        SQL scripts NUVANTA_GROUP1..10_SQLSERVER.sql (run in order 1→10)
+database/                        SQL scripts NUVANTA_GROUP1..15_SQLSERVER.sql (run in order 1→15; all idempotent from GROUP9 on)
 tests/                           Nuvanta.UnitTests, Nuvanta.IntegrationTests
 Documents/                       all project documents (see section 6)
 ```
@@ -93,8 +93,9 @@ dotnet user-secrets set "Jwt:Key" "<at least 32 chars>" --project backend/Nuvant
 dotnet user-secrets set "Auth:DevSeedPassword" "<dev password>" --project backend/Nuvanta.API   # optional, for seeded users
 ```
 
-> ⚠️ `backend/Nuvanta.API/appsettings.json` currently contains a teammate's local connection string
-> (`DINA-EMAD\SQLEXPRESS05`). It is tracked in STATUS.md as a task to move to user-secrets.
+`appsettings.json` holds no secrets (connection string, JWT key, SMTP password all come from user-secrets or environment variables).
+Optional: `Email:Host` / `Email:Password` for the password-reset email, `Auth:AllowSelfRegistration` (off by default),
+`Auth:MaxFailedAttempts` / `Auth:LockoutMinutes` (5 / 15), `ForwardedHeaders:Enabled` (on in docker-compose behind nginx).
 
 ---
 
@@ -147,6 +148,7 @@ JWT claims contract (from `Documents/NUVANTA_Auth_Person1_Handover.md`): `sub`/`
 | File | Use it for |
 |---|---|
 | `Documents/STATUS.md` | **Live task list — read first** |
+| `Documents/DataScope_Matrix.md` | Who sees which records inside a company (Own / Department / Company / All) |
 | `Documents/temp/NUVANTA_Core_Backend_APIs_Detailed_Implementation_Specification.docx` | Endpoints and business rules for the 8 core modules |
 | `Documents/temp/NUVANTA_Authorization_Hierarchy_Person2 (1).docx` | Authorization: permission matrix, data scope, policies |
 | `Documents/temp/NUVANTA_Person1_Authentication_Implementation_Guide.docx` | Authentication guide (already implemented) |

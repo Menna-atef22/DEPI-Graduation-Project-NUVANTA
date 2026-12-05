@@ -60,6 +60,9 @@ public class DatabaseDiagnosticsService : IDatabaseDiagnosticsService
         result.Tables.Add(await ProbeAsync("AuditLogs", _db.AuditLogs, ct));
         result.Tables.Add(await ProbeAsync("RefreshTokens", _db.RefreshTokens, ct));
         result.Tables.Add(await ProbeAsync("PasswordResetTokens", _db.PasswordResetTokens, ct));
+        result.Tables.Add(await ProbeAsync("Notifications", _db.Notifications, ct));
+        result.Tables.Add(await ProbeAsync("ApprovalRuleSteps", _db.ApprovalRuleSteps, ct));
+        result.Tables.Add(await ProbeAsync("AnomalyReviews", _db.AnomalyReviews, ct));
 
         return result;
     }

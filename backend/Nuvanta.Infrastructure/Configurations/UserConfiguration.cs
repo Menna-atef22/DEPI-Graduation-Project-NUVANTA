@@ -31,6 +31,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasDefaultValueSql("SYSDATETIME()");
         builder.Property(e => e.LastLoginAt)
             .HasColumnType("datetime2(3)");
+        builder.Property(e => e.FailedLoginCount).HasDefaultValue(0);
+        builder.Property(e => e.LockoutEndUtc).HasColumnType("datetime2(3)");
 
         builder.HasIndex(e => e.Email).IsUnique().HasDatabaseName("UQ_Users_Email");
 

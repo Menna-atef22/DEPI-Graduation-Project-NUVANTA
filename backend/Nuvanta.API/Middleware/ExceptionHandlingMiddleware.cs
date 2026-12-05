@@ -30,6 +30,15 @@ public class ExceptionHandlingMiddleware
             conflict.Extensions["traceId"] = context.TraceIdentifier;
             await context.Response.WriteAsJsonAsync(conflict, options: null, contentType: "application/problem+json");
         }
+        catch (Nuvanta.Domain.Exceptions.UniqueViolationException ex) when (!context.Response.HasStarted)
+        {
+            _logger.LogInformation(ex, "Unique violation on {Method} {Path}", context.Request.Method, context.Request.Path);
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            var duplicate = new ProblemDetails { Status = 409, Title = "Conflict", Detail = ex.Message };
+            duplicate.Extensions["code"] = "DUPLICATE";
+            duplicate.Extensions["traceId"] = context.TraceIdentifier;
+            await context.Response.WriteAsJsonAsync(duplicate, options: null, contentType: "application/problem+json");
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);

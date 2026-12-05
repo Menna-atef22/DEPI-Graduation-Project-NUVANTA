@@ -163,4 +163,14 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal("REGISTRATION_DISABLED", (await Json(response)).GetProperty("code").GetString());
     }
+
+    // ---------- database diagnostics are for technical administrators only ----------
+    [Fact]
+    public async Task Database_diagnostics_need_the_System_Health_permission()
+    {
+        Assert.Equal(HttpStatusCode.Forbidden, (await _factory.ClientFor(7, 1, "Budget.View", "Audit.View").GetAsync("/api/v1/health/database")).StatusCode);
+        var allowed = await _factory.ClientFor(7, 1, "System.Health").GetAsync("/api/v1/health/database");
+        Assert.NotEqual(HttpStatusCode.Forbidden, allowed.StatusCode);
+        Assert.NotEqual(HttpStatusCode.Unauthorized, allowed.StatusCode);
+    }
 }
