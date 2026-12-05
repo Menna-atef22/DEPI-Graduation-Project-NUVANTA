@@ -38,7 +38,7 @@ Severity follows Stage 8: **Critical** data exposure, privilege escalation, data
 | O-01 | Medium | Platform Administrator can create a CEO user (see `Security_Checklist.md`) | Accepted for Phase 1; audited |
 | O-02 | Medium | Payment statuses lack Processing and Refunded (FR-PAY-001) | Closed: Processing and Refunded added, "Completed" renamed Paid (GROUP17) |
 | O-03 | Medium | No attachments (request documents, payment receipt) (FR-REQ-001, FR-PAY-003) | Closed: attachments on requests, invoices, receipts and payments (GROUP18) |
-| O-04 | Medium | No browser end-to-end tests (Stage 8 deliverable) and no `npm run lint` | Closed: Playwright suite (12 tests) in CI and `npm run lint` in CI |
+| O-04 | Medium | No browser end-to-end tests (Stage 8 deliverable) and no `npm run lint` | Closed: Playwright suite (14 tests) in CI and `npm run lint` in CI |
 | O-05 | Low | Warehouse officers see every warehouse (no user-to-warehouse table) | Needs `UserWarehouses`; documented |
 | O-06 | Low | Request keeps status Approved after an order is created (spec names ConvertedToPO) | One active order per request is enforced instead |
 | O-07 | Low | Goods receipt has no "damaged" quantity (the table has no column) | Schema limit |
