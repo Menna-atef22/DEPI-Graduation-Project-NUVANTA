@@ -44,3 +44,8 @@ Thumbs.db
 
 # Angular cache
 .angular/
+
+# Playwright
+frontend/e2e/.sessions.json
+frontend/playwright-report/
+frontend/test-results/
