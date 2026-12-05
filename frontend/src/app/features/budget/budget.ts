@@ -40,7 +40,7 @@ export class Budget {
 
   // create form
   readonly showCreate = signal(false);
-  form = { financialPeriodID: null as number | null, budgetName: '', totalAmount: null as number | null, currencyCode: 'EGP' };
+  form = { financialPeriodID: null as number | null, budgetName: '', totalAmount: null as number | null, currencyCode: 'EGP', openingCash: 0 as number | null };
 
   // detail panel
   readonly detail = signal<BudgetDetail | null>(null);
@@ -76,10 +76,14 @@ export class Budget {
       this.error.set('Choose a period, enter a name and an amount above zero.');
       return;
     }
-    this.api.createBudget({ financialPeriodID: f.financialPeriodID, budgetName: f.budgetName.trim(), totalAmount: f.totalAmount, currencyCode: f.currencyCode.trim().toUpperCase() }).subscribe({
+    if ((f.openingCash ?? 0) < 0) {
+      this.error.set('Opening cash cannot be negative.');
+      return;
+    }
+    this.api.createBudget({ financialPeriodID: f.financialPeriodID, budgetName: f.budgetName.trim(), totalAmount: f.totalAmount, currencyCode: f.currencyCode.trim().toUpperCase(), openingCash: f.openingCash ?? 0 }).subscribe({
       next: (b) => {
         this.showCreate.set(false);
-        this.form = { financialPeriodID: null, budgetName: '', totalAmount: null, currencyCode: 'EGP' };
+        this.form = { financialPeriodID: null, budgetName: '', totalAmount: null, currencyCode: 'EGP', openingCash: 0 };
         this.notice.set(`Budget "${b.budgetName}" created as a draft.`);
         this.load(1);
       },

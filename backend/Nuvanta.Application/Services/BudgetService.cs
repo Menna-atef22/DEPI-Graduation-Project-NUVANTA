@@ -49,6 +49,7 @@ namespace Nuvanta.Application.Interfaces
                 FinancialPeriodID = dto.FinancialPeriodID,
                 BudgetName = dto.BudgetName,
                 TotalAmount = dto.TotalAmount,
+                OpeningCash = dto.OpeningCash,
                 CurrencyCode = dto.CurrencyCode.Trim().ToUpper(),
                 Status = Draft,
                 CreatedBy = dto.CreatedBy
@@ -71,7 +72,7 @@ namespace Nuvanta.Application.Interfaces
                 var scope = await _scope.GetAsync(ct);
                 allocations = allocations.Where(a => Mine(scope, a)).ToList();
                 if (allocations.Count == 0) return null;
-                dto = dto with { TotalAmount = allocations.Sum(a => a.AllocatedAmount) };
+                dto = dto with { TotalAmount = allocations.Sum(a => a.AllocatedAmount), OpeningCash = 0m };
             }
             var figures = await BudgetFigures.ForAllocationsAsync(_uow, allocations, ct);
             var allocationDtos = allocations.Select(a =>
@@ -113,7 +114,7 @@ namespace Nuvanta.Application.Interfaces
                 .OrderByDescending(b => b.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(b => share.TryGetValue(b.BudgetID, out var part) ? ToDto(b) with { TotalAmount = part } : ToDto(b))
+                .Select(b => share.TryGetValue(b.BudgetID, out var part) ? ToDto(b) with { TotalAmount = part, OpeningCash = 0m } : ToDto(b))
                 .ToList();
 
             return new PagedResult<BudgetDtos>(page, pageSize, budgets.Count, items);
@@ -137,6 +138,7 @@ namespace Nuvanta.Application.Interfaces
 
             budget.BudgetName = dto.BudgetName.Trim();
             budget.TotalAmount = dto.TotalAmount;
+            if (dto.OpeningCash is { } opening) budget.OpeningCash = opening;   // left as it is when the client does not send it
             budget.CurrencyCode = dto.CurrencyCode.Trim().ToUpper();
 
             await _uow.SaveChangesAsync();
@@ -378,7 +380,7 @@ namespace Nuvanta.Application.Interfaces
 
         private static BudgetDtos ToDto(Budget b) => new(
            b.BudgetID, b.CompanyID, b.FinancialPeriodID, b.BudgetName, b.TotalAmount,
-           b.CurrencyCode, b.Status, b.CreatedBy, b.ApprovedBy, b.ApprovedAt, b.CreatedAt);
+           b.CurrencyCode, b.Status, b.CreatedBy, b.ApprovedBy, b.ApprovedAt, b.CreatedAt, b.OpeningCash);
 
         private async Task<string?> CheckAllocationsAsync(Budget budget,CancellationToken ct)
         {

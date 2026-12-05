@@ -28,6 +28,9 @@
     <label class="text-sm font-medium text-slate-600">Currency
       <input name="currency" [(ngModel)]="form.currencyCode" maxlength="3" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 uppercase">
     </label>
+    <label class="text-sm font-medium text-slate-600">Opening cash
+      <input name="openingCash" type="number" min="0" step="0.01" [(ngModel)]="form.openingCash" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+    </label>
     <div class="md:col-span-4 flex gap-2">
       <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Create draft</button>
       <button type="button" (click)="showCreate.set(false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
@@ -61,7 +64,7 @@
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="text-lg font-semibold text-slate-800">{{ d.budget.budgetName }} <app-status-badge [status]="d.budget.status" /></h2>
-        <p class="text-sm text-slate-500">{{ d.budget.currencyCode }} {{ d.budget.totalAmount | number:'1.2-2' }} · allocated {{ allocatedTotal() | number:'1.2-2' }}</p>
+        <p class="text-sm text-slate-500">{{ d.budget.currencyCode }} {{ d.budget.totalAmount | number:'1.2-2' }} · allocated {{ allocatedTotal() | number:'1.2-2' }}@if (d.budget.openingCash > 0) { · opening cash {{ d.budget.currencyCode }} {{ d.budget.openingCash | number:'1.2-2' }} }</p>
       </div>
       <button type="button" (click)="close()" class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">Close</button>
     </div>

@@ -20,6 +20,8 @@ public class BudgetConfiguration : IEntityTypeConfiguration<Budget>
             .HasMaxLength(150);
         builder.Property(e => e.TotalAmount)
             .HasPrecision(18, 4);
+        builder.Property(e => e.OpeningCash)
+            .HasPrecision(18, 4);
         builder.Property(e => e.CurrencyCode)
             .HasMaxLength(10);
         builder.Property(e => e.Status)

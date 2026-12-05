@@ -9,7 +9,7 @@ export interface Paged<T> {
 
 export interface Budget {
   budgetID: number; companyID: number; financialPeriodID: number; budgetName: string; totalAmount: number;
-  currencyCode: string; status: string; createBy: number; approvedBy: number | null; approvedAt: string | null; createDate: string | null;
+  currencyCode: string; status: string; createBy: number; approvedBy: number | null; approvedAt: string | null; createDate: string | null; openingCash: number;
 }
 export interface BudgetAllocation {
   allocationId: number; budgetId: number; departmentId: number | null; costCenterId: number | null; categoryId: number | null; allocatedAmount: number;

@@ -42,7 +42,7 @@ export class ApiService {
   budgets(q: Query) { return this.get<M.Paged<M.Budget>>('/budgets', q); }
   budget(id: number) { return this.get<M.BudgetDetail>(`/budgets/${id}`); }
   budgetSummary(id: number) { return this.get<M.BudgetSummary>(`/budgets/${id}/summary`); }
-  createBudget(b: { financialPeriodID: number; budgetName: string; totalAmount: number; currencyCode: string }) { return this.post<M.Budget>('/budgets', b); }
+  createBudget(b: { financialPeriodID: number; budgetName: string; totalAmount: number; currencyCode: string; openingCash: number }) { return this.post<M.Budget>('/budgets', b); }
   saveAllocations(id: number, allocations: { allocationId: number | null; departmentId: number | null; costCenterId: number | null; categoryId: number | null; allocatedAmount: number }[]) {
     return this.post<M.BudgetDetail>(`/budgets/${id}/allocations`, { allocations });
   }

@@ -7,6 +7,8 @@ public class Budget
     public int FinancialPeriodID { get; set; }
     public string BudgetName { get; set; } = string.Empty;
     public decimal TotalAmount { get; set; }
+    /// <summary>Cash on hand at the start of the budget period (FR-BUD-001). Company-level: departments sharing the budget do not see it.</summary>
+    public decimal OpeningCash { get; set; }
     public string CurrencyCode { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public int CreatedBy { get; set; }

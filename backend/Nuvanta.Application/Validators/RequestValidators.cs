@@ -13,6 +13,7 @@ public class CreatedBudgetDtoValidator : AbstractValidator<CreatedBudgetDto>
         RuleFor(x => x.FinancialPeriodID).GreaterThan(0);
         RuleFor(x => x.BudgetName).NotEmpty().MaximumLength(200);
         RuleFor(x => x.TotalAmount).GreaterThan(0);
+        RuleFor(x => x.OpeningCash).GreaterThanOrEqualTo(0);
         RuleFor(x => x.CurrencyCode).NotEmpty().Length(3);
     }
 }
@@ -23,6 +24,7 @@ public class UpdateBudgetDtoValidator : AbstractValidator<UpdateBudgetDto>
     {
         RuleFor(x => x.BudgetName).NotEmpty().MaximumLength(200);
         RuleFor(x => x.TotalAmount).GreaterThan(0);
+        RuleFor(x => x.OpeningCash).GreaterThanOrEqualTo(0).When(x => x.OpeningCash.HasValue);
         RuleFor(x => x.CurrencyCode).NotEmpty().Length(3);
     }
 }

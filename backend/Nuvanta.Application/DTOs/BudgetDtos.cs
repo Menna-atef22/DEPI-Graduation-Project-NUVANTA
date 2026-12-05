@@ -21,7 +21,8 @@ namespace Nuvanta.Application.DTOs
         int CreateBy,
         int? ApprovedBy,
         DateTime? ApprovedAt,
-        DateTime? CreateDate);
+        DateTime? CreateDate,
+        decimal OpeningCash = 0m);
 
     public record BudgetAllocationDto(
         int AllocationId,
@@ -45,9 +46,10 @@ namespace Nuvanta.Application.DTOs
         string BudgetName,
         decimal TotalAmount,
         string CurrencyCode,
-        [property: System.Text.Json.Serialization.JsonIgnore] int CreatedBy);
+        [property: System.Text.Json.Serialization.JsonIgnore] int CreatedBy,
+        decimal OpeningCash = 0m);
 
-    public record UpdateBudgetDto(string BudgetName, decimal TotalAmount, string CurrencyCode);
+    public record UpdateBudgetDto(string BudgetName, decimal TotalAmount, string CurrencyCode, decimal? OpeningCash = null);
 
     public record AllocationItemDto(int? AllocationId, int? DepartmentId, int? CostCenterId, int? CategoryId, decimal AllocatedAmount);
 
