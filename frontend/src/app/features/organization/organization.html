@@ -1,0 +1,56 @@
+<app-page-header title="Organization" subtitle="Departments and cost centers used by budgets, requests and approvals.">
+  @if (canManage()) {
+    <button type="button" (click)="startNew()" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">New department</button>
+  }
+</app-page-header>
+
+<app-alert [message]="error()" />
+<app-alert [message]="notice()" kind="success" />
+
+@if (editing()) {
+  <form (ngSubmit)="save()" class="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-3">
+    <label class="text-sm font-medium text-slate-600">Name
+      <input name="name" [(ngModel)]="form.departmentName" maxlength="150" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+    </label>
+    <label class="text-sm font-medium text-slate-600">Parent department
+      <select name="parent" [(ngModel)]="form.parentDepartmentID" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+        <option [ngValue]="null">None</option>
+        @for (d of departments(); track d.departmentID) { <option [ngValue]="d.departmentID">{{ d.departmentName }}</option> }
+      </select>
+    </label>
+    <label class="text-sm font-medium text-slate-600">Description
+      <input name="desc" [(ngModel)]="form.description" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2">
+    </label>
+    <div class="md:col-span-3 flex gap-2">
+      <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white">Save department</button>
+      <button type="button" (click)="editing.set(false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
+    </div>
+  </form>
+}
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <h2 class="border-b border-slate-100 px-4 py-3 font-semibold text-slate-800">Departments</h2>
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-2">Name</th><th class="px-4 py-2">Parent</th><th class="px-4 py-2"></th></tr></thead>
+      <tbody>
+        @for (d of departments(); track d.departmentID) {
+          <tr class="border-t border-slate-100">
+            <td class="px-4 py-2"><p class="font-medium">{{ d.departmentName }}</p>@if (d.description) { <p class="text-xs text-slate-500">{{ d.description }}</p> }</td>
+            <td class="px-4 py-2">{{ parentName(d.parentDepartmentID) }}</td>
+            <td class="px-4 py-2 text-right">@if (canManage()) { <button type="button" (click)="edit(d)" class="text-teal-700 hover:underline">Edit</button> }</td>
+          </tr>
+        } @empty { <tr><td colspan="3" class="px-4 py-6 text-center text-slate-500">No departments.</td></tr> }
+      </tbody>
+    </table>
+  </section>
+
+  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <h2 class="border-b border-slate-100 px-4 py-3 font-semibold text-slate-800">Cost centers</h2>
+    <ul class="divide-y divide-slate-100 text-sm">
+      @for (c of costCenters(); track c.costCenterID) {
+        <li class="px-4 py-2"><p class="font-medium">{{ c.costCenterName }}</p>@if (c.description) { <p class="text-xs text-slate-500">{{ c.description }}</p> }</li>
+      } @empty { <li class="px-4 py-6 text-center text-slate-500">No cost centers.</li> }
+    </ul>
+  </section>
+</div>

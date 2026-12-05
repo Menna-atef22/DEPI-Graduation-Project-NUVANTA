@@ -53,6 +53,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/ledger/ledger').then((m) => m.Ledger),
       },
       {
+        path: 'approval-rules', canActivate: [permissionGuard], data: { permissions: ['Approval.Configure', 'Approval.View'] },
+        loadComponent: () => import('./features/approval-rules/approval-rules').then((m) => m.ApprovalRules),
+      },
+      {
+        path: 'organization', canActivate: [permissionGuard], data: { permissions: ['Organization.View'] },
+        loadComponent: () => import('./features/organization/organization').then((m) => m.Organization),
+      },
+      {
+        path: 'audit', canActivate: [permissionGuard], data: { permissions: ['Audit.View'] },
+        loadComponent: () => import('./features/audit/audit').then((m) => m.Audit),
+      },
+      {
         path: 'users', canActivate: [permissionGuard], data: { permissions: ['Users.View'] },
         loadComponent: () => import('./features/users/users').then((m) => m.Users),
       },

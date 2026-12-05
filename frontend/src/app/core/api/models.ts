@@ -96,7 +96,7 @@ export interface UserListItem {
 }
 export interface RoleDetail { roleID: number; companyID: number | null; roleName: string; description: string | null; hierarchyLevel: number | null; isTechnicalOnly: boolean; dataScope: string | null; permissions: string[]; }
 
-export interface AuditLog { auditLogID: number; userID: number | null; actionType: string; entityType: string; entityID: number | null; newValues: string | null; ipAddress: string | null; createdAt: string | null; }
+export interface AuditLog { auditLogID: number; userID: number | null; actionType: string; entityType: string; entityID: number | null; oldValues: string | null; newValues: string | null; ipAddress: string | null; correlationID: string | null; createdAt: string | null; }
 export interface ApprovalRule {
   approvalRuleID: number; ruleName: string; entityType: string; minAmount: number; maxAmount: number | null; priority: number; isActive: boolean;
   steps: { approvalRuleStepID: number; stepNumber: number; stepType: string; requiredRoleID: number | null; requiredRoleName: string | null; isRequired: boolean }[];
@@ -105,3 +105,5 @@ export interface ApprovalRule {
 export interface FinancialPeriod { financialPeriodID: number; periodName: string; startDate: string; endDate: string; status: string; }
 export interface Warehouse { warehouseID: number; warehouseName: string; location: string | null; status: string; }
 export interface ChatReply { conversationId: string; reply: string; sources: string[]; answered: boolean; }
+export interface Permission { permissionID: number; permissionName: string; description: string | null; }
+export interface CashTransaction { cashTransactionID: number; cashAccountID: number; cashAccountName: string; paymentID: number | null; transactionDate: string; transactionType: string; amount: number; referenceNumber: string | null; status: string; }

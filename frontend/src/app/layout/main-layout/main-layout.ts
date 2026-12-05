@@ -34,7 +34,10 @@ export class MainLayout {
     { label: 'Invoices', to: '/invoices', permissions: ['Invoice.View'] },
     { label: 'Payments', to: '/payments', permissions: ['Payment.View'] },
     { label: 'Ledger', to: '/ledger', permissions: ['Ledger.View'] },
+    { label: 'Organization', to: '/organization', permissions: ['Organization.View'] },
+    { label: 'Approval rules', to: '/approval-rules', permissions: ['Approval.Configure', 'Approval.View'] },
     { label: 'Users', to: '/users', permissions: ['Users.View'] },
+    { label: 'Audit log', to: '/audit', permissions: ['Audit.View'] },
     { label: 'Notifications', to: '/notifications', permissions: [] },
     { label: 'Settings', to: '/settings', permissions: [] },
   ];

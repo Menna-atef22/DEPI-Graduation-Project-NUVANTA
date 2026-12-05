@@ -32,6 +32,8 @@ export class ApiService {
   dashboardCashFlow() { return this.get<M.DashboardCashFlow>('/dashboard/cash-flow'); }
 
   // organization
+  createDepartment(d: { branchID: number | null; parentDepartmentID: number | null; departmentName: string; description: string | null }) { return this.post<M.Department>('/departments', d); }
+  updateDepartment(id: number, d: { branchID: number | null; parentDepartmentID: number | null; departmentName: string; description: string | null }) { return this.put<M.Department>(`/departments/${id}`, d); }
   departments(pageSize = 100) { return this.get<M.Paged<M.Department> | M.Department[]>('/departments', { pageSize }); }
   costCenters() { return this.get<M.CostCenter[]>('/cost-centers'); }
 
@@ -58,9 +60,14 @@ export class ApiService {
   returnPurchaseRequest(id: number, reason: string) { return this.post<M.PurchaseRequestDetail>(`/purchase-requests/${id}/return`, { reason }); }
   approvalInbox(page = 1, pageSize = 20) { return this.get<M.Paged<M.ApprovalInboxItem>>('/approvals/inbox', { page, pageSize }); }
   approvalRules() { return this.get<M.ApprovalRule[]>('/approval-rules'); }
+  saveApprovalRule(id: number | null, r: { ruleName: string; entityType: string; minAmount: number; maxAmount: number | null; priority: number; isActive: boolean; steps: { stepNumber: number; stepType: string; requiredRoleID: number | null; isRequired: boolean }[] }) {
+    return id === null ? this.post<M.ApprovalRule>('/approval-rules', r) : this.put<M.ApprovalRule>(`/approval-rules/${id}`, r);
+  }
+  setApprovalRuleActive(id: number, active: boolean) { return this.post<M.ApprovalRule>(`/approval-rules/${id}/${active ? 'activate' : 'deactivate'}`); }
 
   // suppliers and purchase orders
   suppliers(q: Query) { return this.get<M.Paged<M.Supplier>>('/suppliers', q); }
+  updateSupplier(id: number, s: { supplierName: string; taxNumber: string | null; email: string | null; phone: string | null; address: string | null; status: string }) { return this.put<M.Supplier>(`/suppliers/${id}`, s); }
   createSupplier(s: { supplierName: string; taxNumber: string | null; email: string | null; phone: string | null; address: string | null }) { return this.post<M.Supplier>('/suppliers', s); }
   purchaseOrders(q: Query) { return this.get<M.Paged<M.PurchaseOrder>>('/purchase-orders', q); }
   purchaseOrder(id: number) { return this.get<M.PurchaseOrderDetail>(`/purchase-orders/${id}`); }
@@ -91,6 +98,8 @@ export class ApiService {
   }
   confirmPayment(id: number, c: { cashAccountID: number; transactionReference: string | null; providerTransactionID: string | null }) { return this.post<M.PaymentDetail>(`/payments/${id}/confirm`, c); }
   failPayment(id: number, reason: string) { return this.post<M.PaymentDetail>(`/payments/${id}/fail`, { reason }); }
+  cashTransactions(q: Query) { return this.get<M.Paged<M.CashTransaction>>('/cash-transactions', q); }
+  createCashTransaction(t: { cashAccountID: number; transactionType: string; amount: number; counterAccountID: number; referenceNumber: string | null; description: string | null; transactionDate: string | null }) { return this.post<M.CashTransaction>('/cash-transactions', t); }
   cashAccounts() { return this.get<M.CashAccount[]>('/cash-transactions/accounts'); }
 
   // ledger
@@ -112,5 +121,10 @@ export class ApiService {
   createUser(u: { branchID: number | null; departmentID: number | null; managerUserID: number | null; firstName: string; lastName: string; email: string; password: string; roleIds: number[] }) { return this.post<unknown>('/users', u); }
   setUserActive(id: number, active: boolean) { return this.post<unknown>(`/users/${id}/${active ? 'activate' : 'deactivate'}`); }
   roles() { return this.get<M.RoleDetail[]>('/roles'); }
+  permissions() { return this.get<M.Permission[]>('/permissions'); }
+  saveRole(id: number | null, r: { roleName: string; description: string | null; hierarchyLevel: number | null; reportsToRoleID: number | null; isTechnicalOnly: boolean; dataScope: string | null; permissionIds?: number[] }) {
+    return id === null ? this.post<M.RoleDetail>('/roles', r) : this.put<M.RoleDetail>(`/roles/${id}`, r);
+  }
+  setRolePermissions(id: number, permissionIds: number[]) { return this.put<M.RoleDetail>(`/roles/${id}/permissions`, { permissionIds }); }
   auditLogs(q: Query) { return this.get<M.Paged<M.AuditLog>>('/audit-logs', q); }
 }
