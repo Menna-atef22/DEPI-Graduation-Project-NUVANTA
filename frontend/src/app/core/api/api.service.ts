@@ -118,6 +118,11 @@ export class ApiService {
   unreadCount() { return this.get<{ count: number }>('/notifications/unread-count'); }
   markNotificationRead(id: number) { return this.post<void>(`/notifications/${id}/read`); }
 
+  // reference data (create when `id` is null, otherwise edit)
+  expenseCategories() { return this.get<M.ExpenseCategory[]>('/expense-categories'); }
+  inventoryCategories() { return this.get<M.InventoryCategory[]>('/inventory/categories'); }
+  saveMaster(path: string, id: number | null, body: unknown) { return id === null ? this.post<unknown>(path, body) : this.put<unknown>(`${path}/${id}`, body); }
+
   // rule-based insights
   anomalies(status: string) { return this.get<M.AnomalyList>('/insights/anomalies', { status }); }
   reviewAnomaly(a: M.AnomalyAlert, decision: 'Confirmed' | 'Dismissed', note: string) {

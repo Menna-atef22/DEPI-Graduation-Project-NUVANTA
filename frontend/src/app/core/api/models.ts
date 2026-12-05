@@ -21,7 +21,9 @@ export interface BudgetSummary {
 }
 
 export interface Department { departmentID: number; companyID: number; branchID: number | null; parentDepartmentID: number | null; departmentName: string; description: string | null; }
-export interface CostCenter { costCenterID: number; companyID: number; costCenterName: string; description: string | null; }
+export interface CostCenter { costCenterID: number; companyID: number; departmentID: number | null; costCenterName: string; description: string | null; }
+export interface ExpenseCategory { categoryID: number; categoryName: string; description: string | null; }
+export interface InventoryCategory { inventoryCategoryID: number; categoryName: string; description: string | null; isActive: boolean; }
 
 export interface PurchaseRequest {
   purchaseRequestID: number; companyID: number; requestedBy: number; departmentID: number; budgetID: number; costCenterID: number | null;

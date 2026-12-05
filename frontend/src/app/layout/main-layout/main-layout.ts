@@ -37,6 +37,7 @@ export class MainLayout {
     { label: 'Reports', to: '/reports', permissions: ['Report.View'] },
     { label: 'Insights', to: '/insights', permissions: ['AI.View'] },
     { label: 'Organization', to: '/organization', permissions: ['Organization.View'] },
+    { label: 'Setup', to: '/setup', permissions: ['Budget.Manage', 'Inventory.Manage', 'Cash.Manage', 'Ledger.Manage'] },
     { label: 'Approval rules', to: '/approval-rules', permissions: ['Approval.Configure', 'Approval.View'] },
     { label: 'Users', to: '/users', permissions: ['Users.View'] },
     { label: 'Roles', to: '/roles', permissions: ['Roles.View'] },
