@@ -9,11 +9,11 @@ Priority: M Must, S Should, C Could. Test names are classes in `tests/` (U = `Nu
 | FR-AUT-001 | M | Secure login, protected sessions | Done | JWT + refresh rotation with reuse detection, lockout after 5 failures, rate limit. U `LoginLockoutTests`, `PasswordResetTests`; I `AuthorizationTests` |
 | FR-AUT-002 | M | Create users, assign roles and departments | Done | `UsersController`, `UserManagementService`. U `HierarchyServicesTests`, `UserRankGuardTests` |
 | FR-AUT-003 | M | Permissions checked in the backend on every request | Done | `[HasPermission]` on every endpoint. I `EveryEndpointIsGuardedTests` (all 123 endpoints: 401 without a token, 403 without the permission) |
-| FR-AUT-004 | M | Data scope on every query | Partial | Company isolation everywhere; own / department / company scope on purchase requests, budgets, users, dashboard (`Documents/DataScope_Matrix.md`). Other modules are permission-gated by function; warehouse scope behaves like department (no user-to-warehouse table). U `DataScopeTests`, `DataScopeModuleTests`; I `DataScopeApiTests` |
+| FR-AUT-004 | M | Data scope on every query | Done | Company isolation everywhere; own / department / company scope on purchase requests, budgets, users, dashboard, and on purchase orders, receipts, invoices and payments, which follow the department of the request they came from. Holders of the function permission (for example `PO.Manage`, `Invoice.Manage`, `Payment.Record`) see the whole company's records of that type, as procurement and finance must. Ledger, cash, suppliers, reports, audit and insights stay permission-gated by function (`Documents/DataScope_Matrix.md`). Warehouse scope behaves like department (no user-to-warehouse table). U `DataScopeTests`, `DataScopeModuleTests`, `RecordScopeTests`; I `DataScopeApiTests` |
 | FR-AUT-005 | S | Default roles, customisable permissions | Done | GROUP10 seed + Roles screen. U `HierarchyServicesTests` |
 | FR-AUT-006 | M | Maker-checker | Done | Budget, purchase request, payment confirmation, ledger reversal. U `ApprovalWorkflowTests`, `FinanceTests`; I `EndToEndWorkflowTests` |
 | FR-AUT-007 | S | Change password, manage sessions | Partial | Change password and sign-out exist; listing / revoking own sessions does not |
-| FR-BUD-001 | M | Budget for a period with total and opening cash | Partial | Budget with period and total; opening cash is held on the cash account, not on the budget |
+| FR-BUD-001 | M | Budget for a period with total and opening cash | Done | Budget with period, total and opening cash (`Budgets.OpeningCash`, GROUP20, never negative); departments sharing a budget see their share, not the company's opening cash. U `BudgetOpeningCashTests`; E `access.e2e.ts` |
 | FR-BUD-002 | M | Allocate to departments, cost centers, categories; not above the total | Done | `BudgetService.UpsertAllocations`; category picker on the screen. U `DataScopeModuleTests`; I `EndToEndWorkflowTests` |
 | FR-BUD-003 | M | Reject invalid allocations; log every change with old and new values | Done | Validation + `AuditSaveChangesInterceptor` (old / new value of every changed property). U `AuditInterceptorTests`, `ValidatorTests` |
 | FR-BUD-004 | M | No overspend from concurrent updates | Done | `rowversion` (GROUP13). S `concurrency.py`: 0 of 15 rounds overspent after the fix (15 of 15 before) |
@@ -54,7 +54,7 @@ Priority: M Must, S Should, C Could. Test names are classes in `tests/` (U = `Nu
 | FR-INV-003 | S | Stock issue and transfers | Not built | |
 | FR-INV-004 | S | Low-stock alert | Done | `GET /inventory/alerts/low-stock`, dashboard count (no notification) |
 | FR-INV-005 | C | Stocktaking and adjustments | Not built | |
-| FR-SYS-001 | M | Role-based dashboards | Partial | One dashboard whose figures follow the user's scope and permissions, not four separate layouts. U `DataScopeModuleTests` |
+| FR-SYS-001 | M | Role-based dashboards | Done | Seven dashboard layouts chosen by role (executive, finance, procurement, warehouse, department manager, employee, administrator): different blocks, order and shortcuts, with figures still limited by scope and permissions. V `dashboard-profile.spec.ts`; E `access.e2e.ts` |
 | FR-SYS-002 | M | Audit log with old and new value, not silently deletable | Done | Interceptor (old / new), denied attempts audited, trigger blocks UPDATE / DELETE (GROUP16). U `AuditInterceptorTests`; I `DeniedAttemptsAuditTests` |
 | FR-SYS-003 | S | Notifications for approvals, failed payments, low stock, budget thresholds | Partial | Approvals, decisions, orders, receipts, payments; not low stock or budget thresholds. U `NotificationTests` |
 | FR-SYS-004 | S | Attachments | Done | Requests, invoices, goods receipts (delivery note), payments; stored in the database, access only through a record the user can reach |
@@ -67,4 +67,4 @@ Priority: M Must, S Should, C Could. Test names are classes in `tests/` (U = `Nu
 | FR-AI-005 | M | AI only suggests, never acts | Done | Insights are read-only; reviews are human decisions |
 | FR-AI-006 | S | Store AI recommendations with source and date | Partial | Alert reviews are stored; the alerts themselves are computed on demand |
 
-**Count (60):** Must 36 = 33 Done + 3 Partial (FR-AUT-004, FR-BUD-001, FR-SYS-001), none Not built. Should 17 = 8 Done + 6 Partial + 3 Not built. Could 7 = 1 Partial + 6 Not built.
+**Count (60):** Must 36 = 36 Done, none Partial, none Not built. Should 17 = 8 Done + 6 Partial + 3 Not built. Could 7 = 1 Partial + 6 Not built.

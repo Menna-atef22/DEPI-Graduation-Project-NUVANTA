@@ -4,7 +4,7 @@
 
 | Part | Artifact | Notes |
 |---|---|---|
-| Database | SQL Server, scripts `database/NUVANTA_GROUP1..19_SQLSERVER.sql` | Run in numeric order with `sqlcmd -I -b`. GROUP1 creates the database; GROUP9 onward are idempotent (safe to run again) |
+| Database | SQL Server, scripts `database/NUVANTA_GROUP1..20_SQLSERVER.sql` | Run in numeric order with `sqlcmd -I -b`. GROUP1 creates the database; GROUP9 onward are idempotent (safe to run again) |
 | API | `backend/Dockerfile` (image) or `dotnet publish -c Release` | Listens on 8080 inside the container |
 | Web | `frontend/Dockerfile`: Angular build served by nginx, which also forwards `/api` to the API | One origin, so no CORS needed |
 | Everything together | `docker-compose.yml` | `docker compose up --build -d` (database, schema job, API, web) |
@@ -79,6 +79,7 @@ DROP DATABASE nuvanta_restore_check;
 | GROUP16 | Trigger that blocks UPDATE and DELETE on `AuditLogs` |
 | GROUP17 | Payment status `Completed` becomes `Paid` (Processing and Refunded are new statuses) |
 | GROUP18 | `Attachments` and `AttachmentContent` tables |
+| GROUP20 | `Budgets.OpeningCash` (cash on hand at the start of the period; existing budgets start at 0) |
 | GROUP19 | Currency `SAR` becomes `EGP` on companies, budgets, orders, invoices, ledger entries and cash accounts (amounts unchanged, no exchange rate) |
 
 Every database needs every script; after a release the highest GROUP applied is recorded here and in the release notes.

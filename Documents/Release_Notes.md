@@ -1,6 +1,6 @@
 # Release notes: NUVANTA Phase 1 release candidate (2026-12-05)
 
-Stack: ASP.NET Core 10 Web API, EF Core 10, SQL Server; Angular 22; nginx; Docker Compose. Database scripts GROUP1 to GROUP19.
+Stack: ASP.NET Core 10 Web API, EF Core 10, SQL Server; Angular 22; nginx; Docker Compose. Database scripts GROUP1 to GROUP20.
 
 ## What the release contains
 
@@ -21,7 +21,7 @@ Details and commits: `Defect_Register.md`.
 
 ## Database migration record for this release
 
-Apply GROUP15 to GROUP19 to any database that has GROUP1 to GROUP14 (GROUP17 renames Completed payments to Paid; GROUP18 adds the attachment tables, GROUP19 converts SAR to EGP). Nothing is dropped or rewritten.
+Apply GROUP15 to GROUP20 to any database that has GROUP1 to GROUP14 (GROUP17 renames Completed payments to Paid; GROUP18 adds the attachment tables, GROUP19 converts SAR to EGP, GROUP20 adds opening cash to budgets). Nothing is dropped or rewritten.
 
 ## Known limitations
 
@@ -29,7 +29,7 @@ See `Defect_Register.md` (open items) and `Requirements_Traceability.md`. In sho
 
 ## Smoke-test report (2026-12-05)
 
-Run on the Docker stack through nginx (SQL Server in a container, clean database built by GROUP1 to GROUP19) and on a local SQL Server Express.
+Run on the Docker stack through nginx (SQL Server in a container, clean database built by GROUP1 to GROUP20) and on a local SQL Server Express.
 
 | Test | Result |
 |---|---|
