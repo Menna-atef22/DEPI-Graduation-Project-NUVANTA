@@ -5,9 +5,8 @@ using Nuvanta.Application.Interfaces;
 
 namespace Nuvanta.API.Controllers;
 
-[ApiController]
 [Route("api/v1/companies")]
-public class CompaniesController : ControllerBase
+public class CompaniesController : ApiControllerBase
 {
     private readonly ICompanyService _companies;
     private readonly IDepartmentService _departments;
@@ -34,7 +33,7 @@ public class CompaniesController : ControllerBase
     [HasPermission("Company.View")]
     [HttpGet("{id:int}/departments")]
     public async Task<ActionResult<IReadOnlyList<DepartmentDto>>> GetDepartments(int id, CancellationToken ct)
-        => Ok(await _departments.GetByCompanyAsync(id, ct));
+        => id != CurrentCompanyId ? NotFound() : Ok(await _departments.GetByCompanyAsync(id, ct));
 
     [HasPermission("Company.Manage")]
     [HttpPost]

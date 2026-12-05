@@ -1,3 +1,4 @@
+using Nuvanta.Application.Common.Security;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
@@ -8,16 +9,21 @@ namespace Nuvanta.Application.Services;
 public class CompanyService : ICompanyService
 {
     private readonly IUnitOfWork _uow;
-    public CompanyService(IUnitOfWork uow) => _uow = uow;
+    private readonly ICurrentUserService _currentUser;
+    public CompanyService(IUnitOfWork uow, ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
+    /// <summary>Only the caller's own company: one company must never read another's details.</summary>
     public async Task<IReadOnlyList<CompanyDto>> GetAllAsync(CancellationToken ct = default)
     {
-        var companies = await _uow.Repository<Company>().GetAllAsync(ct);
+        var companyId = _currentUser.CompanyId;
+        if (companyId is null) return Array.Empty<CompanyDto>();
+        var companies = await _uow.Repository<Company>().FindAsync(c => c.CompanyID == companyId.Value, ct);
         return companies.Select(ToDto).ToList();
     }
 
     public async Task<CompanyDto?> GetByIdAsync(int id, CancellationToken ct = default)
     {
+        if (!_currentUser.IsInCompany(id)) return null;   // another company's id looks exactly like a missing one
         var company = await _uow.Repository<Company>().FirstOrDefaultAsync(c => c.CompanyID == id, ct);
         return company is null ? null : ToDto(company);
     }
