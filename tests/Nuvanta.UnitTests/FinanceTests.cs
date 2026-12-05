@@ -254,7 +254,7 @@ public class FinanceTests
         Assert.Equal("INVALID_STATE", (await approver.RefundAsync(pending, new RefundPaymentDto("not paid yet"))).ErrorCode);
         Assert.Equal("MAKER_CANNOT_APPROVE", (await Payments(uow, user).RefundAsync(paid, new RefundPaymentDto("my own payment"))).ErrorCode);
         Assert.Equal("Paid", uow.Set<Payment>().Single(p => p.PaymentID == paid).Status);
-        Assert.Empty(uow.Set<LedgerEntry>().Where(e => e.SourceType == "PaymentRefund"));
+        Assert.DoesNotContain(uow.Set<LedgerEntry>(), e => e.SourceType == "PaymentRefund");
     }
 
     [Fact]
