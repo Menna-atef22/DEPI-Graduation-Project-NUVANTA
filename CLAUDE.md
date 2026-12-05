@@ -103,7 +103,7 @@ dotnet user-secrets set "Auth:DevSeedPassword" "<dev password>" --project backen
 - **Server-side authorization on every endpoint.** Hiding a button in the UI is not security.
 - **Never trust client-supplied identity.** `UserId`, `CompanyId`, `DepartmentId` come from the JWT
   via `ICurrentUserService` — not from the query string or request body.
-- **Data scope:** a user only sees records in their scope (company / department / own / assigned warehouse).
+- **Data scope:** a user only sees records in their scope (company / department / own / assigned warehouse). Enforced through `IDataScopeService`; the per-module rules are in `Documents/DataScope_Matrix.md`.
   Company A must never read Company B's data even if it knows the ID.
 - **Maker–Checker:** whoever creates/submits a financial request can never approve it →
   HTTP 403 with code `MAKER_CANNOT_APPROVE`.

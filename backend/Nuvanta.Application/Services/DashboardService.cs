@@ -13,12 +13,14 @@ namespace Nuvanta.Application.Services
         private readonly IUnitOfWork _uow;
         private readonly IBudgetServices _budgets;
         private readonly IPurchaseRequestService _requests;
+        private readonly Nuvanta.Application.Common.Security.IDataScopeService _scope;
 
-        public DashboardService(IUnitOfWork uow, IBudgetServices budgets, IPurchaseRequestService requests)
+        public DashboardService(IUnitOfWork uow, IBudgetServices budgets, IPurchaseRequestService requests, Nuvanta.Application.Common.Security.IDataScopeService scope)
         {
             _uow = uow;
             _budgets = budgets;
             _requests = requests;
+            _scope = scope;
         }
 
         public async Task<DashboardBudgetDto?> GetBudgetAsync(int companyId, int? financialPeriodId, CancellationToken ct = default)
@@ -32,10 +34,12 @@ namespace Nuvanta.Application.Services
                      && (financialPeriodId == null || b.FinancialPeriodID == financialPeriodId), ct);
 
             decimal approved = 0, planned = 0, committed = 0, spent = 0, available = 0;
+            var visibleBudgets = 0;
             foreach (var budget in budgets)
             {
-                var summary = await _budgets.GetSummaryAsync(budget.BudgetID, ct);
+                var summary = await _budgets.GetSummaryAsync(budget.BudgetID, ct);   // null when the budget is outside the caller's scope
                 if (summary is null) continue;
+                visibleBudgets++;
 
                 approved += summary.ApprovedAmount;
                 planned += summary.PlannedAmount;
@@ -57,7 +61,7 @@ namespace Nuvanta.Application.Services
             }
 
             return new DashboardBudgetDto(
-                companyId, company.CurrencyCode, budgets.Count,
+                companyId, company.CurrencyCode, visibleBudgets,
                 approved, planned, committed, spent, available, departments);
         }
 
@@ -101,17 +105,25 @@ namespace Nuvanta.Application.Services
         {
             if (!await CompanyExistsAsync(companyId, ct)) return null;
 
-            var requests = await _uow.Repository<PurchaseRequest>().FindAsync(r => r.CompanyID == companyId, ct);
-            var orders = await _uow.Repository<PurchaseOrder>().FindAsync(o => o.CompanyID == companyId, ct);
+            // The overview is shown to every signed-in user, so each figure follows what that user may see: requests by data scope,
+            // orders / invoices / payments / stock only for holders of the matching View permission (otherwise they read 0).
+            var scope = await _scope.GetAsync(ct);
+            var requests = (await _uow.Repository<PurchaseRequest>().FindAsync(r => r.CompanyID == companyId, ct))
+                .Where(r => scope.Allows(r.RequestedBy, r.DepartmentID)).ToList();
+            var orders = scope.HasAnyPermission("PO.View")
+                ? await _uow.Repository<PurchaseOrder>().FindAsync(o => o.CompanyID == companyId, ct)
+                : new List<PurchaseOrder>();
+            var seesInvoices = scope.HasAnyPermission("Invoice.View");
+            var seesPayments = scope.HasAnyPermission("Payment.View");
 
             // unpaid invoices = invoices that still have an amount left after the completed payments
-            var invoices = await _uow.Repository<SupplierInvoice>()
+            var invoices = !seesInvoices ? new List<SupplierInvoice>() : await _uow.Repository<SupplierInvoice>()
                 .FindAsync(i => i.CompanyID == companyId && i.Status != "Cancelled", ct);
             var invoiceIds = invoices.Select(i => i.SupplierInvoiceID).ToList();
             var allocations = await _uow.Repository<PaymentAllocation>()
                 .FindAsync(a => invoiceIds.Contains(a.SupplierInvoiceID), ct);
 
-            var completedPayments = await _uow.Repository<Payment>()
+            var completedPayments = !seesPayments ? new List<Payment>() : await _uow.Repository<Payment>()
                 .FindAsync(p => p.CompanyID == companyId && p.Status == "Completed", ct);
             var completedIds = completedPayments.Select(p => p.PaymentID).ToHashSet();
 
@@ -126,7 +138,7 @@ namespace Nuvanta.Application.Services
                 .ToList();
 
             // low stock = total on hand (all warehouses) is at or below the item's minimum
-            var items = await _uow.Repository<InventoryItem>().FindAsync(i => i.CompanyID == companyId && i.IsActive, ct);
+            var items = !scope.HasAnyPermission("Inventory.View") ? new List<InventoryItem>() : await _uow.Repository<InventoryItem>().FindAsync(i => i.CompanyID == companyId && i.IsActive, ct);
             var itemIds = items.Select(i => i.ItemID).ToList();
             var balances = await _uow.Repository<InventoryBalance>().FindAsync(b => itemIds.Contains(b.ItemID), ct);
             var onHandByItem = balances

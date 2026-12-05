@@ -23,7 +23,9 @@ namespace Nuvanta.Application.Services
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
         private readonly Nuvanta.Application.Interfaces.INotificationService _notifications;
 
-        public PurchaseRequestService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications) { _uow = uow; _currentUser = currentUser; _notifications = notifications; }
+        private readonly Nuvanta.Application.Common.Security.IDataScopeService _scope;
+
+        public PurchaseRequestService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications, Nuvanta.Application.Common.Security.IDataScopeService scope) { _uow = uow; _currentUser = currentUser; _notifications = notifications; _scope = scope; }
 
         public async Task<GenericResult<PurchaseRequestDetailDto>> CreateAsync(CreatePurchaseRequestDto dto, CancellationToken ct = default)
         {
@@ -68,6 +70,7 @@ namespace Nuvanta.Application.Services
             if (request is null)
                 return null;
             if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, request.CompanyID)) return null;
+            if (!await IsVisibleAsync(request, ct)) return null;   // outside the caller's data scope looks like a missing record
 
             var items = await _uow.Repository<PurchaseRequestItem>().FindAsync(i => i.PurchaseRequestID == id, ct);
             var itemDtos = items.Select(ToItemDto).ToList();
@@ -109,6 +112,7 @@ namespace Nuvanta.Application.Services
                 && (fromDate == null || r.RequestDate >= fromDate)
                 && (toExclusive == null || r.RequestDate < toExclusive), ct
                 );
+            requests = await ApplyScopeAsync(requests, ct);
             var pagedRequests = requests
                 .OrderByDescending(r => r.RequestDate)
                 .Skip((page - 1) * pageSize)
@@ -298,6 +302,39 @@ namespace Nuvanta.Application.Services
 
 
         //HELPER
+
+        // ---- data scope: who may see which request ----
+        // Own: my requests. Department: my department(s) too. Company / All: everything of the company.
+        // Whatever the scope, a person always sees the requests they must approve or have approved, and procurement
+        // (PO.Manage) sees the Approved requests of every department because those are what it turns into orders.
+        private async Task<HashSet<int>> ApproverRequestIdsAsync(int userId, CancellationToken ct)
+        {
+            var roleIds = (await _uow.Repository<UserRole>().FindAsync(ur => ur.UserID == userId, ct)).Select(ur => ur.RoleID).ToList();
+            var steps = await _uow.Repository<ApprovalStep>().FindAsync(
+                s => s.AssignedTo == userId || (s.AssignedTo == null && s.RequiredRoleID != null && roleIds.Contains(s.RequiredRoleID.Value)), ct);
+            var approvalIds = steps.Select(s => s.ApprovalRequestID).Distinct().ToList();
+            var approvals = await _uow.Repository<ApprovalRequest>().FindAsync(a => approvalIds.Contains(a.ApprovalRequestID) && a.EntityType == EntityType, ct);
+            return approvals.Select(a => a.EntityID).ToHashSet();
+        }
+
+        private static bool ProcurementSees(Nuvanta.Application.Common.Security.DataScope scope, PurchaseRequest r)
+            => r.Status == "Approved" && scope.HasAnyPermission("PO.Manage");
+
+        private async Task<bool> IsVisibleAsync(PurchaseRequest request, CancellationToken ct)
+        {
+            var scope = await _scope.GetAsync(ct);
+            if (scope.Allows(request.RequestedBy, request.DepartmentID) || ProcurementSees(scope, request)) return true;
+            return (await ApproverRequestIdsAsync(scope.UserId, ct)).Contains(request.PurchaseRequestID);
+        }
+
+        private async Task<IReadOnlyList<PurchaseRequest>> ApplyScopeAsync(IReadOnlyList<PurchaseRequest> requests, CancellationToken ct)
+        {
+            var scope = await _scope.GetAsync(ct);
+            if (scope.SeesWholeCompany) return requests;
+            var approverOf = await ApproverRequestIdsAsync(scope.UserId, ct);
+            return requests.Where(r => scope.Allows(r.RequestedBy, r.DepartmentID) || ProcurementSees(scope, r) || approverOf.Contains(r.PurchaseRequestID)).ToList();
+        }
+
         private async Task<string?> ValidateAsync(
            int companyId, int departmentId, int budgetId, int? costCenterId, string justification,
            IReadOnlyList<PurchaseRequestItemInputDto>? items, CancellationToken ct)

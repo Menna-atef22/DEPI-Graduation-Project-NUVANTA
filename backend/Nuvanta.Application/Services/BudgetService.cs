@@ -18,7 +18,21 @@ namespace Nuvanta.Application.Interfaces
         private const string Approved = "Approved";
         private const string Rejected = "Rejected";
 
-        public BudgetService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
+        private readonly Nuvanta.Application.Common.Security.IDataScopeService _scope;
+
+        public BudgetService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Common.Security.IDataScopeService scope) { _uow = uow; _currentUser = currentUser; _scope = scope; }
+
+        // Data scope: people who build or approve budgets (Budget.Create / Budget.Approve) and Company / All scope see every
+        // budget. Everyone else sees only the budgets that give their own department(s) an allocation, and only those allocations:
+        // the other departments' amounts (and the budget's overall total) are not theirs to see.
+        private async Task<bool> SeesAllBudgetsAsync(CancellationToken ct)
+        {
+            var scope = await _scope.GetAsync(ct);
+            return scope.SeesWholeCompany || scope.HasAnyPermission("Budget.Create", "Budget.Approve");
+        }
+
+        private static bool Mine(Nuvanta.Application.Common.Security.DataScope scope, BudgetAllocation a)
+            => a.DepartmentID is { } d && scope.DepartmentIds.Contains(d);
         public async Task<IReadOnlyList<FinancialPeriodDto>> GetPeriodsAsync(CancellationToken ct = default)
         {
             var companyId = _currentUser.CompanyId;
@@ -51,9 +65,17 @@ namespace Nuvanta.Application.Interfaces
             if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID)) return null;
 
             var allocations = await _uow.Repository<BudgetAllocation>().FindAsync(a => a.BudgetID == budgetId, ct);
+            var dto = ToDto(budget);
+            if (!await SeesAllBudgetsAsync(ct))
+            {
+                var scope = await _scope.GetAsync(ct);
+                allocations = allocations.Where(a => Mine(scope, a)).ToList();
+                if (allocations.Count == 0) return null;
+                dto = dto with { TotalAmount = allocations.Sum(a => a.AllocatedAmount) };
+            }
             var allocationDtos = allocations.Select(a => new BudgetAllocationDto(a.AllocationID, a.BudgetID, a.DepartmentID, a.CostCenterID, a.CategoryID, a.AllocatedAmount)).ToList();
 
-            return new BudgetDetailDto(ToDto(budget), allocationDtos, allocationDtos.Sum(a => a.AllocatedAmount));
+            return new BudgetDetailDto(dto, allocationDtos, allocationDtos.Sum(a => a.AllocatedAmount));
         }
 
         public async Task<PagedResult<BudgetDtos>> GetBudgetsByCompanyAsync(int companyId, int? financialPeriodId, string? status, int? departmentId, int page, int pageSize, CancellationToken ct = default)
@@ -71,11 +93,22 @@ namespace Nuvanta.Application.Interfaces
                 budgets = budgets.Where(b => budgetIds.Contains(b.BudgetID)).ToList();
             }
 
+            // what each budget shows its viewer: the full budget, or only the viewer's own departments' share
+            var share = new Dictionary<int, decimal>();
+            if (!await SeesAllBudgetsAsync(ct))
+            {
+                var scope = await _scope.GetAsync(ct);
+                var ids = budgets.Select(b => b.BudgetID).ToList();
+                var mine = (await _uow.Repository<BudgetAllocation>().FindAsync(a => ids.Contains(a.BudgetID), ct)).Where(a => Mine(scope, a)).ToList();
+                share = mine.GroupBy(a => a.BudgetID).ToDictionary(g => g.Key, g => g.Sum(a => a.AllocatedAmount));
+                budgets = budgets.Where(b => share.ContainsKey(b.BudgetID)).ToList();
+            }
+
             var items = budgets
                 .OrderByDescending(b => b.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(ToDto)
+                .Select(b => share.TryGetValue(b.BudgetID, out var part) ? ToDto(b) with { TotalAmount = part } : ToDto(b))
                 .ToList();
 
             return new PagedResult<BudgetDtos>(page, pageSize, budgets.Count, items);
@@ -259,15 +292,25 @@ namespace Nuvanta.Application.Interfaces
             if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, budget.CompanyID)) return null;
 
             var allocations = await _uow.Repository<BudgetAllocation>().FindAsync(a => a.BudgetID == id, ct);
+            var restricted = !await SeesAllBudgetsAsync(ct);
+            if (restricted)
+            {
+                var scope = await _scope.GetAsync(ct);
+                allocations = allocations.Where(a => Mine(scope, a)).ToList();
+                if (allocations.Count == 0) return null;
+            }
             var allocationIds = allocations.Select(a => a.AllocationID).ToList();
 
             var reservations = await _uow.Repository<BudgetReservation>()
                 .FindAsync(r => allocationIds.Contains(r.AllocationID) && r.Status == "Reserved", ct);
 
-            var requests = await _uow.Repository<PurchaseRequest>().FindAsync(r => r.BudgetID == id, ct);
-            var paidByRequest = await GetPaidByRequestAsync(requests.Select(r => r.PurchaseRequestID).ToList(), ct);
+            // a restricted viewer's "spent" covers only the requests reserved against their own allocations
+            var requestIds = restricted
+                ? reservations.Select(r => r.PurchaseRequestID).Distinct().ToList()
+                : (await _uow.Repository<PurchaseRequest>().FindAsync(r => r.BudgetID == id, ct)).Select(r => r.PurchaseRequestID).ToList();
+            var paidByRequest = await GetPaidByRequestAsync(requestIds, ct);
 
-            var approved = budget.Status == Approved ? budget.TotalAmount : 0m;
+            var approved = budget.Status == Approved ? (restricted ? allocations.Sum(a => a.AllocatedAmount) : budget.TotalAmount) : 0m;
             var planned = allocations.Sum(a => a.AllocatedAmount);
             var spent = paidByRequest.Values.Sum();
             var committed = OutstandingCommitment(reservations, paidByRequest);
@@ -282,6 +325,7 @@ namespace Nuvanta.Application.Interfaces
             var department = await _uow.Repository<Department>().FirstOrDefaultAsync(d => d.DepartmentID == departmentId, ct);
             if (department is null) return null;
             if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, department.CompanyID)) return null;
+            if (!await SeesAllBudgetsAsync(ct) && !(await _scope.GetAsync(ct)).DepartmentIds.Contains(departmentId)) return null;
 
             var allocations = await _uow.Repository<BudgetAllocation>().FindAsync(a => a.DepartmentID == departmentId, ct);
             var budgetIds = allocations.Select(a => a.BudgetID).Distinct().ToList();

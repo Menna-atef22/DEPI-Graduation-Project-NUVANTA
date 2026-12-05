@@ -70,7 +70,7 @@ public sealed class FakeUser : ICurrentUserService
     public int? UserId { get; set; }
     public int? CompanyId { get; set; } = 1;
     public int? BranchId => null;
-    public int? DepartmentId => null;
+    public int? DepartmentId { get; set; }
     public string? Email => null;
     public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
     public IReadOnlyList<string> Permissions { get; set; } = Array.Empty<string>();
@@ -98,4 +98,22 @@ public sealed class RecordingNotifications : INotificationService
     public Task<Nuvanta.Application.DTOs.PagedResult<NotificationDto>> GetMineAsync(bool unreadOnly, int page, int pageSize, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<int> CountUnreadAsync(CancellationToken ct = default) => throw new NotSupportedException();
     public Task<Nuvanta.Application.Services.Result> MarkReadAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
+}
+
+/// <summary>A data scope fixed by the test (the real one reads roles from the database).</summary>
+public sealed class FixedScope : Nuvanta.Application.Common.Security.IDataScopeService
+{
+    private readonly Nuvanta.Application.Common.Security.DataScope _scope;
+    public FixedScope(Nuvanta.Application.Common.Security.DataScope scope) => _scope = scope;
+    public Task<Nuvanta.Application.Common.Security.DataScope> GetAsync(CancellationToken ct = default) => Task.FromResult(_scope);
+}
+
+public static class Scopes
+{
+    public static FixedScope At(Nuvanta.Application.Common.Security.DataScopeLevel level, int userId, IEnumerable<int>? departments = null, params string[] permissions)
+        => new(new Nuvanta.Application.Common.Security.DataScope(level, userId, new HashSet<int>(departments ?? Array.Empty<int>()), permissions));
+
+    /// <summary>Company scope: sees every record of the company (what the older service tests assume).</summary>
+    public static FixedScope WholeCompany(int userId = 1, params string[] permissions)
+        => At(Nuvanta.Application.Common.Security.DataScopeLevel.Company, userId, null, permissions);
 }

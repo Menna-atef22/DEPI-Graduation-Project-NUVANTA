@@ -49,7 +49,7 @@ public class ApprovalWorkflowTests
     }
 
     private static PurchaseRequestService Service(InMemoryUnitOfWork uow, int userId, RecordingNotifications notes)
-        => new(uow, new FakeUser { UserId = userId, CompanyId = 1 }, notes);
+        => new(uow, new FakeUser { UserId = userId, CompanyId = 1 }, notes, Scopes.WholeCompany(userId));
 
     [Theory]
     [InlineData(10_000, 1)]

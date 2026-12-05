@@ -14,7 +14,7 @@ public class HierarchyServicesTests
     public async Task AssignManager_Rejects_Self_And_Circular_Chains()
     {
         var (uow, store) = CreateSeededUow();
-        var service = new UserManagementService(uow, new PasswordHasher<User>(), new FakeCurrentUser { CompanyId = 1 });
+        var service = new UserManagementService(uow, new PasswordHasher<User>(), new FakeCurrentUser { CompanyId = 1 }, Nuvanta.UnitTests.TestSupport.Scopes.WholeCompany());
 
         // Self-manager
         var selfResult = await service.AssignManagerAsync(2, new AssignManagerDto(2));
@@ -37,7 +37,7 @@ public class HierarchyServicesTests
     public async Task GetSubordinates_And_OrgHierarchy_Build_Expected_Tree()
     {
         var (uow, _) = CreateSeededUow();
-        var service = new UserManagementService(uow, new PasswordHasher<User>(), new FakeCurrentUser { CompanyId = 1 });
+        var service = new UserManagementService(uow, new PasswordHasher<User>(), new FakeCurrentUser { CompanyId = 1 }, Nuvanta.UnitTests.TestSupport.Scopes.WholeCompany());
 
         var directOnly = await service.GetSubordinatesAsync(1, includeIndirect: false);
         Assert.True(directOnly.IsSuccess);
@@ -66,7 +66,7 @@ public class HierarchyServicesTests
             CompanyId = 1,
             Roles = new[] { "Finance Manager" } // L3
         };
-        var service = new UserManagementService(uow, new PasswordHasher<User>(), caller);
+        var service = new UserManagementService(uow, new PasswordHasher<User>(), caller, Nuvanta.UnitTests.TestSupport.Scopes.WholeCompany());
 
         // Attempting to assign L1 CEO role (RoleID=2) from L3 Finance Manager caller must be Forbidden
         var result = await service.ReplaceRolesAsync(3, new ReplaceUserRolesDto(new[] { 2 }));
@@ -162,7 +162,7 @@ public class HierarchyServicesTests
         var update = await roles.UpdateRoleAsync(50, new UpdateRoleDto("Foreign", null, 5, null, false, "Own"));
         Assert.Equal("NOT_FOUND", update.ErrorCode);
 
-        var users = new UserManagementService(uow, new PasswordHasher<User>(), AdminCaller());
+        var users = new UserManagementService(uow, new PasswordHasher<User>(), AdminCaller(), Nuvanta.UnitTests.TestSupport.Scopes.WholeCompany());
         Assert.Null(await users.GetByIdAsync(60));
         var deactivate = await users.SetActiveAsync(60, false);
         Assert.Equal("NOT_FOUND", deactivate.ErrorCode);

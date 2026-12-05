@@ -49,6 +49,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>A client carrying a valid token with the given identity and permission claims.</summary>
+    /// <summary>Like <see cref="ClientFor(int,int,string[])"/> but with roles and a department, so the data scope applies.</summary>
+    public HttpClient ClientWithRole(int userId, int companyId, string role, int? departmentId, params string[] permissions)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token(userId, companyId, new[] { role }, departmentId, permissions));
+        return client;
+    }
+
     public HttpClient ClientFor(int userId, int companyId, params string[] permissions)
     {
         var client = CreateClient();
@@ -57,12 +65,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     }
 
     public static string Token(int userId, int companyId, params string[] permissions)
+        => Token(userId, companyId, null, null, permissions);
+
+    /// <summary>A token that also carries role names (they decide the data scope) and a department.</summary>
+    public static string Token(int userId, int companyId, string[]? roles, int? departmentId, params string[] permissions)
     {
         var claims = new List<Claim>
         {
             new("uid", userId.ToString()), new(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new("company_id", companyId.ToString()), new("email", $"u{userId}@test.com"),
         };
+        if (departmentId is not null) claims.Add(new Claim("department_id", departmentId.Value.ToString()));
+        claims.AddRange((roles ?? Array.Empty<string>()).Select(r => new Claim(ClaimTypes.Role, r)));
         claims.AddRange(permissions.Select(p => new Claim("permission", p)));
         var credentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtKey)), SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken("Nuvanta.API", "Nuvanta.Client", claims, expires: DateTime.UtcNow.AddMinutes(10), signingCredentials: credentials);

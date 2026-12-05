@@ -12,15 +12,18 @@ public sealed class UserManagementService : IUserManagementService
     private readonly IUnitOfWork _uow;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly ICurrentUserService _currentUser;
+    private readonly Nuvanta.Application.Common.Security.IDataScopeService _scope;
 
     public UserManagementService(
         IUnitOfWork uow,
         IPasswordHasher<User> passwordHasher,
-        ICurrentUserService currentUser)
+        ICurrentUserService currentUser,
+        Nuvanta.Application.Common.Security.IDataScopeService scope)
     {
         _uow = uow;
         _passwordHasher = passwordHasher;
         _currentUser = currentUser;
+        _scope = scope;
     }
 
     public async Task<PagedResult<UserListItemDto>> GetPagedAsync(
@@ -40,6 +43,10 @@ public sealed class UserManagementService : IUserManagementService
             ct,
             u => u.Department,
             u => u.ManagerUser);
+
+        // data scope: Own sees only themselves, Department the users of their department(s), Company / All everyone
+        var scope = await _scope.GetAsync(ct);
+        users = users.Where(u => scope.Allows(u.UserID, u.DepartmentID)).ToList();
 
         var userIds = users.Select(u => u.UserID).ToList();
         var userRoles = userIds.Count == 0
@@ -81,7 +88,17 @@ public sealed class UserManagementService : IUserManagementService
         return new PagedResult<UserListItemDto>(page, pageSize, ordered.Count, pageItems);
     }
 
+    /// <summary>Reading a user: company isolation plus the caller's data scope (outside it looks like a missing user).</summary>
     public async Task<UserDetailDto?> GetByIdAsync(int userId, CancellationToken ct = default)
+    {
+        var detail = await LoadDetailAsync(userId, ct);
+        if (detail is null) return null;
+        var scope = await _scope.GetAsync(ct);
+        return scope.Allows(userId, detail.DepartmentID) ? detail : null;
+    }
+
+    // company isolation only: used to answer an administrator's own change, which was already authorised
+    private async Task<UserDetailDto?> LoadDetailAsync(int userId, CancellationToken ct)
     {
         var user = await _uow.Repository<User>().FirstOrDefaultAsync(
             u => u.UserID == userId,
@@ -172,7 +189,7 @@ public sealed class UserManagementService : IUserManagementService
             return true;
         }, ct);
 
-        var created = await GetByIdAsync(user.UserID, ct);
+        var created = await LoadDetailAsync(user.UserID, ct);
         return GenericResult<UserDetailDto>.Success(created!);
     }
 
@@ -218,7 +235,7 @@ public sealed class UserManagementService : IUserManagementService
 
         await _uow.SaveChangesAsync(ct);
 
-        var updated = await GetByIdAsync(userId, ct);
+        var updated = await LoadDetailAsync(userId, ct);
         return GenericResult<UserDetailDto>.Success(updated!);
     }
 
@@ -236,7 +253,7 @@ public sealed class UserManagementService : IUserManagementService
         user.UpdatedAt = DateTime.UtcNow;
         await _uow.SaveChangesAsync(ct);
 
-        var updated = await GetByIdAsync(userId, ct);
+        var updated = await LoadDetailAsync(userId, ct);
         return GenericResult<UserDetailDto>.Success(updated!);
     }
 
@@ -280,7 +297,7 @@ public sealed class UserManagementService : IUserManagementService
             return true;
         }, ct);
 
-        var updated = await GetByIdAsync(userId, ct);
+        var updated = await LoadDetailAsync(userId, ct);
         return GenericResult<UserDetailDto>.Success(updated!);
     }
 
@@ -302,7 +319,7 @@ public sealed class UserManagementService : IUserManagementService
         user.UpdatedAt = DateTime.UtcNow;
         await _uow.SaveChangesAsync(ct);
 
-        var updated = await GetByIdAsync(userId, ct);
+        var updated = await LoadDetailAsync(userId, ct);
         return GenericResult<UserDetailDto>.Success(updated!);
     }
 
