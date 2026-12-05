@@ -1,5 +1,7 @@
 # Release notes: NUVANTA Phase 1 release candidate (2026-12-05)
 
+Documents: the Requirements Gathering, System Design, Implementation and ERD / Schema PDFs carry an addendum (stamped on page 1) that records what was added or changed after they were written; `Requirements_Traceability.md` lists the same additions.
+
 Stack: ASP.NET Core 10 Web API, EF Core 10, SQL Server; Angular 22; nginx; Docker Compose. Database scripts GROUP1 to GROUP20.
 
 ## What the release contains

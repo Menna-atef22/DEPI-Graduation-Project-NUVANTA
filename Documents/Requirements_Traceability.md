@@ -68,3 +68,35 @@ Priority: M Must, S Should, C Could. Test names are classes in `tests/` (U = `Nu
 | FR-AI-006 | S | Store AI recommendations with source and date | Partial | Alert reviews are stored; the alerts themselves are computed on demand |
 
 **Count (60):** Must 36 = 36 Done, none Partial, none Not built. Should 17 = 8 Done + 6 Partial + 3 Not built. Could 7 = 1 Partial + 6 Not built.
+
+## Additions beyond the requirements
+
+Built during implementation and not asked for by the 60 requirements. They are also recorded, with the same IDs, in the addendum of `NUVANTA_Requirements_Gathering.pdf`.
+
+| ID | Category | What was added | Where | Verified by |
+|---|---|---|---|---|
+| NFR-SEC-03 | Security | Account lockout: five failed sign-ins lock the account for 15 minutes (settings Auth:MaxFailedAttempts and Auth:LockoutMinutes). The answer never says whether the e-mail exists. | AuthService, GROUP15 (Users.FailedLoginCount, Users.LockoutEndUtc) | LoginLockoutTests |
+| NFR-SEC-04 | Security | Rate limiting: sign-in, forgot-password and reset-password share 10 requests a minute per client; the help assistant has its own limit. The answer is HTTP 429 with code RATE_LIMIT_EXCEEDED. | AuthenticationExtensions (AuthRateLimit, ChatRateLimit) | Seen in the Docker and browser runs; ChatTests |
+| NFR-SEC-05 | Security | Password reset by e-mail: generic answer for any address, single-use token that expires, a new request cancels the older ones, the link goes out by SMTP and opens on the address the user came from (anything not trusted falls back to App:PublicBaseUrl). The token is returned in the response only in Development. | AuthService, ResetLinkBase, SmtpEmailSender | PasswordResetTests, EmailRoutingTests, reset.e2e.ts |
+| NFR-SEC-06 | Security | Self-registration is switched off by default (Auth:AllowSelfRegistration); users are created by an administrator. | AuthService, appsettings | Default documented in Security_Checklist.md |
+| NFR-SEC-07 | Security | Browser and transport protections: Content-Security-Policy, HSTS, no-store on API answers, explicit CORS origins outside Development, forwarded headers trusted only behind nginx; errors are problem+json with code and traceId and no stack trace outside Development. | API middleware, nginx.conf | CacheHeadersTests, ForwardedHeadersTests |
+| NFR-AUD-02 | Auditability | Denied attempts are audited: an HTTP 403 is written as `<Controller>.<Action>`.Denied with the actor and time. Audit rows cannot be updated or deleted: a database trigger refuses both (GROUP16). | Audit filter, GROUP16 (TR_AuditLogs_Immutable) | DeniedAttemptsAuditTests, AuditInterceptorTests |
+| NFR-INT-02 | Financial integrity | Business rule: one active purchase order per purchase request (unique index); a second order for the same request is refused with CONFLICT. | GROUP15 (UX_PurchaseOrders_Request_Active) | Two simultaneous orders for one request on SQL Server: one wins |
+| FR-SYS-007 | Administration | Reference data management: API and Setup screen for items, warehouses, cash accounts, financial periods, expense categories, cost centers and the chart of accounts. Records in use are locked (currency and opening balance of an account with movements, period dates once budgets exist). | MasterDataService, MasterDataController, features/setup | MasterDataTests, setup.spec.ts |
+| FR-SYS-008 | Operations | Health: GET /api/v1/health for liveness, and database diagnostics (probes on every mapped table) for holders of the System.Health permission. | HealthController, DatabaseDiagnosticsService, GROUP15 | Docker start-up wait in CI |
+| FR-SYS-009 | Usability | In-app help assistant (the round ? button): answers from curated help text only, needs sign-in, rate limited; it does not read company data. | ChatController, features chat-panel, Documents/Chatbot_User_Guide.md | ChatTests, chat-panel.spec.ts |
+| NFR-OPS-01 | Deployment | Docker Compose stack: SQL Server, db-init (applies the SQL scripts in order, idempotent, waits for the server), the API, nginx serving the Angular app and proxying /api, and Mailpit as a local inbox. | docker-compose.yml, database/docker-init.sh, frontend/nginx.conf | CI job docker-stack; tests/smoke/*.py |
+| NFR-OPS-02 | Deployment | E-mail delivery without cost: every message lands in the Mailpit inbox (http://localhost:8025); real addresses are also relayed through the SMTP server given in MAIL_RELAY_* (for example Gmail with an App password). The seeded @advancedtech.com users never leave the machine. | EmailRouting, SmtpEmailSender, docker-compose.yml, .env.example | EmailRoutingTests, reset.e2e.ts |
+| NFR-TST-02 | Quality | Quality gates in CI: Release build with warnings as errors, ESLint with the Angular rules, Vitest, xUnit unit and HTTP integration tests, the real-database scenario and race checks, 22 Playwright browser tests, a scan for committed secrets. | .github/workflows/ci.yml, frontend/e2e, tests/smoke | CI runs on every push |
+| NFR-LOC-01 | Localisation | The company works in Egyptian pounds (EGP): the sample company is in Cairo and every amount carries its currency code. Budgets and cash accounts keep their own code. | GROUP19 and seeds in GROUP1 to GROUP7 | Tests, smoke scripts and seed data use EGP |
+| FR-AUT-008 | Authorization | Data scope also covers purchase orders, goods receipts, supplier invoices and payments: they follow the department of the request they came from, and holders of the function permission see the whole company. Documented per module in DataScope_Matrix.md. | RecordScope | RecordScopeTests, DataScopeApiTests |
+
+### Open items of the requirements document, answered
+
+| # | Open item | Answer |
+|---|---|---|
+| 1 | Type of company | A general trading and services company (the sample company Advanced Technology LLC). No manufacturing workflows in Phase 1. |
+| 2 | Single or multi-company | Single company in the first version. Company isolation is still enforced on every read and write, so a second company would not see the first. |
+| 3 | Users and data volume | Not fixed. Lists are paged in the database; tested with seed data and the scenario scripts. No load test was run, so the RTO / RPO and availability numbers stay open. |
+| 4 | Approval limits and Maker-Checker exceptions | Approval tiers at 50,000 and 250,000 (chain of approvers per tier, GROUP12). No Maker-Checker exception was implemented: the creator of a request, invoice or payment never approves it (MAKER_CANNOT_APPROVE). |
+| 5 | Arabic / English and supplier portal | Not in the first version: the interface is English and there is no supplier portal (FR-PRO-007). |

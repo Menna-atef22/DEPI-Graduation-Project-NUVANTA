@@ -1,6 +1,6 @@
 # NUVANTA — Project Status
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-05. The team PDFs (Requirements Gathering, System Design, Implementation, ERD, Schema) have an addendum with the additions and deviations; the same list is in `Requirements_Traceability.md` (section "Additions beyond the requirements").
 Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 217 unit + 62 HTTP integration (backend), 89 Vitest (frontend), 22 Playwright browser tests (against the Docker stack, in CI), all passing; ESLint clean.
 GROUP1–20 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
 
