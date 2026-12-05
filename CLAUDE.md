@@ -58,7 +58,7 @@ backend/
   Nuvanta.Infrastructure/        NuvantaDbContext, one Fluent API configuration per entity, repositories, JWT/CurrentUser services
   Nuvanta.API/                   controllers, middleware, Program.cs, Extensions/
 frontend/                        Angular app (features/, shared/components/, layout/, core/services/)
-database/                        SQL scripts NUVANTA_GROUP1..18_SQLSERVER.sql (run in order 1→18; all idempotent from GROUP9 on)
+database/                        SQL scripts NUVANTA_GROUP1..19_SQLSERVER.sql (run in order 1→19; all idempotent from GROUP9 on)
 tests/                           Nuvanta.UnitTests, Nuvanta.IntegrationTests
 Documents/                       all project documents (see section 6)
 ```

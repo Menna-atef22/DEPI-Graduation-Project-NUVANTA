@@ -20,7 +20,7 @@ maker–checker on approvals, idempotent payments, balanced and immutable ledger
 ```
 backend/    Nuvanta.Domain · Nuvanta.Application · Nuvanta.Infrastructure · Nuvanta.API   (layered, dependencies point inward)
 frontend/   Angular app (core/ auth + typed API, features/ pages, shared/ components, layout/)
-database/   SQL scripts NUVANTA_GROUP1..18_SQLSERVER.sql  (database-first, run in order)
+database/   SQL scripts NUVANTA_GROUP1..19_SQLSERVER.sql  (database-first, run in order)
 tests/      Nuvanta.UnitTests · Nuvanta.IntegrationTests
 Documents/  specifications, design documents and STATUS.md
 ```
@@ -33,9 +33,9 @@ Documents/  specifications, design documents and STATUS.md
 
 ## First-time setup
 
-1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP18` (SSMS, or `sqlcmd -S .\SQLEXPRESS -E -C -I -b -i <file>`; the `-I` flag is required). GROUP1 creates the
+1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP19` (SSMS, or `sqlcmd -S .\SQLEXPRESS -E -C -I -b -i <file>`; the `-I` flag is required). GROUP1 creates the
    `nuvanta` database. GROUP10 seeds the role hierarchy, permissions and demo users; GROUP11 adds finance constraints and the
-   notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md); GROUP13 adds the `rowversion` columns that stop two simultaneous approvals or payments from overspending (race conditions); GROUP14 adds the table that stores anomaly-alert reviews; GROUP15 adds login lockout columns, the one-active-order-per-request index and the `System.Health` permission; GROUP16 makes the audit log tamper-proof; GROUP17 renames payment status Completed to Paid; GROUP18 adds the attachment tables.
+   notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md); GROUP13 adds the `rowversion` columns that stop two simultaneous approvals or payments from overspending (race conditions); GROUP14 adds the table that stores anomaly-alert reviews; GROUP15 adds login lockout columns, the one-active-order-per-request index and the `System.Health` permission; GROUP16 makes the audit log tamper-proof; GROUP17 renames payment status Completed to Paid; GROUP18 adds the attachment tables; GROUP19 converts the currency from SAR to EGP.
 2. **Secrets** (the API refuses to start without the first two):
 
    ```bash
@@ -92,7 +92,7 @@ Tested on 2026-12-05 (Docker Engine 29 + Compose v5 inside WSL2 on Windows): all
 (`NUVANTA_BASE=http://localhost:8080/api/v1 NUVANTA_PASSWORD=<AUTH_DEV_SEED_PASSWORD> python -I tests/smoke/walkthrough.py`, which needs
 `ASPNETCORE_ENVIRONMENT=Development`). With `Production` (the default) Swagger is not mapped and the seeded demo logins are refused.
 
-Email (password reset): set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` and `APP_PUBLIC_BASE_URL` in `.env`
+Email (password reset): with the Docker stack the message goes to the bundled Mailpit inbox (free, local): open http://localhost:8025 to read it. To reach real inboxes for free, use Gmail SMTP with an App password (steps in `.env.example`). To use another provider set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` and `APP_PUBLIC_BASE_URL` in `.env`
 (see `.env.example`). Without `EMAIL_HOST` no email is sent, and "Forgot your password?" only works in Development, where the API also returns
 the token. Self-registration (`Auth__AllowSelfRegistration`) is off by default.
 

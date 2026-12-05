@@ -25,6 +25,13 @@ services:
     entrypoint: ["/bin/sh", "/scripts/docker-init.sh"]
     restart: "no"
 
+  mailpit:
+    image: axllent/mailpit:latest
+    environment:
+      MP_MAX_MESSAGES: "200"
+    ports:
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"   # the inbox, reachable from this machine only
+
   api:
     build:
       context: .
@@ -32,17 +39,20 @@ services:
     depends_on:
       db-init:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__DefaultConnection: "Server=db;Database=nuvanta;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       Jwt__Key: ${JWT_KEY:?set JWT_KEY in .env}
       # nginx is the only way in: trust its X-Forwarded-For so rate limits and the audit IP are per real client
       ForwardedHeaders__Enabled: "true"
-      # password-reset email: the link in the message points at App__PublicBaseUrl; leave Email__Host empty to send nothing
+      # password-reset email: the link in the message points at App__PublicBaseUrl.
+      # Default: the bundled Mailpit catcher (free, local inbox at http://localhost:8025). Set EMAIL_* in .env to use a real SMTP account instead.
       App__PublicBaseUrl: ${APP_PUBLIC_BASE_URL:-http://localhost:8080}
-      Email__Host: ${EMAIL_HOST:-}
-      Email__Port: ${EMAIL_PORT:-587}
-      Email__UseSsl: ${EMAIL_USE_SSL:-true}
+      Email__Host: ${EMAIL_HOST:-mailpit}
+      Email__Port: ${EMAIL_PORT:-1025}
+      Email__UseSsl: ${EMAIL_USE_SSL:-false}
       Email__User: ${EMAIL_USER:-}
       Email__Password: ${EMAIL_PASSWORD:-}
       Email__FromAddress: ${EMAIL_FROM:-no-reply@nuvanta.local}

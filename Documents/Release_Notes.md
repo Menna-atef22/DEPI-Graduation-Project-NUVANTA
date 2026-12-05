@@ -1,6 +1,6 @@
 # Release notes: NUVANTA Phase 1 release candidate (2026-12-05)
 
-Stack: ASP.NET Core 10 Web API, EF Core 10, SQL Server; Angular 22; nginx; Docker Compose. Database scripts GROUP1 to GROUP18.
+Stack: ASP.NET Core 10 Web API, EF Core 10, SQL Server; Angular 22; nginx; Docker Compose. Database scripts GROUP1 to GROUP19.
 
 ## What the release contains
 
@@ -21,7 +21,7 @@ Details and commits: `Defect_Register.md`.
 
 ## Database migration record for this release
 
-Apply GROUP15 to GROUP18 to any database that has GROUP1 to GROUP14 (GROUP17 renames Completed payments to Paid; GROUP18 adds the attachment tables). Nothing is dropped or rewritten.
+Apply GROUP15 to GROUP19 to any database that has GROUP1 to GROUP14 (GROUP17 renames Completed payments to Paid; GROUP18 adds the attachment tables, GROUP19 converts SAR to EGP). Nothing is dropped or rewritten.
 
 ## Known limitations
 
@@ -29,7 +29,7 @@ See `Defect_Register.md` (open items) and `Requirements_Traceability.md`. In sho
 
 ## Smoke-test report (2026-12-05)
 
-Run on the Docker stack through nginx (SQL Server in a container, clean database built by GROUP1 to GROUP18) and on a local SQL Server Express.
+Run on the Docker stack through nginx (SQL Server in a container, clean database built by GROUP1 to GROUP19) and on a local SQL Server Express.
 
 | Test | Result |
 |---|---|
@@ -43,6 +43,6 @@ Run on the Docker stack through nginx (SQL Server in a container, clean database
 | Cold start of the stack three times | Pass |
 | Production mode hides Swagger / OpenAPI | Pass (401 without a token) |
 
-Not run: a TLS-terminated deployment, a real SMTP provider (the email path was checked against a local SMTP receiver), a load test.
+Not run: a TLS-terminated deployment, a real SMTP provider such as Gmail (the email path is tested end to end against the bundled Mailpit receiver, including the single-use link), a load test.
 
 Release approver: ____________________   Operator: ____________________   Date: ____________
