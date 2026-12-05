@@ -1,8 +1,8 @@
 # NUVANTA — Project Status
 
 Last updated: 2026-12-05.
-Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 166 unit + 59 HTTP integration (backend), 68 Vitest (frontend), all passing.
-GROUP1–16 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
+Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 217 unit + 62 HTTP integration (backend), 89 Vitest (frontend), 22 Playwright browser tests (against the Docker stack, in CI), all passing; ESLint clean.
+GROUP1–20 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
 then record it here with the commit hash. Claude leads and does the git steps itself (user's decision, 2026-12-05; see CLAUDE.md).
@@ -83,18 +83,18 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 ### Remaining work (nothing here blocks the core flow)
 - [x] **R2 Docker** (2026-12-05): `docker compose up --build` builds all images, `db-init` applies GROUP1–14, the stack serves the SPA and the API through nginx, `tests/smoke/walkthrough.py` passes against it (same numbers as the local run), Production hides Swagger. Found and fixed: `db-init` ran GROUP1 again after a restart because a failed schema check (SQL Server error 904 while its databases start) was read as "no schema" (it now retries until the check succeeds; 3 cold starts in a row verified); a CRLF `docker-init.sh` kills `db-init` (the committed file is LF; only a working copy rewritten on Windows broke). Docker Engine runs in a separate WSL2 distro `nuvanta-docker` on `D:\wsl` because `C:` has little free space; it stops when no WSL session is open (see README).
-- [ ] **R4 Not built (not in the core spec):** Excel/PDF export (reports export CSV), attachments, budget transfers, period close. (AI forecasting and anomaly review are done as rule-based insights, see Done.)
-- [ ] **R5 Frontend e2e** (Playwright): postponed by decision.
+- [ ] **R4 Not built (Should / Could, listed in `Defect_Register.md` O-09):** PDF / native Excel export (reports export CSV), budget transfers, period close, stock issue / transfer, approval delegation, session list, low-stock and budget-threshold notifications.
+- [x] **R5 Frontend e2e** (Playwright, 22 tests, in the `docker-stack` CI job): sign-in, role menus, role dashboards, request journey with attachment, forgot password through the Mailpit inbox.
 
 ---
 
 ## Requirements check against the documents (2026-12-05)
 
-The full matrix is `Documents/Requirements_Traceability.md` (60 requirements: Must 36 = 30 Done + 6 Partial; Should 17 = 7 Done + 6 Partial + 4 Not built; Could 7 = 1 Partial + 6 Not built). All 63 endpoints of the core API specification exist; every endpoint refuses no token and no permission (test over all 123 endpoints); measured coverage of financial / workflow / permission logic 82.5% (target 70%); slowest API call 50 ms; the UI works at phone width.
+The full matrix is `Documents/Requirements_Traceability.md` (60 requirements: Must 36 = 36 Done; Should 17 = 8 Done + 6 Partial + 3 Not built; Could 7 = 1 Partial + 6 Not built). All 63 endpoints of the core API specification exist; every endpoint refuses no token and no permission (test over all 123 endpoints); measured coverage of financial / workflow / permission logic 82.5% (target 70%); slowest API call 50 ms; the UI works at phone width.
 
 Fixed after the first comparison: audit log with old and new values, denied attempts audited, rows protected from UPDATE / DELETE (GROUP16); Planned / Committed / Spent / Available per allocation; the budget-check message with amounts; reference data management (items, warehouses, cash accounts, periods, expense categories, cost centers, chart of accounts: API and Setup screen); expense category picker; no-store API answers, HSTS, explicit CORS origins; Stage 8 / 9 documents (`Test_Plan_and_Report.md`, `Security_Checklist.md`, `Defect_Register.md`, `Deployment_Guide.md`, `Release_Notes.md`); Docker end-to-end job in CI.
 
-Still not met (all listed with a decision in `Defect_Register.md`): attachments (FR-REQ-001, FR-PAY-003); payment statuses Processing and Refunded (FR-PAY-001); opening cash on the budget (FR-BUD-001); full data scope on every module (warehouse users see all warehouses); separate role dashboards; browser end-to-end tests (Playwright, postponed) and `npm run lint`; Should / Could features (budget transfers, period close, stock issue and transfer, delegation, PDF / Excel, session list, low-stock and budget-threshold notifications).
+Still not met (all Should / Could, each with a decision in `Defect_Register.md`): budget transfers, period close, stock issue / transfer, delegation, PDF / native Excel export, session list, low-stock and budget-threshold notifications; warehouse users see every warehouse (needs `UserWarehouses`).
 
 ## Decisions (confirmed by the user, 2026-12-05)
 - Approval tiers: ≤ 50,000 direct manager; ≤ 250,000 + CFO; above + CEO. Editable via `/api/v1/approval-rules`.
