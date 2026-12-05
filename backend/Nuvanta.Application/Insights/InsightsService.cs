@@ -127,7 +127,7 @@ public sealed class InsightsService : IInsightsService
     private async Task<IEnumerable<RawAlert>> LargePaymentsAsync(int companyId, CancellationToken ct)
     {
         var payments = (await _uow.Repository<Payment>().FindAsync(p => p.CompanyID == companyId && p.SupplierID != null
-            && p.Status != PaymentStatuses.Failed, ct)).OrderBy(p => p.PaymentDate).ThenBy(p => p.PaymentID).ToList();
+            && p.Status != PaymentStatuses.Failed && p.Status != PaymentStatuses.Refunded, ct)).OrderBy(p => p.PaymentDate).ThenBy(p => p.PaymentID).ToList();
 
         var alerts = new List<RawAlert>();
         foreach (var p in payments)

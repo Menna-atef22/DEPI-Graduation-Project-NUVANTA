@@ -17,7 +17,7 @@ public class InsightsTests
         return (new InsightsService(uow, user, dashboard ?? new StubDashboard(null), Opts.Of(new InsightSettings())), uow, user);
     }
 
-    private static Payment Pay(int id, decimal amount, int daysAgo, int supplier = 1, string status = "Completed", int company = 1) => new()
+    private static Payment Pay(int id, decimal amount, int daysAgo, int supplier = 1, string status = "Paid", int company = 1) => new()
     {
         PaymentID = id, CompanyID = company, SupplierID = supplier, Amount = amount, PaymentDate = Now.AddDays(-daysAgo), Status = status,
         PaymentReference = "PAY-" + id, RecordedBy = 10, PaymentMethod = "Sandbox"

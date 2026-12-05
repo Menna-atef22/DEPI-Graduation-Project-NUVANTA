@@ -1,6 +1,6 @@
 <app-page-header title="Payments" subtitle="Phase 1 records sandbox payments and externally completed transfers; no real money moves.">
   <select [(ngModel)]="status" (change)="load(1)" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Filter by status">
-    <option value="">All statuses</option><option>Pending</option><option>Completed</option><option>Failed</option>
+    <option value="">All statuses</option><option>Pending</option><option>Processing</option><option>Paid</option><option>Failed</option><option>Refunded</option>
   </select>
   @if (canRecord()) {
     <button type="button" (click)="showCreate.set(!showCreate())" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">New payment</button>
@@ -89,7 +89,7 @@
       }
     </ul>
 
-    @if (d.payment.status === 'Pending') {
+    @if (d.payment.status === 'Pending' || d.payment.status === 'Processing') {
       @if (canApprove() && !isMine()) {
         <div class="mt-5 grid gap-2 border-t border-slate-100 pt-4 md:grid-cols-4">
           <select [(ngModel)]="confirm.cashAccountID" name="cash" class="rounded-lg border border-slate-200 px-3 py-2 text-sm" aria-label="Cash account">
@@ -103,12 +103,26 @@
       } @else if (isMine()) {
         <p class="mt-5 border-t border-slate-100 pt-4 text-sm text-slate-500">You recorded this payment, so someone else must confirm it.</p>
       }
+      @if ((canRecord() || canApprove()) && d.payment.status === 'Pending') {
+        <div class="mt-3">
+          <button type="button" (click)="doProcess()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Mark as processing</button>
+          <span class="ml-2 text-xs text-slate-500">Use when the transfer has gone to the bank and the outcome is not known yet.</span>
+        </div>
+      }
       @if (canRecord() || canApprove()) {
         <div class="mt-3 flex flex-wrap items-center gap-2">
           <input [(ngModel)]="failReason" name="fail" placeholder="Reason the payment failed" class="min-w-72 rounded-lg border border-slate-200 px-3 py-2 text-sm">
           <button type="button" (click)="doFail()" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Mark as failed</button>
         </div>
       }
+    }
+
+    @if (d.payment.status === 'Paid' && canApprove() && !isMine()) {
+      <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+        <input [(ngModel)]="refundReason" name="refund" placeholder="Reason for the refund" class="min-w-72 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+        <button type="button" (click)="doRefund()" class="rounded-lg border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Refund payment</button>
+        <span class="text-xs text-slate-500">Reverses the ledger entry and the cash movement and makes the invoices payable again.</span>
+      </div>
     }
   </section>
 }

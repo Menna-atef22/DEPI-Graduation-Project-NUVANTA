@@ -147,13 +147,114 @@ public class FinanceTests
 
         Assert.True(first.IsSuccess);
         Assert.True(second.IsSuccess);
-        Assert.Equal("Completed", uow.Set<Payment>().Single().Status);
+        Assert.Equal("Paid", uow.Set<Payment>().Single().Status);
         Assert.Equal("Paid", uow.Set<SupplierInvoice>().Single().Status);
         Assert.Single(uow.Set<CashTransaction>());
         Assert.Equal(2, uow.Set<LedgerEntry>().Count); // invoice entry + payment entry, no duplicate
         Assert.Single(uow.Set<LedgerEntry>(), e => e.SourceType == "Payment");
         var lines = uow.Set<LedgerEntryLine>();
         Assert.Equal(lines.Sum(l => l.DebitAmount), lines.Sum(l => l.CreditAmount));
+    }
+
+    // ---------- Processing and Refunded (FR-PAY-001) ----------
+    private static async Task<int> PaidPayment(InMemoryUnitOfWork uow, FakeUser recorder, int invoiceId, decimal amount, string reference)
+    {
+        var created = await Payments(uow, recorder).CreateAsync(new CreatePaymentDto(1, "Sandbox", null, reference, null, new[] { new PaymentAllocationInputDto(invoiceId, amount) }));
+        var id = created.Value!.Payment.PaymentID;
+        Assert.True((await Payments(uow, new FakeUser { UserId = Approver, CompanyId = 1 }).ConfirmAsync(id, new ConfirmPaymentDto(1, "REF-" + reference, null))).IsSuccess);
+        return id;
+    }
+
+    [Fact]
+    public async Task A_pending_payment_can_be_marked_processing_then_confirmed_or_failed_and_still_blocks_over_allocation()
+    {
+        var (uow, user) = Seed();
+        var invoiceId = await MatchedInvoice(uow, user);
+        var payments = Payments(uow, user);
+        var id = (await payments.CreateAsync(new CreatePaymentDto(1, "Sandbox", null, "PAY-1", null, new[] { new PaymentAllocationInputDto(invoiceId, 700m) }))).Value!.Payment.PaymentID;
+
+        Assert.Equal("Processing", (await payments.ProcessAsync(id)).Value!.Payment.Status);
+        Assert.Equal("Processing", (await payments.ProcessAsync(id)).Value!.Payment.Status);   // repeating changes nothing
+
+        // a payment on its way still counts against the invoice balance
+        var second = await payments.CreateAsync(new CreatePaymentDto(1, "Sandbox", null, "PAY-2", null, new[] { new PaymentAllocationInputDto(invoiceId, 400m) }));
+        Assert.Equal("OVERPAYMENT", second.ErrorCode);
+
+        var confirmed = await Payments(uow, new FakeUser { UserId = Approver, CompanyId = 1 }).ConfirmAsync(id, new ConfirmPaymentDto(1, null, null));
+        Assert.Equal("Paid", confirmed.Value!.Payment.Status);
+        Assert.Equal("INVALID_STATE", (await payments.ProcessAsync(id)).ErrorCode);               // a Paid payment is past processing
+    }
+
+    [Fact]
+    public async Task A_processing_payment_that_fails_leaves_the_invoice_unpaid()
+    {
+        var (uow, user) = Seed();
+        var invoiceId = await MatchedInvoice(uow, user);
+        var payments = Payments(uow, user);
+        var id = (await payments.CreateAsync(new CreatePaymentDto(1, "Sandbox", null, "PAY-1", null, new[] { new PaymentAllocationInputDto(invoiceId, 1000m) }))).Value!.Payment.PaymentID;
+        await payments.ProcessAsync(id);
+
+        var failed = await payments.FailAsync(id, new FailPaymentDto("Bank rejected the transfer"));
+
+        Assert.Equal("Failed", failed.Value!.Payment.Status);
+        Assert.Equal("Matched", uow.Set<SupplierInvoice>().Single().Status);
+        Assert.Empty(uow.Set<CashTransaction>());
+    }
+
+    [Fact]
+    public async Task Refunding_a_paid_payment_reverses_ledger_cash_and_invoice_exactly_once()
+    {
+        var (uow, user) = Seed();
+        var invoiceId = await MatchedInvoice(uow, user);
+        var id = await PaidPayment(uow, user, invoiceId, 1000m, "PAY-1");
+        Assert.Equal("Paid", uow.Set<SupplierInvoice>().Single().Status);
+
+        var approver = Payments(uow, new FakeUser { UserId = Approver, CompanyId = 1 });
+        var refunded = await approver.RefundAsync(id, new RefundPaymentDto("Supplier credited us back"));
+        var again = await approver.RefundAsync(id, new RefundPaymentDto("Supplier credited us back"));
+
+        Assert.True(refunded.IsSuccess);
+        Assert.True(again.IsSuccess);                                                        // repeating is harmless
+        Assert.Equal("Refunded", uow.Set<Payment>().Single().Status);
+        Assert.Contains("Supplier credited us back", uow.Set<Payment>().Single().Notes);
+        Assert.Equal("Matched", uow.Set<SupplierInvoice>().Single().Status);                  // payable again
+        Assert.Equal(2, uow.Set<CashTransaction>().Count);                                   // the payment out and one refund in
+        Assert.Single(uow.Set<CashTransaction>(), c => c.TransactionType == "Incoming" && c.ReferenceNumber!.StartsWith("REFUND-"));
+        Assert.Single(uow.Set<LedgerEntry>(), e => e.SourceType == "PaymentRefund");         // one reversing entry, never two
+        var lines = uow.Set<LedgerEntryLine>();
+        Assert.Equal(lines.Sum(l => l.DebitAmount), lines.Sum(l => l.CreditAmount));         // the books still balance
+        // the invoice can be paid again after the refund
+        Assert.True((await Payments(uow, user).CreateAsync(new CreatePaymentDto(1, "Sandbox", null, "PAY-2", null, new[] { new PaymentAllocationInputDto(invoiceId, 1000m) }))).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Refunding_one_of_two_payments_leaves_the_invoice_partly_paid()
+    {
+        var (uow, user) = Seed();
+        var invoiceId = await MatchedInvoice(uow, user);
+        await PaidPayment(uow, user, invoiceId, 400m, "PAY-1");
+        var second = await PaidPayment(uow, user, invoiceId, 600m, "PAY-2");
+        Assert.Equal("Paid", uow.Set<SupplierInvoice>().Single().Status);
+
+        await Payments(uow, new FakeUser { UserId = Approver, CompanyId = 1 }).RefundAsync(second, new RefundPaymentDto("Wrong amount"));
+
+        Assert.Equal("PartiallyPaid", uow.Set<SupplierInvoice>().Single().Status);
+    }
+
+    [Fact]
+    public async Task A_refund_needs_a_reason_a_paid_payment_and_someone_other_than_the_recorder()
+    {
+        var (uow, user) = Seed();
+        var invoiceId = await MatchedInvoice(uow, user);
+        var pending = (await Payments(uow, user).CreateAsync(new CreatePaymentDto(1, "Sandbox", null, "PAY-0", null, new[] { new PaymentAllocationInputDto(invoiceId, 100m) }))).Value!.Payment.PaymentID;
+        var paid = await PaidPayment(uow, user, invoiceId, 500m, "PAY-1");
+        var approver = Payments(uow, new FakeUser { UserId = Approver, CompanyId = 1 });
+
+        Assert.Equal("VALIDATION", (await approver.RefundAsync(paid, new RefundPaymentDto("  "))).ErrorCode);
+        Assert.Equal("INVALID_STATE", (await approver.RefundAsync(pending, new RefundPaymentDto("not paid yet"))).ErrorCode);
+        Assert.Equal("MAKER_CANNOT_APPROVE", (await Payments(uow, user).RefundAsync(paid, new RefundPaymentDto("my own payment"))).ErrorCode);
+        Assert.Equal("Paid", uow.Set<Payment>().Single(p => p.PaymentID == paid).Status);
+        Assert.Empty(uow.Set<LedgerEntry>().Where(e => e.SourceType == "PaymentRefund"));
     }
 
     [Fact]

@@ -124,7 +124,7 @@ namespace Nuvanta.Application.Services
                 .FindAsync(a => invoiceIds.Contains(a.SupplierInvoiceID), ct);
 
             var completedPayments = !seesPayments ? new List<Payment>() : await _uow.Repository<Payment>()
-                .FindAsync(p => p.CompanyID == companyId && p.Status == "Completed", ct);
+                .FindAsync(p => p.CompanyID == companyId && p.Status == PaymentStatuses.Paid, ct);
             var completedIds = completedPayments.Select(p => p.PaymentID).ToHashSet();
 
             var paidByInvoice = allocations

@@ -38,6 +38,8 @@ public record ConfirmPaymentDto(int CashAccountID, string? TransactionReference,
 
 public record FailPaymentDto(string Reason);
 
+public record RefundPaymentDto(string Reason);
+
 public record PaymentDto(
     int PaymentID, int CompanyID, int? SupplierID, DateTime PaymentDate, decimal Amount, string PaymentMethod,
     string? ProviderName, string? ProviderTransactionID, string? PaymentReference, string? TransactionReference,

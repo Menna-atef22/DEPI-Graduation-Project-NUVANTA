@@ -28,7 +28,7 @@ public class AllocationFiguresTests
         uow.Set<SupplierInvoice>().Add(new SupplierInvoice { SupplierInvoiceID = 1, CompanyID = 1, SupplierID = 1, PurchaseOrderID = 1, InvoiceNumber = "I1", TotalAmount = 40000m, Status = "PartiallyPaid", CurrencyCode = "EGP" });
         uow.Set<Payment>().AddRange(new[]
         {
-            new Payment { PaymentID = 1, CompanyID = 1, Amount = 15000m, Status = "Completed" },
+            new Payment { PaymentID = 1, CompanyID = 1, Amount = 15000m, Status = "Paid" },
             new Payment { PaymentID = 2, CompanyID = 1, Amount = 3000m, Status = "Pending" },
         });
         uow.Set<PaymentAllocation>().AddRange(new[]

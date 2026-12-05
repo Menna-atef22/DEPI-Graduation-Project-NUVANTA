@@ -12,7 +12,7 @@ public sealed record AllocationFigure(decimal Planned, decimal Committed, decima
 /// <summary>The one place that works out what has been committed and spent, so budget screens and the submit-time check agree.</summary>
 public static class BudgetFigures
 {
-    /// <summary>Completed payments, summed per purchase request (request -> order -> invoice -> payment allocation).</summary>
+    /// <summary>Paid payments, summed per purchase request (request -> order -> invoice -> payment allocation).</summary>
     public static async Task<Dictionary<int, decimal>> PaidByRequestAsync(IUnitOfWork uow, List<int> requestIds, CancellationToken ct)
     {
         var paidByRequest = new Dictionary<int, decimal>();
@@ -31,7 +31,7 @@ public static class BudgetFigures
         var paymentIds = allocations.Select(a => a.PaymentID).Distinct().ToList();
 
         var completedPaymentIds = (await uow.Repository<Payment>()
-                .FindAsync(p => paymentIds.Contains(p.PaymentID) && p.Status == "Completed", ct))
+                .FindAsync(p => paymentIds.Contains(p.PaymentID) && p.Status == PaymentStatuses.Paid, ct))
             .Select(p => p.PaymentID)
             .ToHashSet();
 

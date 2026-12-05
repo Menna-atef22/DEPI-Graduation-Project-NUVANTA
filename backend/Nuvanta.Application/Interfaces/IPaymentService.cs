@@ -10,4 +10,6 @@ public interface IPaymentService
     Task<PaymentDetailDto?> GetDetailAsync(int id, CancellationToken ct = default);
     Task<GenericResult<PaymentDetailDto>> ConfirmAsync(int id, ConfirmPaymentDto dto, CancellationToken ct = default);
     Task<GenericResult<PaymentDetailDto>> FailAsync(int id, FailPaymentDto dto, CancellationToken ct = default);
+    Task<GenericResult<PaymentDetailDto>> ProcessAsync(int id, CancellationToken ct = default);
+    Task<GenericResult<PaymentDetailDto>> RefundAsync(int id, RefundPaymentDto dto, CancellationToken ct = default);
 }

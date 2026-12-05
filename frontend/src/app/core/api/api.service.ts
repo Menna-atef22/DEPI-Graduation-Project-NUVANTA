@@ -99,6 +99,8 @@ export class ApiService {
     return this.post<M.PaymentDetail>('/payments', p);
   }
   confirmPayment(id: number, c: { cashAccountID: number; transactionReference: string | null; providerTransactionID: string | null }) { return this.post<M.PaymentDetail>(`/payments/${id}/confirm`, c); }
+  processPayment(id: number) { return this.post<M.PaymentDetail>(`/payments/${id}/process`); }
+  refundPayment(id: number, reason: string) { return this.post<M.PaymentDetail>(`/payments/${id}/refund`, { reason }); }
   failPayment(id: number, reason: string) { return this.post<M.PaymentDetail>(`/payments/${id}/fail`, { reason }); }
   cashTransactions(q: Query) { return this.get<M.Paged<M.CashTransaction>>('/cash-transactions', q); }
   createCashTransaction(t: { cashAccountID: number; transactionType: string; amount: number; counterAccountID: number; referenceNumber: string | null; description: string | null; transactionDate: string | null }) { return this.post<M.CashTransaction>('/cash-transactions', t); }

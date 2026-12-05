@@ -126,7 +126,7 @@ public class DataScopeModuleTests
         });
         uow.Set<PurchaseOrder>().Add(new PurchaseOrder { PurchaseOrderID = 1, CompanyID = 1, SupplierID = 1, Status = "Issued" });
         uow.Set<SupplierInvoice>().Add(new SupplierInvoice { SupplierInvoiceID = 1, CompanyID = 1, SupplierID = 1, InvoiceNumber = "I1", TotalAmount = 700m, Status = "Matched", CurrencyCode = "EGP" });
-        uow.Set<Payment>().Add(new Payment { PaymentID = 1, CompanyID = 1, Amount = 300m, Status = "Completed" });
+        uow.Set<Payment>().Add(new Payment { PaymentID = 1, CompanyID = 1, Amount = 300m, Status = "Paid" });
         return new DashboardService(uow, null!, null!, scope);
     }
 

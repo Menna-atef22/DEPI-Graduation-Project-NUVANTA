@@ -31,7 +31,7 @@ public class ReportTests
             Invoice(6, 1, 999m, due: Today.AddDays(-5), status: "Cancelled"),    // cancelled: ignored
             Invoice(7, 9, 5000m, due: Today.AddDays(-5), company: 2),            // another company
         });
-        uow.Set<Payment>().Add(new Payment { PaymentID = 1, CompanyID = 1, Status = "Completed", Amount = 200m });
+        uow.Set<Payment>().Add(new Payment { PaymentID = 1, CompanyID = 1, Status = "Paid", Amount = 200m });
         uow.Set<PaymentAllocation>().Add(new PaymentAllocation { PaymentAllocationID = 1, PaymentID = 1, SupplierInvoiceID = 2, AllocatedAmount = 200m });
         return (new ReportService(uow, new FakeUser { UserId = 1, CompanyId = companyId }, new NoDashboard()), uow);
     }

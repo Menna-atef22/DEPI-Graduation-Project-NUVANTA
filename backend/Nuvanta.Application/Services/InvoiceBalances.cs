@@ -17,15 +17,17 @@ public static class InvoiceStatuses
 
 public static class PaymentStatuses
 {
-    public const string Pending = "Pending";
-    public const string Completed = "Completed";
-    public const string Failed = "Failed";
+    public const string Pending = "Pending";          // recorded, waiting for another person to confirm it
+    public const string Processing = "Processing";    // handed to the bank / provider, outcome not known yet
+    public const string Paid = "Paid";                // settled: spends budget, reaches cash and the ledger
+    public const string Failed = "Failed";            // never settled; the invoice stays unpaid
+    public const string Refunded = "Refunded";        // a Paid payment that was reversed
 }
 
-/// <summary>How much of each invoice has been settled. Only Completed payments settle an invoice.</summary>
+/// <summary>How much of each invoice has been settled. Only Paid payments settle an invoice.</summary>
 public static class InvoiceBalances
 {
-    /// <param name="includePending">also count Pending payments (used to stop two open payments from over-allocating an invoice)</param>
+    /// <param name="includePending">also count Pending and Processing payments (used to stop two open payments from over-allocating an invoice)</param>
     /// <param name="excludePaymentId">ignore this payment (when re-checking it at confirmation)</param>
     public static async Task<Dictionary<int, decimal>> AllocatedAsync(
         IUnitOfWork uow, IReadOnlyCollection<int> invoiceIds, bool includePending, int? excludePaymentId, CancellationToken ct)
@@ -42,8 +44,8 @@ public static class InvoiceBalances
         {
             if (allocation.PaymentID == excludePaymentId) continue;
             if (!payments.TryGetValue(allocation.PaymentID, out var payment)) continue;
-            var counts = payment.Status == PaymentStatuses.Completed
-                         || (includePending && payment.Status == PaymentStatuses.Pending);
+            var counts = payment.Status == PaymentStatuses.Paid
+                         || (includePending && payment.Status is PaymentStatuses.Pending or PaymentStatuses.Processing);
             if (counts) result[allocation.SupplierInvoiceID] += allocation.AllocatedAmount;
         }
         return result;

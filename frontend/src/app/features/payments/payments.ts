@@ -44,6 +44,7 @@ export class Payments {
   readonly detail = signal<PaymentDetail | null>(null);
   confirm = { cashAccountID: null as number | null, transactionReference: '', providerTransactionID: '' };
   failReason = '';
+  refundReason = '';
 
   readonly canRecord = computed(() => this.auth.hasPermission('Payment.Record'));
   readonly canApprove = computed(() => this.auth.hasPermission('Payment.Approve'));
@@ -122,6 +123,28 @@ export class Payments {
       providerTransactionID: this.confirm.providerTransactionID.trim() || null,
     }).subscribe({
       next: (res) => { this.detail.set(res); this.notice.set('Payment confirmed: invoices updated, cash recorded and the ledger posted.'); this.load(); },
+      error: (e) => this.error.set(errorMessage(e)),
+    });
+  }
+
+  doProcess(): void {
+    const d = this.detail();
+    if (!d) return;
+    this.error.set(''); this.notice.set('');
+    this.api.processPayment(d.payment.paymentID).subscribe({
+      next: (res) => { this.detail.set(res); this.notice.set('Payment marked as processing.'); this.load(); },
+      error: (e) => this.error.set(errorMessage(e)),
+    });
+  }
+
+  doRefund(): void {
+    const d = this.detail();
+    if (!d) return;
+    if (!this.refundReason.trim()) { this.error.set('Enter the reason for the refund.'); return; }
+    if (!confirm('Refund this payment? The ledger entry and the cash movement are reversed and the invoices become payable again.')) return;
+    this.error.set(''); this.notice.set('');
+    this.api.refundPayment(d.payment.paymentID, this.refundReason.trim()).subscribe({
+      next: (res) => { this.detail.set(res); this.refundReason = ''; this.notice.set('Payment refunded: ledger and cash reversed, the invoices are payable again.'); this.load(); },
       error: (e) => this.error.set(errorMessage(e)),
     });
   }

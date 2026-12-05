@@ -64,7 +64,7 @@ namespace Nuvanta.Application.Services
             var allocations = await _uow.Repository<PaymentAllocation>().FindAsync(a => invoiceIds.Contains(a.SupplierInvoiceID), ct);
             var paymentIds = allocations.Select(a => a.PaymentID).Distinct().ToList();
             var completedIds = (await _uow.Repository<Payment>()
-                    .FindAsync(p => paymentIds.Contains(p.PaymentID) && p.Status == "Completed", ct))
+                    .FindAsync(p => paymentIds.Contains(p.PaymentID) && p.Status == PaymentStatuses.Paid, ct))
                 .Select(p => p.PaymentID)
                 .ToHashSet();
             var paid = allocations.Where(a => completedIds.Contains(a.PaymentID)).Sum(a => a.AllocatedAmount);

@@ -16,7 +16,7 @@ export class StatusBadge {
   private readonly map: Record<string, string> = {
     Draft: StatusBadge.gray, Unpaid: StatusBadge.gray, Inactive: StatusBadge.gray, Cancelled: StatusBadge.gray,
     Submitted: StatusBadge.blue, PendingApproval: StatusBadge.yellow, Pending: StatusBadge.yellow, Returned: StatusBadge.yellow,
-    PartiallyPaid: StatusBadge.yellow, PartiallyReceived: StatusBadge.yellow, Mismatch: StatusBadge.red,
+    PartiallyPaid: StatusBadge.yellow, Processing: StatusBadge.blue, Refunded: StatusBadge.gray, PartiallyReceived: StatusBadge.yellow, Mismatch: StatusBadge.red,
     Approved: StatusBadge.green, Matched: StatusBadge.green, Paid: StatusBadge.green, Completed: StatusBadge.green,
     Active: StatusBadge.green, Issued: StatusBadge.blue, Received: StatusBadge.green, Posted: StatusBadge.green,
     Rejected: StatusBadge.red, Failed: StatusBadge.red, Overdue: StatusBadge.red,

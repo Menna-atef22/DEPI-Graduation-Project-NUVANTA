@@ -96,7 +96,7 @@ GO
 SET IDENTITY_INSERT dbo.Payments ON;
 INSERT INTO dbo.Payments (PaymentID, CompanyID, SupplierID, PaymentDate, Amount, PaymentMethod, ProviderName, Status, RecordedBy, Notes)
 VALUES
-    (1, 1, 1, N'2026-03-10', 15000.0000, N'Bank Transfer', N'Al Rajhi Bank', N'Completed', 1, N'Full invoice payment');
+    (1, 1, 1, N'2026-03-10', 15000.0000, N'Bank Transfer', N'Al Rajhi Bank', N'Paid', 1, N'Full invoice payment');
 SET IDENTITY_INSERT dbo.Payments OFF;
 GO
 

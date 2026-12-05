@@ -10,7 +10,7 @@ namespace Nuvanta.Application.Services;
 
 /// <summary>
 /// Phase 1 never moves real money: a payment is a sandbox simulation or the record of an externally completed
-/// transfer. Pending -> Completed | Failed. Only Completed payments settle invoices, spend budget and reach the ledger.
+/// transfer. Pending -> (Processing) -> Paid | Failed, and Paid -> Refunded. Only Paid payments settle invoices, spend budget and reach the ledger.
 /// </summary>
 public sealed class PaymentService : IPaymentService
 {
@@ -159,10 +159,10 @@ public sealed class PaymentService : IPaymentService
         if (payment is null || !_currentUser.IsInCompany(payment.CompanyID))
             return Fail("NOT_FOUND", "Payment not found.");
 
-        // idempotent: confirming an already completed payment returns it unchanged, it never settles twice
-        if (payment.Status == PaymentStatuses.Completed)
+        // idempotent: confirming an already paid payment returns it unchanged, it never settles twice
+        if (payment.Status == PaymentStatuses.Paid)
             return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);
-        if (payment.Status != PaymentStatuses.Pending)
+        if (payment.Status is not (PaymentStatuses.Pending or PaymentStatuses.Processing))
             return Fail("INVALID_STATE", $"A {payment.Status} payment cannot be confirmed.");
 
         if (payment.RecordedBy == UserId)
@@ -211,7 +211,7 @@ public sealed class PaymentService : IPaymentService
                 }, ct);
             if (!posted.IsSuccess) return posted;
 
-            payment.Status = PaymentStatuses.Completed;
+            payment.Status = PaymentStatuses.Paid;
             payment.PaymentDate = now;
             payment.TransactionReference = dto.TransactionReference?.Trim();
             payment.ProviderTransactionID = dto.ProviderTransactionID?.Trim();
@@ -259,8 +259,8 @@ public sealed class PaymentService : IPaymentService
             return Fail("NOT_FOUND", "Payment not found.");
         if (payment.Status == PaymentStatuses.Failed)
             return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);
-        if (payment.Status != PaymentStatuses.Pending)
-            return Fail("INVALID_STATE", "Only a Pending payment can be marked as failed.");
+        if (payment.Status is not (PaymentStatuses.Pending or PaymentStatuses.Processing))
+            return Fail("INVALID_STATE", "Only a Pending or Processing payment can be marked as failed.");
 
         // a failed attempt leaves the invoices unpaid: no settlement, no cash movement, no ledger entry
         payment.Status = PaymentStatuses.Failed;
@@ -268,6 +268,103 @@ public sealed class PaymentService : IPaymentService
         await _uow.SaveChangesAsync(ct);
         await _notifications.NotifyAsync(payment.CompanyID, new[] { payment.RecordedBy }, "PaymentFailed", "Payment failed",
             $"Payment {payment.PaymentReference} failed: {payment.FailureReason}", "Payment", id, ct);
+        return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);
+    }
+
+    /// <summary>Pending -> Processing: the transfer was handed to the bank or provider and its outcome is not known yet.</summary>
+    public async Task<GenericResult<PaymentDetailDto>> ProcessAsync(int id, CancellationToken ct = default)
+    {
+        var payment = await _uow.Repository<Payment>().GetByIdAsync(id, ct);
+        if (payment is null || !_currentUser.IsInCompany(payment.CompanyID))
+            return Fail("NOT_FOUND", "Payment not found.");
+        if (payment.Status == PaymentStatuses.Processing)
+            return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);
+        if (payment.Status != PaymentStatuses.Pending)
+            return Fail("INVALID_STATE", $"A {payment.Status} payment cannot be marked as processing.");
+
+        payment.Status = PaymentStatuses.Processing;
+        await _uow.SaveChangesAsync(ct);
+        return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);
+    }
+
+    /// <summary>
+    /// Reverses a Paid payment. In one transaction: a reversing journal entry (Dr cash / Cr payables), an incoming cash movement,
+    /// the invoices go back to what the remaining payments justify, and the payment becomes Refunded. Budget "spent" is derived from
+    /// Paid payments, so it drops and the amount becomes committed again by itself. The person who recorded the payment cannot refund it.
+    /// </summary>
+    public async Task<GenericResult<PaymentDetailDto>> RefundAsync(int id, RefundPaymentDto dto, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Reason))
+            return Fail("VALIDATION", "A refund reason is required.");
+
+        var payment = await _uow.Repository<Payment>().GetByIdAsync(id, ct);
+        if (payment is null || !_currentUser.IsInCompany(payment.CompanyID))
+            return Fail("NOT_FOUND", "Payment not found.");
+        if (payment.Status == PaymentStatuses.Refunded)
+            return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);   // idempotent
+        if (payment.Status != PaymentStatuses.Paid)
+            return Fail("INVALID_STATE", "Only a Paid payment can be refunded.");
+        if (payment.RecordedBy == UserId)
+            return Fail("MAKER_CANNOT_APPROVE", "The user who recorded a payment cannot refund it.");
+
+        var cash = await _uow.Repository<CashTransaction>().FirstOrDefaultAsync(c => c.PaymentID == id, ct);
+        var account = cash is null ? null : await _uow.Repository<CashAccount>().GetByIdAsync(cash.CashAccountID, ct);
+        if (cash is null || account is null)
+            return Fail("INVALID_STATE", "The payment has no cash movement to reverse.");
+
+        var allocations = await _uow.Repository<PaymentAllocation>().FindAsync(a => a.PaymentID == id, ct);
+        var invoiceIds = allocations.Select(a => a.SupplierInvoiceID).ToList();
+        var invoices = new Dictionary<int, SupplierInvoice>();
+        foreach (var invoiceId in invoiceIds)
+            if (await _uow.Repository<SupplierInvoice>().GetByIdAsync(invoiceId, ct) is { } tracked) invoices[invoiceId] = tracked;
+
+        var cashLedger = await _ledger.ResolveAccountIdAsync(payment.CompanyID, _settings.CashAccountCode, ct);
+        var payables = await _ledger.ResolveAccountIdAsync(payment.CompanyID, _settings.PayablesAccountCode, ct);
+        if (cashLedger is null || payables is null)
+            return Fail("ACCOUNT_NOT_CONFIGURED", "The cash or accounts-payable ledger account is not configured for this company.");
+
+        var now = DateTime.UtcNow;
+        var reason = dto.Reason.Trim();
+        var outcome = await _uow.ExecuteInTransactionAsync(async () =>
+        {
+            // the mirror image of the confirmation posting; a unique (source type, source id) keeps it from posting twice
+            var posted = await _ledger.PostAsync(payment.CompanyID, DateOnly.FromDateTime(now),
+                $"Refund of payment {payment.PaymentReference}", "PaymentRefund", id, account.CurrencyCode, UserId,
+                new[]
+                {
+                    new PostingLine(cashLedger.Value, payment.Amount, 0m, "Cash back in"),
+                    new PostingLine(payables.Value, 0m, payment.Amount, "Accounts payable owed again")
+                }, ct);
+            if (!posted.IsSuccess) return posted;
+
+            // what the invoices still have settled once this payment is not counted
+            var remaining = await InvoiceBalances.AllocatedAsync(_uow, invoiceIds, includePending: false, excludePaymentId: id, ct);
+            foreach (var (invoiceId, invoice) in invoices)
+                invoice.Status = remaining[invoiceId] >= invoice.TotalAmount ? InvoiceStatuses.Paid
+                    : remaining[invoiceId] > 0m ? InvoiceStatuses.PartiallyPaid : InvoiceStatuses.Matched;
+
+            var reference = $"REFUND-{payment.TransactionReference ?? payment.PaymentReference}";
+            await _uow.Repository<CashTransaction>().AddAsync(new CashTransaction
+            {
+                CashAccountID = account.CashAccountID,
+                TransactionDate = now,
+                TransactionType = "Incoming",
+                Amount = payment.Amount,
+                ReferenceNumber = reference.Length <= 100 ? reference : reference[..100],
+                Status = "Completed"
+            }, ct);
+
+            payment.Status = PaymentStatuses.Refunded;
+            payment.Notes = string.IsNullOrWhiteSpace(payment.Notes) ? $"Refunded: {reason}" : $"{payment.Notes} | Refunded: {reason}";
+            await _uow.SaveChangesAsync(ct);
+            return posted;
+        }, ct);
+
+        if (!outcome.IsSuccess)
+            return Fail(outcome.ErrorCode!, outcome.Error!);
+
+        await _notifications.NotifyAsync(payment.CompanyID, new[] { payment.RecordedBy }, "PaymentRefunded", "Payment refunded",
+            $"Payment {payment.PaymentReference} of {payment.Amount} was refunded: {reason}", "Payment", id, ct);
         return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);
     }
 

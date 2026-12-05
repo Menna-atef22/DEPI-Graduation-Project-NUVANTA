@@ -153,7 +153,7 @@ public class EndToEndWorkflowTests : IClassFixture<ApiFactory>
 
         var approver = As(PaymentApprover, "Payment.Approve", "Payment.View");
         var confirmed = await Ok(await approver.PostAsJsonAsync($"/api/v1/payments/{paymentId}/confirm", new { cashAccountID = 1 }));
-        Assert.Equal("Completed", confirmed.GetProperty("payment").GetProperty("status").GetString());
+        Assert.Equal("Paid", confirmed.GetProperty("payment").GetProperty("status").GetString());
         await Ok(await approver.PostAsJsonAsync($"/api/v1/payments/{paymentId}/confirm", new { cashAccountID = 1 }));
 
         // 7. Books and budget reflect it once: balanced ledger, one cash row, invoice paid, budget spent
