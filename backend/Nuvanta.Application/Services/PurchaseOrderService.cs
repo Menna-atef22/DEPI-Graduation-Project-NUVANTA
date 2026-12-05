@@ -18,7 +18,9 @@ namespace Nuvanta.Application.Services
         private readonly IUnitOfWork _uow;
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
         private readonly Nuvanta.Application.Interfaces.INotificationService _notifications;
-        public PurchaseOrderService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications) { _uow = uow; _currentUser = currentUser; _notifications = notifications; }
+        private readonly Nuvanta.Application.Common.Security.IRecordScope? _recordScope;
+        private static readonly string[] FullView = { "PO.Manage", "Receipt.Record", "Invoice.Manage" };
+        public PurchaseOrderService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications, Nuvanta.Application.Common.Security.IRecordScope? recordScope = null) { _uow = uow; _currentUser = currentUser; _notifications = notifications; _recordScope = recordScope; }
 
         public async Task<GenericResult<PurchaseOrderDetailDto>> CancelAsync(int id, CancelPurchaseOrderDto dto, CancellationToken ct = default)
         {
@@ -127,6 +129,7 @@ namespace Nuvanta.Application.Services
             var order = await _uow.Repository<PurchaseOrder>().FirstOrDefaultAsync(o => o.PurchaseOrderID == id, ct);
             if (order is null) return null;
             if (!Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, order.CompanyID)) return null;
+            if (_recordScope is not null && await _recordScope.VisibleOrderIdsAsync(order.CompanyID, FullView, ct) is { } visible && !visible.Contains(id)) return null;
 
             var supplier = await _uow.Repository<Supplier>().FirstOrDefaultAsync(s => s.SupplierID == order.SupplierID, ct);
             var lines = await _uow.Repository<PurchaseOrderItem>().FindAsync(l => l.PurchaseOrderID == id, ct);
@@ -156,8 +159,10 @@ namespace Nuvanta.Application.Services
 
         public async Task<PagedResult<DTOs.PurchaseOrderDto>> GetPagedAsync(int companyId, string? status, int? supplierId, int? purchaseRequestId, DateOnly? fromDate, DateOnly? toDate, int page, int pageSize, CancellationToken ct = default)
         {
+            var visible = _recordScope is null ? null : await _recordScope.VisibleOrderIdsAsync(companyId, FullView, ct);
             var result = await _uow.Repository<PurchaseOrder>().GetPageAsync(
             o => o.CompanyID == companyId
+                 && (visible == null || visible.Contains(o.PurchaseOrderID))
                  && (status == null || o.Status == status)
                  && (supplierId == null || o.SupplierID == supplierId)
                  && (purchaseRequestId == null || o.PurchaseRequestID == purchaseRequestId)

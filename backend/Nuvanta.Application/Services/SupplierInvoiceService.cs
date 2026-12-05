@@ -17,8 +17,12 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
     private readonly ILedgerPostingService _ledger;
     private readonly FinanceSettings _settings;
 
-    public SupplierInvoiceService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService ledger, IOptions<FinanceSettings> settings)
+    private readonly Nuvanta.Application.Common.Security.IRecordScope? _recordScope;
+    private static readonly string[] FullView = { "Invoice.Manage", "Invoice.Approve", "Payment.Record", "Payment.Approve" };
+
+    public SupplierInvoiceService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService ledger, IOptions<FinanceSettings> settings, Nuvanta.Application.Common.Security.IRecordScope? recordScope = null)
     {
+        _recordScope = recordScope;
         _uow = uow;
         _currentUser = currentUser;
         _ledger = ledger;
@@ -108,8 +112,10 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
         int? supplierId, string? status, DateOnly? dueBefore, int page, int pageSize, CancellationToken ct = default)
     {
         var companyId = CompanyId;
+        var visible = _recordScope is null ? null : await _recordScope.VisibleInvoiceIdsAsync(companyId, FullView, ct);
         var result = await _uow.Repository<SupplierInvoice>().GetPageAsync(
             i => i.CompanyID == companyId
+                 && (visible == null || visible.Contains(i.SupplierInvoiceID))
                  && (supplierId == null || i.SupplierID == supplierId)
                  && (status == null || i.Status == status)
                  && (dueBefore == null || (i.DueDate != null && i.DueDate <= dueBefore)),
@@ -126,6 +132,7 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
     {
         var invoice = await _uow.Repository<SupplierInvoice>().GetByIdAsync(id, ct);
         if (invoice is null || !_currentUser.IsInCompany(invoice.CompanyID)) return null;
+        if (_recordScope is not null && await _recordScope.VisibleInvoiceIdsAsync(invoice.CompanyID, FullView, ct) is { } visible && !visible.Contains(id)) return null;
 
         var lines = await _uow.Repository<SupplierInvoiceItem>().FindAsync(i => i.SupplierInvoiceID == id, ct);
         var paid = await InvoiceBalances.AllocatedAsync(_uow, new[] { id }, false, null, ct);

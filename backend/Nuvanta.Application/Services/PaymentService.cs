@@ -22,8 +22,12 @@ public sealed class PaymentService : IPaymentService
     private readonly FinanceSettings _settings;
     private readonly INotificationService _notifications;
 
-    public PaymentService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService ledger, IOptions<FinanceSettings> settings, INotificationService notifications)
+    private readonly IRecordScope? _recordScope;
+    private static readonly string[] FullView = { "Payment.Record", "Payment.Approve" };
+
+    public PaymentService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService ledger, IOptions<FinanceSettings> settings, INotificationService notifications, IRecordScope? recordScope = null)
     {
+        _recordScope = recordScope;
         _notifications = notifications;
         _uow = uow;
         _currentUser = currentUser;
@@ -124,8 +128,10 @@ public sealed class PaymentService : IPaymentService
     {
         var companyId = CompanyId;
         var toExclusive = toDate?.Date.AddDays(1);
+        var visible = _recordScope is null ? null : await _recordScope.VisiblePaymentIdsAsync(companyId, FullView, ct);
         var result = await _uow.Repository<Payment>().GetPageAsync(
             p => p.CompanyID == companyId
+                 && (visible == null || visible.Contains(p.PaymentID))
                  && (supplierId == null || p.SupplierID == supplierId)
                  && (status == null || p.Status == status)
                  && (fromDate == null || p.PaymentDate >= fromDate)
@@ -138,6 +144,7 @@ public sealed class PaymentService : IPaymentService
     {
         var payment = await _uow.Repository<Payment>().GetByIdAsync(id, ct);
         if (payment is null || !_currentUser.IsInCompany(payment.CompanyID)) return null;
+        if (_recordScope is not null && await _recordScope.VisiblePaymentIdsAsync(payment.CompanyID, FullView, ct) is { } visible && !visible.Contains(id)) return null;
 
         var allocations = await _uow.Repository<PaymentAllocation>().FindAsync(a => a.PaymentID == id, ct);
         var invoiceIds = allocations.Select(a => a.SupplierInvoiceID).ToList();

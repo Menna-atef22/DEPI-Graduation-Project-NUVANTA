@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<Nuvanta.Application.Common.Security.IDataScopeService, Nuvanta.Application.Common.Security.DataScopeService>();
+        services.AddScoped<Nuvanta.Application.Common.Security.IRecordScope, Nuvanta.Application.Common.Security.RecordScope>();
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IBudgetServices, BudgetService>();
         services.AddScoped<IPurchaseRequestService, PurchaseRequestService>();

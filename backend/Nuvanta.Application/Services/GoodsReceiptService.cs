@@ -13,7 +13,9 @@ namespace Nuvanta.Application.Services
         private readonly IUnitOfWork _uow;
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
         private readonly Nuvanta.Application.Interfaces.INotificationService _notifications;
-        public GoodsReceiptService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications) { _uow = uow; _currentUser = currentUser; _notifications = notifications; }
+        private readonly Nuvanta.Application.Common.Security.IRecordScope? _recordScope;
+        private static readonly string[] FullView = { "Receipt.Record", "PO.Manage", "Invoice.Manage" };
+        public GoodsReceiptService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications, Nuvanta.Application.Common.Security.IRecordScope? recordScope = null) { _uow = uow; _currentUser = currentUser; _notifications = notifications; _recordScope = recordScope; }
 
         public async Task<GenericResult<GoodsReceiptDetailDto>> CreateAsync(CreateGoodsReceiptDto dto, CancellationToken ct = default)
         {
@@ -165,6 +167,7 @@ namespace Nuvanta.Application.Services
             if (receipt is null) return null;
             var receiptOrder = await _uow.Repository<PurchaseOrder>().GetByIdAsync(receipt.PurchaseOrderID, ct);
             if (receiptOrder is null || !Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, receiptOrder.CompanyID)) return null;
+            if (_recordScope is not null && await _recordScope.VisibleOrderIdsAsync(receiptOrder.CompanyID, FullView, ct) is { } visibleOrders && !visibleOrders.Contains(receiptOrder.PurchaseOrderID)) return null;
 
             var items = await _uow.Repository<GoodsReceiptItem>().FindAsync(i => i.GoodsReceiptID == id, ct);
             var orderItemIds = items.Select(i => i.PurchaseOrderItemID).ToList();
