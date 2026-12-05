@@ -20,7 +20,7 @@ maker–checker on approvals, idempotent payments, balanced and immutable ledger
 ```
 backend/    Nuvanta.Domain · Nuvanta.Application · Nuvanta.Infrastructure · Nuvanta.API   (layered, dependencies point inward)
 frontend/   Angular app (core/ auth + typed API, features/ pages, shared/ components, layout/)
-database/   SQL scripts NUVANTA_GROUP1..15_SQLSERVER.sql  (database-first, run in order)
+database/   SQL scripts NUVANTA_GROUP1..16_SQLSERVER.sql  (database-first, run in order)
 tests/      Nuvanta.UnitTests · Nuvanta.IntegrationTests
 Documents/  specifications, design documents and STATUS.md
 ```
@@ -33,9 +33,9 @@ Documents/  specifications, design documents and STATUS.md
 
 ## First-time setup
 
-1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP15` (SSMS, or `sqlcmd -S .\SQLEXPRESS -E -C -I -b -i <file>`; the `-I` flag is required). GROUP1 creates the
+1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP16` (SSMS, or `sqlcmd -S .\SQLEXPRESS -E -C -I -b -i <file>`; the `-I` flag is required). GROUP1 creates the
    `nuvanta` database. GROUP10 seeds the role hierarchy, permissions and demo users; GROUP11 adds finance constraints and the
-   notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md); GROUP13 adds the `rowversion` columns that stop two simultaneous approvals or payments from overspending (race conditions); GROUP14 adds the table that stores anomaly-alert reviews; GROUP15 adds login lockout columns, the one-active-order-per-request index and the `System.Health` permission.
+   notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md); GROUP13 adds the `rowversion` columns that stop two simultaneous approvals or payments from overspending (race conditions); GROUP14 adds the table that stores anomaly-alert reviews; GROUP15 adds login lockout columns, the one-active-order-per-request index and the `System.Health` permission; GROUP16 makes the audit log tamper-proof.
 2. **Secrets** (the API refuses to start without the first two):
 
    ```bash

@@ -50,10 +50,14 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection AddNuvantaCors(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>
+    /// Origins allowed to call the API from a browser: <c>Cors:AllowedOrigins</c>. Without it only local development gets the usual
+    /// localhost ports; any other environment allows no cross-origin caller (the Docker site shares one origin through nginx).
+    /// </summary>
+    public static IServiceCollection AddNuvantaCors(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var origins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-                      ?? new[] { "http://localhost:5173", "http://localhost:4200", "http://localhost:3000" };
+                      ?? (environment.IsDevelopment() ? new[] { "http://localhost:5173", "http://localhost:4200", "http://localhost:3000" } : Array.Empty<string>());
 
         services.AddCors(o => o.AddPolicy("Frontend", p =>
             p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));

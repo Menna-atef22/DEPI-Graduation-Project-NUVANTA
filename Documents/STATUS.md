@@ -1,8 +1,8 @@
 # NUVANTA — Project Status
 
 Last updated: 2026-12-05.
-Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 147 unit + 50 HTTP integration (backend), 61 Vitest (frontend), all passing.
-GROUP1–15 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
+Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 166 unit + 59 HTTP integration (backend), 68 Vitest (frontend), all passing.
+GROUP1–16 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
 then record it here with the commit hash. Claude leads and does the git steps itself (user's decision, 2026-12-05; see CLAUDE.md).
@@ -16,7 +16,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Database & Domain**
 - 45 entities + Fluent API configurations (41 original + `RefreshToken`, `PasswordResetToken`, `Notification`, `ApprovalRuleStep`, `AnomalyReview`), `GenericRepository<T>`, `UnitOfWork` with transactions.
-- SQL scripts GROUP1–15. **GROUP11** (finance unique indexes + `Notifications`), **GROUP12** (`ApprovalRuleSteps` + proposed approval tiers) **GROUP13** (`rowversion` columns), **GROUP14** (`AnomalyReviews`) and **GROUP15** (login lockout columns, one-active-order index, `System.Health`) **must be run on every database** before the new endpoints work.
+- SQL scripts GROUP1–16. **GROUP11** (finance unique indexes + `Notifications`), **GROUP12** (`ApprovalRuleSteps` + proposed approval tiers) **GROUP13** (`rowversion` columns), **GROUP14** (`AnomalyReviews`) and **GROUP15** (login lockout columns, one-active-order index, `System.Health`) and **GROUP16** (audit log protection) **must be run on every database** before the new endpoints work.
 
 **Authentication (Person 1)** — all 8 endpoints at `/api/auth/*` and `/api/v1/auth/*`.
 
@@ -90,22 +90,11 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 ## Requirements check against the documents (2026-12-05)
 
-All 63 endpoints of the core API specification exist. A test enumerates every endpoint of the running application: each one refuses a request without a token (401) and a signed-in user without the permission (403), and the few signed-in-only endpoints are on a reviewed list. Measured: financial / workflow / permission logic 82.5% line coverage (target 70%); slowest API call 50 ms (target 2 s); the UI works at phone width.
+The full matrix is `Documents/Requirements_Traceability.md` (60 requirements: Must 36 = 30 Done + 6 Partial; Should 17 = 7 Done + 6 Partial + 4 Not built; Could 7 = 1 Partial + 6 Not built). All 63 endpoints of the core API specification exist; every endpoint refuses no token and no permission (test over all 123 endpoints); measured coverage of financial / workflow / permission logic 82.5% (target 70%); slowest API call 50 ms; the UI works at phone width.
 
-Not met, or only partly (by the document's own wording):
-- **Audit log "old and new value"** (FR-SYS-003, FR-BUD-006, NFR-AUD-01, Must): only the new values (the request) are stored; the old values are not. Denied attempts (403) are not audited either (Stage 8: "rejected and audited"). The log has no database-level protection against deletion.
-- **Planned / Committed / Spent / Available for every allocation** (FR-BUD, Must): shown per budget and per department, not per allocation.
-- **Manage inventory items, units and warehouses; manage cash accounts, financial periods, cost centers, expense categories, chart of accounts** (FR-INV-001, FR-PAY, FR-BUD-001, Must): these are read-only in the API and UI. `Inventory.Manage`, `Cash.Manage` (accounts), `Budget.Manage` and `Ledger.Manage` exist in the permission catalogue and nothing uses them, so new master data needs SQL.
-- **Attachments** on requests, invoices, receipts and payment receipt evidence (FR-REQ-003, FR-PAY-006, Must / Should): not built.
-- **Payment statuses** Pending / Processing / Paid / Failed / Refunded (FR-PAY-002, Must): we have Pending / Completed / Failed; no Processing, no Refunded.
-- **Opening cash with the budget** (FR-BUD-001): the opening balance lives on the cash account, not on the budget.
-- **Expense category on a purchase request** (FR-REQ): the table has no category column; the item's inventory category is the nearest.
-- **Budget check message** (FR-REQ-005): says the amount is too high but does not show the requested and remaining amounts.
-- **Request status ConvertedToPO** (core spec, workflow table): an ordered request stays Approved.
-- **Goods receipt "damaged" quantity**: only accepted and rejected.
-- **Warehouse assignment** (data scope for warehouse officers): needs a user-to-warehouse table.
-- Should / Could not built: budget transfers and period close, limits with percentage alerts and budget-threshold / low-stock notifications, session management (list and revoke), approval delegation, Arabic UI, supplier portal, PDF / Excel export.
-- **Test deliverables of Stage 8 / 9**: no Playwright end-to-end tests (postponed by decision), no `npm run lint`, no written test plan / report, security checklist, defect register, deployment guide, rollback plan, release notes or operations handover; tests run on EF InMemory, not SQL Server (the smoke scripts cover SQL Server by hand).
+Fixed after the first comparison: audit log with old and new values, denied attempts audited, rows protected from UPDATE / DELETE (GROUP16); Planned / Committed / Spent / Available per allocation; the budget-check message with amounts; reference data management (items, warehouses, cash accounts, periods, expense categories, cost centers, chart of accounts: API and Setup screen); expense category picker; no-store API answers, HSTS, explicit CORS origins; Stage 8 / 9 documents (`Test_Plan_and_Report.md`, `Security_Checklist.md`, `Defect_Register.md`, `Deployment_Guide.md`, `Release_Notes.md`); Docker end-to-end job in CI.
+
+Still not met (all listed with a decision in `Defect_Register.md`): attachments (FR-REQ-001, FR-PAY-003); payment statuses Processing and Refunded (FR-PAY-001); opening cash on the budget (FR-BUD-001); full data scope on every module (warehouse users see all warehouses); separate role dashboards; browser end-to-end tests (Playwright, postponed) and `npm run lint`; Should / Could features (budget transfers, period close, stock issue and transfer, delegation, PDF / Excel, session list, low-stock and budget-threshold notifications).
 
 ## Decisions (confirmed by the user, 2026-12-05)
 - Approval tiers: ≤ 50,000 direct manager; ≤ 250,000 + CFO; above + CEO. Editable via `/api/v1/approval-rules`.
@@ -137,4 +126,5 @@ Not met, or only partly (by the document's own wording):
 | 2026-12-05 | Security review: self-registration off, /companies scoped, forwarded headers, data scope, password reset email | 201e0a8 … c3c4e03 |
 | 2026-12-05 | db-init waits for the databases after a restart | 6cd9593 |
 | 2026-12-05 | Review fixes: rank guard, cancel request/budget, lockout, PO unique index, diagnostics permission | e0d46c9 … ba10cdb |
-| 2026-12-05 | CSP and no third-party scripts/fonts; database paging; db-init retry | 75a42c8 … (this commit) |
+| 2026-12-05 | CSP and no third-party scripts/fonts; database paging; db-init retry | 75a42c8 … 107bbcd |
+| 2026-12-05 | Requirements check: audit old/new values, per-allocation figures, master data + Setup screen, security headers, Stage 8/9 documents | d2c6f09 … (this commit) |

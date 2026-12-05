@@ -58,7 +58,7 @@ backend/
   Nuvanta.Infrastructure/        NuvantaDbContext, one Fluent API configuration per entity, repositories, JWT/CurrentUser services
   Nuvanta.API/                   controllers, middleware, Program.cs, Extensions/
 frontend/                        Angular app (features/, shared/components/, layout/, core/services/)
-database/                        SQL scripts NUVANTA_GROUP1..15_SQLSERVER.sql (run in order 1→15; all idempotent from GROUP9 on)
+database/                        SQL scripts NUVANTA_GROUP1..16_SQLSERVER.sql (run in order 1→16; all idempotent from GROUP9 on)
 tests/                           Nuvanta.UnitTests, Nuvanta.IntegrationTests
 Documents/                       all project documents (see section 6)
 ```
@@ -149,6 +149,9 @@ JWT claims contract (from `Documents/NUVANTA_Auth_Person1_Handover.md`): `sub`/`
 |---|---|
 | `Documents/STATUS.md` | **Live task list — read first** |
 | `Documents/DataScope_Matrix.md` | Who sees which records inside a company (Own / Department / Company / All) |
+| `Documents/Requirements_Traceability.md` | The 60 requirements: done / partial / not built, and where each is tested |
+| `Documents/Test_Plan_and_Report.md`, `Security_Checklist.md`, `Defect_Register.md` | Stage 8 deliverables (results, checklist, defects) |
+| `Documents/Deployment_Guide.md`, `Release_Notes.md` | Stage 9 deliverables (deploy, backup / restore, rollback, handover, release notes, smoke report) |
 | `Documents/temp/NUVANTA_Core_Backend_APIs_Detailed_Implementation_Specification.docx` | Endpoints and business rules for the 8 core modules |
 | `Documents/temp/NUVANTA_Authorization_Hierarchy_Person2 (1).docx` | Authorization: permission matrix, data scope, policies |
 | `Documents/temp/NUVANTA_Person1_Authentication_Implementation_Guide.docx` | Authentication guide (already implemented) |

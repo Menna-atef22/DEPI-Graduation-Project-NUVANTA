@@ -63,7 +63,7 @@ if (builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
 }
 builder.Services.AddNuvantaServices(builder.Configuration);
 builder.Services.AddNuvantaAuthentication(builder.Configuration);
-builder.Services.AddNuvantaCors(builder.Configuration);
+builder.Services.AddNuvantaCors(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
