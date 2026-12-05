@@ -88,6 +88,25 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 ---
 
+## Requirements check against the documents (2026-12-05)
+
+All 63 endpoints of the core API specification exist. A test enumerates every endpoint of the running application: each one refuses a request without a token (401) and a signed-in user without the permission (403), and the few signed-in-only endpoints are on a reviewed list. Measured: financial / workflow / permission logic 82.5% line coverage (target 70%); slowest API call 50 ms (target 2 s); the UI works at phone width.
+
+Not met, or only partly (by the document's own wording):
+- **Audit log "old and new value"** (FR-SYS-003, FR-BUD-006, NFR-AUD-01, Must): only the new values (the request) are stored; the old values are not. Denied attempts (403) are not audited either (Stage 8: "rejected and audited"). The log has no database-level protection against deletion.
+- **Planned / Committed / Spent / Available for every allocation** (FR-BUD, Must): shown per budget and per department, not per allocation.
+- **Manage inventory items, units and warehouses; manage cash accounts, financial periods, cost centers, expense categories, chart of accounts** (FR-INV-001, FR-PAY, FR-BUD-001, Must): these are read-only in the API and UI. `Inventory.Manage`, `Cash.Manage` (accounts), `Budget.Manage` and `Ledger.Manage` exist in the permission catalogue and nothing uses them, so new master data needs SQL.
+- **Attachments** on requests, invoices, receipts and payment receipt evidence (FR-REQ-003, FR-PAY-006, Must / Should): not built.
+- **Payment statuses** Pending / Processing / Paid / Failed / Refunded (FR-PAY-002, Must): we have Pending / Completed / Failed; no Processing, no Refunded.
+- **Opening cash with the budget** (FR-BUD-001): the opening balance lives on the cash account, not on the budget.
+- **Expense category on a purchase request** (FR-REQ): the table has no category column; the item's inventory category is the nearest.
+- **Budget check message** (FR-REQ-005): says the amount is too high but does not show the requested and remaining amounts.
+- **Request status ConvertedToPO** (core spec, workflow table): an ordered request stays Approved.
+- **Goods receipt "damaged" quantity**: only accepted and rejected.
+- **Warehouse assignment** (data scope for warehouse officers): needs a user-to-warehouse table.
+- Should / Could not built: budget transfers and period close, limits with percentage alerts and budget-threshold / low-stock notifications, session management (list and revoke), approval delegation, Arabic UI, supplier portal, PDF / Excel export.
+- **Test deliverables of Stage 8 / 9**: no Playwright end-to-end tests (postponed by decision), no `npm run lint`, no written test plan / report, security checklist, defect register, deployment guide, rollback plan, release notes or operations handover; tests run on EF InMemory, not SQL Server (the smoke scripts cover SQL Server by hand).
+
 ## Decisions (confirmed by the user, 2026-12-05)
 - Approval tiers: ≤ 50,000 direct manager; ≤ 250,000 + CFO; above + CEO. Editable via `/api/v1/approval-rules`.
 - Ledger accounts 1100 (cash) / 2100 (payables) / 5100 (expense), configurable under `Finance` in appsettings.
