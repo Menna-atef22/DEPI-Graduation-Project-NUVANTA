@@ -92,6 +92,10 @@ Tested on 2026-12-05 (Docker Engine 29 + Compose v5 inside WSL2 on Windows): all
 (`NUVANTA_BASE=http://localhost:8080/api/v1 NUVANTA_PASSWORD=<AUTH_DEV_SEED_PASSWORD> python -I tests/smoke/walkthrough.py`, which needs
 `ASPNETCORE_ENVIRONMENT=Development`). With `Production` (the default) Swagger is not mapped and the seeded demo logins are refused.
 
+Email (password reset): set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` and `APP_PUBLIC_BASE_URL` in `.env`
+(see `.env.example`). Without `EMAIL_HOST` no email is sent, and "Forgot your password?" only works in Development, where the API also returns
+the token. Self-registration (`Auth__AllowSelfRegistration`) is off by default.
+
 Notes:
 - Keep `database/docker-init.sh` and the Dockerfiles on LF line endings (`.gitattributes` does it for a git checkout). With CRLF the init
   container dies with `set: Illegal option -`.

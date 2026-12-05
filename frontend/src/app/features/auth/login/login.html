@@ -43,6 +43,9 @@
           class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3.5 outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10">
       </label>
 
+      @if (notice()) {
+        <p class="text-sm text-teal-700" role="status">{{ notice() }}</p>
+      }
       @if (error()) {
         <p class="text-sm text-rose-600" role="alert">{{ error() }}</p>
       }
@@ -56,6 +59,9 @@
 
     </form>
 
+    <p class="text-center text-sm mt-5">
+      <a routerLink="/forgot-password" class="font-semibold text-teal-700 hover:underline">Forgot your password?</a>
+    </p>
 
     <p class="text-center text-xs text-slate-400 mt-7">
       © 2026 NUVANTA. All rights reserved.

@@ -19,6 +19,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserManagementService, UserManagementService>();
         services.AddScoped<IRoleManagementService, RoleManagementService>();
+        services.Configure<Nuvanta.Application.Common.EmailSettings>(configuration.GetSection(Nuvanta.Application.Common.EmailSettings.SectionName));
+        services.AddScoped<IEmailSender, Nuvanta.Infrastructure.Services.SmtpEmailSender>();
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<Nuvanta.Application.Common.Security.IDataScopeService, Nuvanta.Application.Common.Security.DataScopeService>();
         services.AddScoped<IDepartmentService, DepartmentService>();

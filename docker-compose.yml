@@ -38,6 +38,14 @@ services:
       Jwt__Key: ${JWT_KEY:?set JWT_KEY in .env}
       # nginx is the only way in: trust its X-Forwarded-For so rate limits and the audit IP are per real client
       ForwardedHeaders__Enabled: "true"
+      # password-reset email: the link in the message points at App__PublicBaseUrl; leave Email__Host empty to send nothing
+      App__PublicBaseUrl: ${APP_PUBLIC_BASE_URL:-http://localhost:8080}
+      Email__Host: ${EMAIL_HOST:-}
+      Email__Port: ${EMAIL_PORT:-587}
+      Email__UseSsl: ${EMAIL_USE_SSL:-true}
+      Email__User: ${EMAIL_USER:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__FromAddress: ${EMAIL_FROM:-no-reply@nuvanta.local}
       Auth__DevSeedPassword: ${AUTH_DEV_SEED_PASSWORD:-}
 
   web:

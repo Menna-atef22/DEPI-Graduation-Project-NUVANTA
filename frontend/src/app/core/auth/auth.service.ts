@@ -61,6 +61,15 @@ export class AuthService {
     void this.router.navigate(['/login']);
   }
 
+  /** Asks for a reset link. The answer is always the same, whether or not the address has an account. */
+  forgotPassword(email: string): Observable<{ message: string; devResetToken?: string | null }> {
+    return this.http.post<{ message: string; devResetToken?: string | null }>(`${this.base}/forgot-password`, { email });
+  }
+
+  resetPassword(email: string, token: string, newPassword: string): Observable<void> {
+    return this.http.post(`${this.base}/reset-password`, { email, token, newPassword }).pipe(map(() => void 0));
+  }
+
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.http.post(`${this.base}/change-password`, { currentPassword, newPassword }).pipe(map(() => void 0));
   }

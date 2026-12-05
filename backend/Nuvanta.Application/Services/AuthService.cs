@@ -22,6 +22,7 @@ public sealed class AuthService : IAuthService
     private readonly IConfiguration _config;
     private readonly IHostEnvironment _env;
     private readonly ILogger<AuthService> _logger;
+    private readonly IEmailSender _email;
 
     public AuthService(
         IUnitOfWork uow,
@@ -30,8 +31,10 @@ public sealed class AuthService : IAuthService
         IPasswordHasher<User> passwordHasher,
         IConfiguration config,
         IHostEnvironment env,
-        ILogger<AuthService> logger)
+        ILogger<AuthService> logger,
+        IEmailSender email)
     {
+        _email = email;
         _uow = uow;
         _jwt = jwt;
         _currentUser = currentUser;
@@ -310,6 +313,14 @@ public sealed class AuthService : IAuthService
         var expiryMinutes = _config.GetValue<int?>("Jwt:PasswordResetMinutes") ?? 30;
         var now = DateTime.UtcNow;
 
+        // a new request cancels the earlier ones: only the latest link works
+        var earlier = await _uow.Repository<PasswordResetToken>().FindAsync(t => t.UserID == user.UserID && t.UsedAtUtc == null && t.ExpiresAtUtc > now, ct);
+        foreach (var old in earlier)
+        {
+            var tracked = await _uow.Repository<PasswordResetToken>().GetByIdAsync(old.PasswordResetTokenID, ct);
+            if (tracked is not null) tracked.UsedAtUtc = now;
+        }
+
         await _uow.Repository<PasswordResetToken>().AddAsync(new PasswordResetToken
         {
             UserID = user.UserID,
@@ -321,6 +332,16 @@ public sealed class AuthService : IAuthService
         await _uow.SaveChangesAsync(ct);
 
         _logger.LogInformation("Password reset token generated for user {UserId}", user.UserID);
+
+        // the token only ever leaves the server inside this email (Development also returns it, below)
+        var baseUrl = (_config["App:PublicBaseUrl"] ?? "http://localhost:4200").TrimEnd('/');
+        var link = $"{baseUrl}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(rawResetToken)}";
+        var sent = await _email.SendAsync(user.Email, "Reset your NUVANTA password",
+            $"Hello {user.FirstName},{Environment.NewLine}{Environment.NewLine}" +
+            "Someone asked to reset the password of this NUVANTA account. " +
+            $"Open this link within {expiryMinutes} minutes to choose a new password:{Environment.NewLine}{Environment.NewLine}{link}{Environment.NewLine}{Environment.NewLine}" +
+            "If it was not you, ignore this message: your password stays as it is.", ct);
+        if (!sent) _logger.LogWarning("The password reset email for user {UserId} could not be sent.", user.UserID);
 
         var devToken = _env.IsDevelopment() ? rawResetToken : null;
         return GenericResult<ForgotPasswordResponseDto>.Success(new ForgotPasswordResponseDto(genericMsg, devToken));
