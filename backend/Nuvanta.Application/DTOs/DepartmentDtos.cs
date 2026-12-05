@@ -31,6 +31,7 @@ public record DepatrtmentMemberDto(
 public record CostCenterDto(
     int CostCenterID,
     int CompanyID,
+    int? DepartmentID,
     string CostCenterName,
     string? Description);
 

@@ -51,7 +51,7 @@ public class DepartmentService : IDepartmentService
     public async Task<IReadOnlyList<CostCenterDto>> GetCostCentersAsync(int companyId, CancellationToken ct = default)
     {
         var centers = await _uow.Repository<CostCenter>().FindAsync(c => c.CompanyID == companyId, ct);
-        return centers.Select(c => new CostCenterDto(c.CostCenterID, c.CompanyID, c.CostCenterName, c.Description)).ToList();
+        return centers.Select(c => new CostCenterDto(c.CostCenterID, c.CompanyID, c.DepartmentID, c.CostCenterName, c.Description)).ToList();
     }
 
     public async Task<IReadOnlyList<DepatrtmentMemberDto>?> GetMembersAsync(int departmentId, CancellationToken ct = default)
