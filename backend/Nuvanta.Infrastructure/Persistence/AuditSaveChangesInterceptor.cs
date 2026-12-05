@@ -22,7 +22,7 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
     private static readonly HashSet<string> Skipped = new(StringComparer.Ordinal)
     {
         nameof(AuditLog), nameof(Notification), nameof(RefreshToken), nameof(PasswordResetToken), nameof(InventoryBalance),
-        nameof(LedgerEntryLine), nameof(SupplierInvoiceItem), nameof(PurchaseOrderItem), nameof(GoodsReceiptItem), nameof(PaymentAllocation),
+        nameof(AttachmentContent), nameof(LedgerEntryLine), nameof(SupplierInvoiceItem), nameof(PurchaseOrderItem), nameof(GoodsReceiptItem), nameof(PaymentAllocation),
     };
     // changes to these columns alone are not a business event
     private static readonly HashSet<string> Noise = new(StringComparer.Ordinal) { "RowVersion", "LastLoginAt", "FailedLoginCount", "UpdatedAt", "LastCommitmentAt", "LastUpdatedAt" };

@@ -7,6 +7,7 @@ import { errorMessage } from '../../core/api/error';
 import { Budget, CostCenter, Department, PurchaseRequest, PurchaseRequestDetail } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { Alert } from '../../shared/components/alert/alert';
+import { Attachments } from '../../shared/components/attachments/attachments';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { Pager } from '../../shared/components/pager/pager';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
@@ -16,7 +17,7 @@ interface ItemRow { itemDescription: string; quantity: number | null; estimatedU
 @Component({
   selector: 'app-purchase-requests',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, Alert, PageHeader, Pager, StatusBadge],
+  imports: [FormsModule, DecimalPipe, Alert, Attachments, PageHeader, Pager, StatusBadge],
   templateUrl: './purchase-requests.html',
   styleUrl: './purchase-requests.css'
 })

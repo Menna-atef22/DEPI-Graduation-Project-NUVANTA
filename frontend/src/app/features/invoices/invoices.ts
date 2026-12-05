@@ -7,6 +7,7 @@ import { errorMessage } from '../../core/api/error';
 import { InvoiceDetail, PurchaseOrder, PurchaseOrderDetail, SupplierInvoice } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { Alert } from '../../shared/components/alert/alert';
+import { Attachments } from '../../shared/components/attachments/attachments';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { Pager } from '../../shared/components/pager/pager';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
@@ -16,7 +17,7 @@ interface LineRow { purchaseOrderItemID: number; name: string; quantity: number 
 @Component({
   selector: 'app-invoices',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, Alert, PageHeader, Pager, StatusBadge],
+  imports: [FormsModule, DecimalPipe, Alert, Attachments, PageHeader, Pager, StatusBadge],
   templateUrl: './invoices.html',
   styleUrl: './invoices.css'
 })

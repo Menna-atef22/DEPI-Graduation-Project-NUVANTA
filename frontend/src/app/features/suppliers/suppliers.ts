@@ -7,6 +7,7 @@ import { errorMessage } from '../../core/api/error';
 import { PurchaseOrder, PurchaseOrderDetail, PurchaseRequest, Supplier, Warehouse } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { Alert } from '../../shared/components/alert/alert';
+import { Attachments } from '../../shared/components/attachments/attachments';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { Pager } from '../../shared/components/pager/pager';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
@@ -16,7 +17,7 @@ interface ReceiptRow { purchaseOrderItemID: number; name: string; outstanding: n
 @Component({
   selector: 'app-suppliers',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, Alert, PageHeader, Pager, StatusBadge],
+  imports: [FormsModule, DecimalPipe, Alert, Attachments, PageHeader, Pager, StatusBadge],
   templateUrl: './suppliers.html',
   styleUrl: './suppliers.css'
 })
@@ -157,6 +158,9 @@ export class Suppliers {
     this.showReceipt.set(true);
   }
 
+  /** The receipt that was just recorded, so its delivery note can be attached. */
+  readonly lastReceipt = signal<{ id: number; number: string } | null>(null);
+
   saveReceipt(): void {
     const d = this.detail();
     if (!d || !this.warehouseID) { this.error.set('Choose the warehouse that receives the goods.'); return; }
@@ -168,7 +172,7 @@ export class Suppliers {
       purchaseOrderID: d.order.purchaseOrderID, warehouseID: this.warehouseID, notes: null,
       lines: lines.map((r) => ({ purchaseOrderItemID: r.purchaseOrderItemID, receivedQuantity: r.received!, acceptedQuantity: r.received! - (r.rejected ?? 0), rejectedQuantity: r.rejected ?? 0, notes: null })),
     }).subscribe({
-      next: () => { this.showReceipt.set(false); this.notice.set('Goods received. Stock was updated.'); this.open(d.order); this.loadOrders(); },
+      next: (res) => { this.lastReceipt.set({ id: res.receipt.goodsReceiptID, number: res.receipt.receiptNumber }); this.showReceipt.set(false); this.notice.set('Goods received. Stock was updated.'); this.open(d.order); this.loadOrders(); },
       error: (e) => this.error.set(errorMessage(e)),
     });
   }

@@ -63,6 +63,8 @@ public class DatabaseDiagnosticsService : IDatabaseDiagnosticsService
         result.Tables.Add(await ProbeAsync("Notifications", _db.Notifications, ct));
         result.Tables.Add(await ProbeAsync("ApprovalRuleSteps", _db.ApprovalRuleSteps, ct));
         result.Tables.Add(await ProbeAsync("AnomalyReviews", _db.AnomalyReviews, ct));
+        result.Tables.Add(await ProbeAsync("Attachments", _db.Attachments, ct));
+        result.Tables.Add(await ProbeAsync("AttachmentContents", _db.AttachmentContents, ct));
 
         return result;
     }

@@ -83,7 +83,7 @@ export class ApiService {
   inventoryStock(q: Query) { return this.get<M.Paged<M.Stock>>('/inventory/stock', q); }
   lowStock() { return this.get<M.LowStockAlert[]>('/inventory/alerts/low-stock'); }
   createGoodsReceipt(r: { purchaseOrderID: number; warehouseID: number; notes: string | null; lines: { purchaseOrderItemID: number; receivedQuantity: number; acceptedQuantity: number; rejectedQuantity: number; notes: string | null }[] }) {
-    return this.post<unknown>('/goods-receipts', r);
+    return this.post<{ receipt: { goodsReceiptID: number; receiptNumber: string } }>('/goods-receipts', r);
   }
 
   // invoices and payments
@@ -119,6 +119,16 @@ export class ApiService {
   notifications(q: Query) { return this.get<M.Paged<M.AppNotification>>('/notifications', q); }
   unreadCount() { return this.get<{ count: number }>('/notifications/unread-count'); }
   markNotificationRead(id: number) { return this.post<void>(`/notifications/${id}/read`); }
+
+  // documents on requests, invoices, receipts and payments
+  attachments(entityType: string, entityId: number) { return this.get<M.Attachment[]>('/attachments', { entityType, entityId }); }
+  uploadAttachment(entityType: string, entityId: number, file: File) {
+    const body = new FormData();
+    body.append('entityType', entityType); body.append('entityId', String(entityId)); body.append('file', file, file.name);
+    return this.http.post<M.Attachment>(`${this.base}/attachments`, body);
+  }
+  downloadAttachment(id: number) { return this.http.get(`${this.base}/attachments/${id}/download`, { responseType: 'blob' }); }
+  deleteAttachment(id: number) { return this.http.delete<void>(`${this.base}/attachments/${id}`); }
 
   // reference data (create when `id` is null, otherwise edit)
   expenseCategories() { return this.get<M.ExpenseCategory[]>('/expense-categories'); }

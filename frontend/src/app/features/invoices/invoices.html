@@ -100,5 +100,6 @@
       <p class="font-semibold">{{ d.matching.isMatch ? 'Matches the purchase order and the accepted receipts.' : 'Matching issues' }}</p>
       @for (issue of d.matching.issues; track $index) { <p class="mt-1 text-slate-700">• {{ issue.message }}</p> }
     </div>
+    <app-attachments entityType="SupplierInvoice" [entityId]="d.invoice.supplierInvoiceID" />
   </section>
 }

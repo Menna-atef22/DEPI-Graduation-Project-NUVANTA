@@ -19,7 +19,7 @@ public class DbContextModelTests
 
     [Fact]
     public void Model_Contains_All_43_Tables()
-        => Assert.Equal(46, BuildModel().GetEntityTypes().Count());
+        => Assert.Equal(48, BuildModel().GetEntityTypes().Count());
 
     [Fact]
     public void Hierarchy_Columns_And_Self_References_Are_Mapped()
