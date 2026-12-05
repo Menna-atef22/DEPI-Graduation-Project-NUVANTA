@@ -9,6 +9,7 @@ import { errorMessage } from '../../core/api/error';
 import { DashboardBudget, DashboardCashFlow, DashboardOverview } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { Alert } from '../../shared/components/alert/alert';
+import { LAYOUTS, dashboardProfile } from './dashboard-profile';
 
 @Component({
   selector: 'app-dashboard',
@@ -38,6 +39,10 @@ export class Dashboard implements OnDestroy {
     const spent = (b.spentAmount / b.approvedAmount) * 100;
     return { committed, spent, used: Math.min(100, committed + spent) };
   });
+
+  /** The layout of this user's role (blocks, order, shortcuts). */
+  readonly layout = computed(() => LAYOUTS[dashboardProfile(this.auth.user()?.roles ?? [], (...names) => this.auth.hasPermission(...names))]);
+  readonly actions = computed(() => this.layout().actions.filter((a) => !a.permission || this.auth.hasPermission(a.permission)));
 
   readonly requestTotal = computed(() => (this.overview()?.purchaseRequests ?? []).reduce((n, s) => n + s.count, 0));
 

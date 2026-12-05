@@ -81,3 +81,36 @@ test.describe('the menu and the pages follow the role', () => {
     expect(overflow).toBe(false);
   });
 });
+
+test.describe('every role gets its own dashboard', () => {
+  const layouts = [
+    ['employee', 'My dashboard'], ['itManager', 'Department dashboard'], ['finance', 'Finance dashboard'],
+    ['cfo', 'Finance dashboard'], ['warehouse', 'Warehouse dashboard'], ['auditor', 'Executive dashboard'],
+  ] as const;
+
+  for (const [persona, title] of layouts) {
+    test(`${persona} opens the "${title}"`, async ({ page }) => {
+      await signedIn(page, persona);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    });
+  }
+
+  test('money blocks stay away from the employee and the warehouse, and cash leads for finance', async ({ page }) => {
+    await signedIn(page, 'employee');
+    await expect(page.getByText('Cash flow (last 30 days)')).toHaveCount(0);
+    await expect(page.getByText('Unpaid invoices')).toHaveCount(0);
+
+    await page.evaluate(() => sessionStorage.clear());
+    await signedIn(page, 'finance');
+    await expect(page.getByText('Cash flow (last 30 days)')).toBeVisible();
+    await expect(page.getByText('Unpaid invoices')).toBeVisible();
+  });
+});
+
+test.describe('a budget carries its opening cash', () => {
+  test('the new-budget form asks for it', async ({ page }) => {
+    await signedIn(page, 'finance', '/budget');
+    await page.getByRole('button', { name: /new budget/i }).click();
+    await expect(page.getByLabel('Opening cash')).toBeVisible();
+  });
+});

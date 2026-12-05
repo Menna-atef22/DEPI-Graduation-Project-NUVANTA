@@ -1,9 +1,16 @@
 <div class="space-y-6">
 
-  <div>
-    <p class="text-sm text-teal-700 font-semibold">OVERVIEW</p>
-    <h1 class="text-2xl font-bold text-slate-800 mt-1">Dashboard</h1>
-    <p class="text-sm text-slate-500 mt-1">Welcome back, {{ auth.user()?.displayName }}. Figures are limited to what your role can see.</p>
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <p class="text-sm text-teal-700 font-semibold">{{ layout().eyebrow }}</p>
+      <h1 class="text-2xl font-bold text-slate-800 mt-1">{{ layout().title }}</h1>
+      <p class="text-sm text-slate-500 mt-1">Welcome back, {{ auth.user()?.displayName }}. {{ layout().hint }} Figures are limited to what your role can see.</p>
+    </div>
+    <nav class="flex flex-wrap gap-2" aria-label="Shortcuts">
+      @for (a of actions(); track a.link + a.label) {
+        <a [routerLink]="a.link" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-teal-700 hover:border-teal-300">{{ a.label }}</a>
+      }
+    </nav>
   </div>
 
   <app-alert [message]="error()" />
@@ -11,10 +18,11 @@
   @if (loading()) {
     <p class="text-sm text-slate-500">Loading…</p>
   } @else {
+   <div class="flex flex-col gap-6">
 
     <!-- Budget KPIs -->
-    @if (budget(); as b) {
-      <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+    @if (layout().budget && budget(); as b) {
+      <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4" [style.order]="layout().order.budget">
         <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <p class="text-sm font-medium text-slate-500">Approved budget</p>
           <h2 class="text-2xl font-bold text-slate-800 mt-3">{{ b.currencyCode }} {{ b.approvedAmount | number:'1.0-0' }}</h2>
@@ -37,7 +45,8 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5" [style.order]="layout().order.budget">
+        @if (layout().chart) {
         <section class="xl:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-5 md:p-6">
           <h2 class="font-bold text-slate-800">Budget by department</h2>
           <p class="text-sm text-slate-400 mt-1 mb-4">Approved, committed and spent</p>
@@ -46,6 +55,7 @@
           }
           <div class="relative h-72" [class.hidden]="b.departments.length === 0"><canvas #departmentChart></canvas></div>
         </section>
+        }
 
         <section class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm">
           <p class="text-sm text-slate-400">Budget utilization</p>
@@ -65,45 +75,57 @@
 
     <!-- Operations -->
     @if (overview(); as o) {
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" [style.order]="layout().order.operations">
+        @if (layout().approvals) {
         <a routerLink="/approvals" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:border-teal-300">
           <p class="text-sm font-medium text-slate-500">Waiting for my approval</p>
           <h2 class="text-3xl font-bold text-slate-800 mt-3">{{ o.myPendingApprovals ?? 0 }}</h2>
         </a>
+        }
+        @if (layout().invoices) {
         <a routerLink="/invoices" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:border-teal-300">
           <p class="text-sm font-medium text-slate-500">Unpaid invoices</p>
           <h2 class="text-3xl font-bold text-slate-800 mt-3">{{ o.unpaidInvoicesCount }}</h2>
           <p class="text-xs text-slate-400 mt-2">{{ o.unpaidInvoicesAmount | number:'1.2-2' }} outstanding</p>
         </a>
+        }
+        @if (layout().payments) {
         <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <p class="text-sm font-medium text-slate-500">Payments completed</p>
           <h2 class="text-3xl font-bold text-slate-800 mt-3">{{ o.paymentsCompletedAmount | number:'1.0-0' }}</h2>
         </div>
+        }
+        @if (layout().stock) {
         <a routerLink="/inventory" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:border-teal-300">
           <p class="text-sm font-medium text-slate-500">Low stock items</p>
           <h2 class="text-3xl font-bold mt-3" [class]="o.lowStockItems > 0 ? 'text-amber-600' : 'text-slate-800'">{{ o.lowStockItems }}</h2>
         </a>
+        }
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5" [style.order]="layout().order.lists">
+        @if (layout().requests) {
         <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <h2 class="font-bold text-slate-800 mb-3">Purchase requests ({{ requestTotal() }})</h2>
           @for (s of o.purchaseRequests; track s.status) {
             <div class="flex justify-between border-t border-slate-100 py-2 text-sm"><span class="text-slate-600">{{ s.status }}</span><span class="font-semibold">{{ s.count }}</span></div>
           } @empty { <p class="text-sm text-slate-500">No requests yet.</p> }
         </section>
+        }
+        @if (layout().orders) {
         <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <h2 class="font-bold text-slate-800 mb-3">Purchase orders</h2>
           @for (s of o.purchaseOrders; track s.status) {
             <div class="flex justify-between border-t border-slate-100 py-2 text-sm"><span class="text-slate-600">{{ s.status }}</span><span class="font-semibold">{{ s.count }}</span></div>
           } @empty { <p class="text-sm text-slate-500">No orders yet.</p> }
         </section>
+        }
       </div>
     }
 
     <!-- Cash -->
-    @if (cash(); as c) {
-      <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+    @if (layout().cash && cash(); as c) {
+      <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5" [style.order]="layout().order.cash">
         <h2 class="font-bold text-slate-800">Cash flow (last 30 days)</h2>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
           <div><p class="text-slate-500">Inflow</p><p class="text-lg font-semibold text-emerald-700">{{ c.totalInflow | number:'1.2-2' }}</p></div>
@@ -113,5 +135,6 @@
         </div>
       </section>
     }
+   </div>
   }
 </div>
