@@ -13,6 +13,7 @@ export interface Budget {
 }
 export interface BudgetAllocation {
   allocationId: number; budgetId: number; departmentId: number | null; costCenterId: number | null; categoryId: number | null; allocatedAmount: number;
+  committedAmount: number; spentAmount: number; availableAmount: number;
 }
 export interface BudgetDetail { budget: Budget; allocations: BudgetAllocation[]; totalAllocated: number; }
 export interface BudgetSummary {

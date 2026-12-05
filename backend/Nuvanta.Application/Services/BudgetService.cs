@@ -73,7 +73,12 @@ namespace Nuvanta.Application.Interfaces
                 if (allocations.Count == 0) return null;
                 dto = dto with { TotalAmount = allocations.Sum(a => a.AllocatedAmount) };
             }
-            var allocationDtos = allocations.Select(a => new BudgetAllocationDto(a.AllocationID, a.BudgetID, a.DepartmentID, a.CostCenterID, a.CategoryID, a.AllocatedAmount)).ToList();
+            var figures = await BudgetFigures.ForAllocationsAsync(_uow, allocations, ct);
+            var allocationDtos = allocations.Select(a =>
+            {
+                var f = figures[a.AllocationID];
+                return new BudgetAllocationDto(a.AllocationID, a.BudgetID, a.DepartmentID, a.CostCenterID, a.CategoryID, a.AllocatedAmount, f.Committed, f.Spent, f.Available);
+            }).ToList();
 
             return new BudgetDetailDto(dto, allocationDtos, allocationDtos.Sum(a => a.AllocatedAmount));
         }
@@ -387,39 +392,8 @@ namespace Nuvanta.Application.Interfaces
         private Task<bool> IsVaildUserAsync(int userId, int companyId, CancellationToken ct)
             => _uow.Repository<User>().AnyAsync(u => u.UserID == userId && u.IsActive && u.CompanyID == companyId, ct);
 
-        private async Task<Dictionary<int, decimal>> GetPaidByRequestAsync(List<int> requestIds, CancellationToken ct)
-        {
-            var paidByRequest = new Dictionary<int, decimal>();
-            if (requestIds.Count == 0) return paidByRequest;
-
-            var orders = await _uow.Repository<PurchaseOrder>()
-                .FindAsync(o => o.PurchaseRequestID != null && requestIds.Contains(o.PurchaseRequestID.Value), ct);
-            var orderIds = orders.Select(o => o.PurchaseOrderID).ToList();
-
-            var invoices = await _uow.Repository<SupplierInvoice>()
-                .FindAsync(i => i.PurchaseOrderID != null && orderIds.Contains(i.PurchaseOrderID.Value), ct);
-            var invoiceIds = invoices.Select(i => i.SupplierInvoiceID).ToList();
-
-            var allocations = await _uow.Repository<PaymentAllocation>()
-                .FindAsync(a => invoiceIds.Contains(a.SupplierInvoiceID), ct);
-            var paymentIds = allocations.Select(a => a.PaymentID).Distinct().ToList();
-
-            var completedPaymentIds = (await _uow.Repository<Payment>()
-                    .FindAsync(p => paymentIds.Contains(p.PaymentID) && p.Status == "Completed", ct))
-                .Select(p => p.PaymentID)
-                .ToHashSet();
-
-            var requestByOrder = orders.ToDictionary(o => o.PurchaseOrderID, o => o.PurchaseRequestID!.Value);
-            var orderByInvoice = invoices.ToDictionary(i => i.SupplierInvoiceID, i => i.PurchaseOrderID!.Value);
-
-            foreach (var allocation in allocations.Where(a => completedPaymentIds.Contains(a.PaymentID)))
-            {
-                var requestId = requestByOrder[orderByInvoice[allocation.SupplierInvoiceID]];
-                paidByRequest[requestId] = paidByRequest.GetValueOrDefault(requestId) + allocation.AllocatedAmount;
-            }
-
-            return paidByRequest;
-        }
+        private Task<Dictionary<int, decimal>> GetPaidByRequestAsync(List<int> requestIds, CancellationToken ct)
+            => BudgetFigures.PaidByRequestAsync(_uow, requestIds, ct);
 
         // Committed = what is still reserved after subtracting what was already paid
         private static decimal OutstandingCommitment(IEnumerable<BudgetReservation> reservations, Dictionary<int, decimal> paidByRequest)

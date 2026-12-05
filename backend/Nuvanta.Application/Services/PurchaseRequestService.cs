@@ -651,12 +651,11 @@ namespace Nuvanta.Application.Services
             if (allocation is null)
                 return new Issue("VALIDATION", "The budget has no allocation for this department.");
 
-            var reserved = (await _uow.Repository<BudgetReservation>()
-                    .FindAsync(r => r.AllocationID == allocation.AllocationID && r.Status == "Reserved", ct))
-                .Sum(r => r.ReservedAmount);
-
-            if (total > allocation.AllocatedAmount - reserved)
-                return new Issue("BUDGET_EXCEEDED", "The request amount is more than what is left in the budget allocation.");
+            // the same figures the budget screens show: planned - committed - spent (spent above the reservation counts too)
+            var figure = (await BudgetFigures.ForAllocationsAsync(_uow, new[] { allocation }, ct))[allocation.AllocationID];
+            if (total > figure.Available)
+                return new Issue("BUDGET_EXCEEDED",
+                    $"The request amount ({total:N2}) is more than what is left in the budget allocation ({Math.Max(figure.Available, 0m):N2} of {figure.Planned:N2}).");
 
             return null;
         }

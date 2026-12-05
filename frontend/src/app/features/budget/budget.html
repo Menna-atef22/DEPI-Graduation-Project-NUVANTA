@@ -100,11 +100,24 @@
         <button type="button" (click)="act('cancel')" class="rounded-lg border border-rose-300 px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-50">Cancel budget</button>
       </div>
     } @else {
-      <ul class="mt-2 divide-y divide-slate-100 text-sm">
-        @for (a of d.allocations; track a.allocationId) {
-          <li class="flex justify-between py-2"><span>{{ departmentName(a.departmentId) }}</span><span>{{ a.allocatedAmount | number:'1.2-2' }}</span></li>
-        } @empty { <li class="py-2 text-slate-500">No allocations.</li> }
-      </ul>
+      <div class="mt-2 overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="text-left text-xs uppercase text-slate-500">
+            <tr><th class="py-2">Department</th><th class="py-2 text-right">Planned</th><th class="py-2 text-right">Committed</th><th class="py-2 text-right">Spent</th><th class="py-2 text-right">Available</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (a of d.allocations; track a.allocationId) {
+              <tr>
+                <td class="py-2">{{ departmentName(a.departmentId) }}</td>
+                <td class="py-2 text-right">{{ a.allocatedAmount | number:'1.2-2' }}</td>
+                <td class="py-2 text-right">{{ a.committedAmount | number:'1.2-2' }}</td>
+                <td class="py-2 text-right">{{ a.spentAmount | number:'1.2-2' }}</td>
+                <td class="py-2 text-right font-medium" [class.text-red-700]="a.availableAmount < 0">{{ a.availableAmount | number:'1.2-2' }}</td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="py-2 text-slate-500">No allocations.</td></tr> }
+          </tbody>
+        </table>
+      </div>
     }
 
     @if (d.budget.status === 'Submitted' && canApprove()) {

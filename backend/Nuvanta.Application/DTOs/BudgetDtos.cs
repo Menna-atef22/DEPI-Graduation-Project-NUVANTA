@@ -29,7 +29,10 @@ namespace Nuvanta.Application.DTOs
         int? DepartmentId,
         int? CostCenterId,
         int? CategoryId,
-        decimal AllocatedAmount);
+        decimal AllocatedAmount,
+        decimal CommittedAmount,
+        decimal SpentAmount,
+        decimal AvailableAmount);
 
     public record BudgetDetailDto(
         BudgetDtos Budget,
