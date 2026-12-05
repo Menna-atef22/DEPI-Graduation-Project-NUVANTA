@@ -10,10 +10,10 @@ Report date: 2026-12-05. Everything below was run, not estimated.
 | API integration | `WebApplicationFactory`, EF in-memory | `tests/Nuvanta.IntegrationTests` (59 tests) | Real pipeline: routes, auth, filters, error contract, scope, the spec's end-to-end demonstration over HTTP |
 | Frontend | Vitest + jsdom | `frontend/src/**/*.spec.ts` (68 tests) | Components, forms, guards, error and loading states |
 | Real database | Python scripts against SQL Server | `tests/smoke/` | Full scenario, budget race, payment race, on SQL Server (local and Docker) |
-| Docker stack | GitHub Actions job `docker-stack` | `.github/workflows/ci.yml` | Clean database (GROUP1..16), nginx, full scenario and both race checks |
+| Docker stack | GitHub Actions job `docker-stack` | `.github/workflows/ci.yml` | Clean database (GROUP1..18), nginx, full scenario and both race checks |
 | Security | Reflection test + manual | `EveryEndpointIsGuardedTests` and the checklist | Every endpoint without a token and without a permission |
 
-Not done: browser end-to-end tests (Playwright) were postponed by decision; there is no `npm run lint`; the automatic integration tests use EF in-memory, which cannot check rowversion, unique indexes or transaction rollback, so those are checked by the SQL Server scripts above.
+Also run: ESLint (`npm run lint`, in CI) and 12 Playwright browser tests (`frontend/e2e`: sign-in and sign-out, forgot password, menus per role, phone menu, a request raised, attached, submitted and approved by another user; run in CI against the Docker stack, and locally 12 of 12 passed). Counts at this release: 187 unit + 62 integration + 76 Vitest. Not covered: the automatic integration tests use EF in-memory, which cannot check rowversion, unique indexes or transaction rollback, so those are checked by the SQL Server scripts above; GROUP17 / GROUP18 were applied by the Docker database build and exercised by the browser journey (attachment upload). use EF in-memory, which cannot check rowversion, unique indexes or transaction rollback, so those are checked by the SQL Server scripts above.
 
 ## 2. Results
 

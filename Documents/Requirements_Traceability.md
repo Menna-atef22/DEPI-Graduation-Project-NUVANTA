@@ -21,7 +21,7 @@ Priority: M Must, S Should, C Could. Test names are classes in `tests/` (U = `Nu
 | FR-BUD-006 | S | Limits with percentage alert | Partial | Budget risk (used % and projection) on Insights; no configurable limit and no alert |
 | FR-BUD-007 | S | Budget transfers | Not built | `BudgetTransfers` table is mapped, no workflow |
 | FR-BUD-008 | S | Planned against actual | Done | Report "Budget vs actual". U `ReportTests` |
-| FR-REQ-001 | M | Request with item, quantity, price, department, cost center, category, justification, attachments | Partial | All but attachments; the table has no category column (the item's inventory category is the nearest) |
+| FR-REQ-001 | M | Request with item, quantity, price, department, cost center, category, justification, attachments | Done | Attachments on the request (GROUP18, 5 MB, type and content checked); the table has no category column (the item's inventory category is the nearest). U `AttachmentTests`; I `AttachmentsApiTests`; E `journey.e2e.ts` |
 | FR-REQ-002 | M | Check available budget at submit and show the result | Done | The message states the requested and remaining amounts. U `AllocationFiguresTests`, `ApprovalWorkflowTests` |
 | FR-REQ-003 | M | Approval workflow by amount | Done | Rules and steps (GROUP12), editable screen. U `ApprovalWorkflowTests` |
 | FR-REQ-004 | M | Approve, reject, return with a comment | Done | `PurchaseRequestsController`. U `ApprovalWorkflowTests` |
@@ -36,9 +36,9 @@ Priority: M Must, S Should, C Could. Test names are classes in `tests/` (U = `Nu
 | FR-PRO-005 | C | Quotations | Not built | |
 | FR-PRO-006 | C | PO cancellation and returns | Partial | Cancellation yes; returns no |
 | FR-PRO-007 | C | Supplier portal | Not built | |
-| FR-PAY-001 | M | Payment statuses Pending, Processing, Paid, Failed, Refunded | Partial | Pending, Completed (= Paid), Failed; no Processing, no Refunded |
+| FR-PAY-001 | M | Payment statuses Pending, Processing, Paid, Failed, Refunded | Done | Pending, Processing, Paid, Failed, Refunded (GROUP17); refund once, with reason, reverses cash, ledger and invoice. U/I `FinanceTests` |
 | FR-PAY-002 | M | Sandbox simulation | Done | Method "Sandbox" |
-| FR-PAY-003 | M | External transfer with reference, date, receipt | Partial | Reference and date; no receipt file (no attachments) |
+| FR-PAY-003 | M | External transfer with reference, date, receipt | Done | Reference, date and receipt file (attachment on the payment) |
 | FR-PAY-004 | M | Idempotent confirmation | Done | Unique payment reference, repeat returns the same result. U `FinanceTests`; I `EndToEndWorkflowTests` |
 | FR-PAY-005 | M | Failed payment stays unpaid, reason, retry | Done | Retry is a new payment. U `FinanceTests` |
 | FR-PAY-006 | M | Atomic update of cash, budget and ledger | Done | One transaction. U `FinanceTests`; S `walkthrough.py`, `payment_race.py` (0 of 8 double payments after the fix) |
@@ -57,7 +57,7 @@ Priority: M Must, S Should, C Could. Test names are classes in `tests/` (U = `Nu
 | FR-SYS-001 | M | Role-based dashboards | Partial | One dashboard whose figures follow the user's scope and permissions, not four separate layouts. U `DataScopeModuleTests` |
 | FR-SYS-002 | M | Audit log with old and new value, not silently deletable | Done | Interceptor (old / new), denied attempts audited, trigger blocks UPDATE / DELETE (GROUP16). U `AuditInterceptorTests`; I `DeniedAttemptsAuditTests` |
 | FR-SYS-003 | S | Notifications for approvals, failed payments, low stock, budget thresholds | Partial | Approvals, decisions, orders, receipts, payments; not low stock or budget thresholds. U `NotificationTests` |
-| FR-SYS-004 | S | Attachments | Not built | |
+| FR-SYS-004 | S | Attachments | Done | Requests, invoices, goods receipts (delivery note), payments; stored in the database, access only through a record the user can reach |
 | FR-SYS-005 | S | Filters and exports | Partial | Filters on lists; export for reports only |
 | FR-SYS-006 | C | Global search, internal comments | Not built | |
 | FR-AI-001 | S | Cash-flow forecast | Done | Rule-based trend with due invoices. U `InsightsTests` |
@@ -67,4 +67,4 @@ Priority: M Must, S Should, C Could. Test names are classes in `tests/` (U = `Nu
 | FR-AI-005 | M | AI only suggests, never acts | Done | Insights are read-only; reviews are human decisions |
 | FR-AI-006 | S | Store AI recommendations with source and date | Partial | Alert reviews are stored; the alerts themselves are computed on demand |
 
-**Count (60):** Must 36 = 30 Done + 6 Partial (FR-AUT-004, FR-BUD-001, FR-REQ-001, FR-PAY-001, FR-PAY-003, FR-SYS-001), none Not built. Should 17 = 7 Done + 6 Partial + 4 Not built. Could 7 = 1 Partial + 6 Not built.
+**Count (60):** Must 36 = 33 Done + 3 Partial (FR-AUT-004, FR-BUD-001, FR-SYS-001), none Not built. Should 17 = 8 Done + 6 Partial + 3 Not built. Could 7 = 1 Partial + 6 Not built.

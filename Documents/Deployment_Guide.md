@@ -4,7 +4,7 @@
 
 | Part | Artifact | Notes |
 |---|---|---|
-| Database | SQL Server, scripts `database/NUVANTA_GROUP1..16_SQLSERVER.sql` | Run in numeric order with `sqlcmd -I -b`. GROUP1 creates the database; GROUP9 onward are idempotent (safe to run again) |
+| Database | SQL Server, scripts `database/NUVANTA_GROUP1..18_SQLSERVER.sql` | Run in numeric order with `sqlcmd -I -b`. GROUP1 creates the database; GROUP9 onward are idempotent (safe to run again) |
 | API | `backend/Dockerfile` (image) or `dotnet publish -c Release` | Listens on 8080 inside the container |
 | Web | `frontend/Dockerfile`: Angular build served by nginx, which also forwards `/api` to the API | One origin, so no CORS needed |
 | Everything together | `docker-compose.yml` | `docker compose up --build -d` (database, schema job, API, web) |
@@ -76,6 +76,8 @@ DROP DATABASE nuvanta_restore_check;
 | GROUP14 | `AnomalyReviews` |
 | GROUP15 | Login lockout columns, one active purchase order per request, `System.Health` permission |
 | GROUP16 | Trigger that blocks UPDATE and DELETE on `AuditLogs` |
+| GROUP17 | Payment status `Completed` becomes `Paid` (Processing and Refunded are new statuses) |
+| GROUP18 | `Attachments` and `AttachmentContent` tables |
 
 Every database needs every script; after a release the highest GROUP applied is recorded here and in the release notes.
 
