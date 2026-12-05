@@ -180,7 +180,7 @@ GO
 SET IDENTITY_INSERT dbo.PurchaseOrders ON;
 INSERT INTO dbo.PurchaseOrders (PurchaseOrderID, CompanyID, SupplierID, PurchaseRequestID, OrderDate, ExpectedDeliveryDate, CurrencyCode, Status, TotalAmount, CreatedBy)
 VALUES
-    (1, 1, 1, 1, N'2026-03-02', N'2026-03-10', N'SAR', N'Issued', 15000.0000, 2);
+    (1, 1, 1, 1, N'2026-03-02', N'2026-03-10', N'EGP', N'Issued', 15000.0000, 2);
 SET IDENTITY_INSERT dbo.PurchaseOrders OFF;
 GO
 

@@ -30,7 +30,7 @@ def login(key,email):
 for k,e in {"fin":"finance.manager@advancedtech.com","cfo":"cfo@advancedtech.com","emp":"employee@advancedtech.com","itm":"it.manager@advancedtech.com","proc":"sara.ali@advancedtech.com","wh":"wh.officer@advancedtech.com","acc":"accountant@advancedtech.com","aud":"auditor@advancedtech.com"}.items():
     r=login(k,e)
 print("accountant perms:", sorted(r["user"]["permissions"]) if k=="acc" else "")
-b=call("POST","/budgets",{"financialPeriodID":1,"budgetName":"Walk "+__import__("time").strftime("%H%M%S"),"totalAmount":200000,"currencyCode":"SAR"},"fin")
+b=call("POST","/budgets",{"financialPeriodID":1,"budgetName":"Walk "+__import__("time").strftime("%H%M%S"),"totalAmount":200000,"currencyCode":"EGP"},"fin")
 bid=b["budgetID"]
 call("POST",f"/budgets/{bid}/allocations",{"allocations":[{"allocationId":None,"departmentId":5,"costCenterId":None,"categoryId":None,"allocatedAmount":100000}]},"fin")
 call("POST",f"/budgets/{bid}/submit",None,"fin")

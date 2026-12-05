@@ -26,7 +26,7 @@ public class InsightsTests
     private static SupplierInvoice Inv(int id, decimal total, int daysAgo, int supplier = 1, string status = "Matched", int company = 1) => new()
     {
         SupplierInvoiceID = id, CompanyID = company, SupplierID = supplier, InvoiceNumber = "INV-" + id, TotalAmount = total,
-        InvoiceDate = DateOnly.FromDateTime(Now.AddDays(-daysAgo)), Status = status, CreatedBy = 10, CurrencyCode = "SAR"
+        InvoiceDate = DateOnly.FromDateTime(Now.AddDays(-daysAgo)), Status = status, CreatedBy = 10, CurrencyCode = "EGP"
     };
 
     private static PurchaseRequest Req(int id, decimal amount, int daysAgo, int requester = 10, int dept = 1, string status = "Submitted") => new()
@@ -207,7 +207,7 @@ public class InsightsTests
             new DepartmentBudgetSummaryDto(3, "Nearly out", 100000, 0, 80000, 15000, 5000),        // 95% used
             new DepartmentBudgetSummaryDto(4, "Nothing allocated", 0, 0, 0, 0, 0),                 // skipped
         };
-        var (s, uow, _) = Setup(new StubDashboard(new DashboardBudgetDto(1, "SAR", 1, 400000, 0, 0, 0, 0, departments.ToList())));
+        var (s, uow, _) = Setup(new StubDashboard(new DashboardBudgetDto(1, "EGP", 1, 400000, 0, 0, 0, 0, departments.ToList())));
         var today = DateOnly.FromDateTime(Now);
         uow.Set<FinancialPeriod>().Add(new FinancialPeriod { FinancialPeriodID = 1, CompanyID = 1, PeriodName = "FY", StartDate = today.AddDays(-30), EndDate = today.AddDays(30), Status = "Open" });
 
@@ -224,7 +224,7 @@ public class InsightsTests
     // ---------- cash forecast ----------
     private static void Cash(InMemoryUnitOfWork uow, decimal opening, decimal outgoing, decimal incoming)
     {
-        uow.Set<CashAccount>().Add(new CashAccount { CashAccountID = 1, CompanyID = 1, AccountName = "Main", CurrencyCode = "SAR", OpeningBalance = opening, IsActive = true });
+        uow.Set<CashAccount>().Add(new CashAccount { CashAccountID = 1, CompanyID = 1, AccountName = "Main", CurrencyCode = "EGP", OpeningBalance = opening, IsActive = true });
         uow.Set<CashTransaction>().AddRange(new[]
         {
             new CashTransaction { CashTransactionID = 1, CashAccountID = 1, TransactionType = "Outgoing", Amount = outgoing, Status = "Completed", TransactionDate = Now.AddDays(-10) },

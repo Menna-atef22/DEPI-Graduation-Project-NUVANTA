@@ -150,7 +150,7 @@ GO
 SET IDENTITY_INSERT dbo.Budgets ON;
 INSERT INTO dbo.Budgets (BudgetID, CompanyID, FinancialPeriodID, BudgetName, TotalAmount, CurrencyCode, Status, CreatedBy, ApprovedBy, ApprovedAt)
 VALUES
-    (1, 1, 1, N'Corporate Budget 2026', 500000.0000, N'SAR', N'Approved', 1, 1, N'2026-01-05 10:00:00');
+    (1, 1, 1, N'Corporate Budget 2026', 500000.0000, N'EGP', N'Approved', 1, 1, N'2026-01-05 10:00:00');
 SET IDENTITY_INSERT dbo.Budgets OFF;
 GO
 

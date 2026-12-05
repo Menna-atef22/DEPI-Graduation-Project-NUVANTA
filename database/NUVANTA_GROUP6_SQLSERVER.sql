@@ -82,7 +82,7 @@ GO
 SET IDENTITY_INSERT dbo.SupplierInvoices ON;
 INSERT INTO dbo.SupplierInvoices (SupplierInvoiceID, CompanyID, SupplierID, PurchaseOrderID, InvoiceNumber, InvoiceDate, DueDate, CurrencyCode, TotalAmount, Status, CreatedBy)
 VALUES
-    (1, 1, 1, 1, N'INV-SUP-999', N'2026-03-09', N'2026-04-09', N'SAR', 15000.0000, N'Unpaid', 1);
+    (1, 1, 1, 1, N'INV-SUP-999', N'2026-03-09', N'2026-04-09', N'EGP', 15000.0000, N'Unpaid', 1);
 SET IDENTITY_INSERT dbo.SupplierInvoices OFF;
 GO
 

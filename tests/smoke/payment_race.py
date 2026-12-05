@@ -35,7 +35,7 @@ rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 8
 stamp = time.strftime("%H%M%S")
 double = 0
 for n in range(rounds):
-    bid = must(call("POST", "/budgets", {"financialPeriodID": 1, "budgetName": f"PayRace {stamp}-{n}", "totalAmount": 100000, "currencyCode": "SAR"}, "fin"))["budgetID"]
+    bid = must(call("POST", "/budgets", {"financialPeriodID": 1, "budgetName": f"PayRace {stamp}-{n}", "totalAmount": 100000, "currencyCode": "EGP"}, "fin"))["budgetID"]
     must(call("POST", f"/budgets/{bid}/allocations", {"allocations": [{"allocationId": None, "departmentId": 5, "costCenterId": None, "categoryId": None, "allocatedAmount": 60000}]}, "fin"))
     must(call("POST", f"/budgets/{bid}/submit", None, "fin")); must(call("POST", f"/budgets/{bid}/approve", {}, "cfo"))
     pr = must(call("POST", "/purchase-requests", {"departmentID": 5, "budgetID": bid, "costCenterID": None, "justification": "pay race", "items": [{"itemID": 1, "itemDescription": "Laptop", "quantity": 2, "estimatedUnitPrice": 4500}]}, "emp"))["request"]["purchaseRequestID"]

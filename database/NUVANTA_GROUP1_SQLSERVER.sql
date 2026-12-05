@@ -127,7 +127,7 @@ GO
 SET IDENTITY_INSERT dbo.Companies ON;
 INSERT INTO dbo.Companies (CompanyID, CompanyName, TaxNumber, Email, Phone, Street, City, Country, CurrencyCode, IsActive)
 VALUES
-    (1, N'Advanced Technology LLC', N'TAX-987654321', N'info@advancedtech.com', N'+966112233445', N'King Fahd Street', N'Riyadh', N'Saudi Arabia', N'SAR', 1);
+    (1, N'Advanced Technology LLC', N'TAX-987654321', N'info@advancedtech.com', N'+20225550100', N'Tahrir Street', N'Cairo', N'Egypt', N'EGP', 1);
 SET IDENTITY_INSERT dbo.Companies OFF;
 GO
 

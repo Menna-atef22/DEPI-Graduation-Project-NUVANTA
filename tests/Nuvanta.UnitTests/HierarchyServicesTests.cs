@@ -171,7 +171,7 @@ public class HierarchyServicesTests
     private static (InMemoryUnitOfWork Uow, InMemoryStore Store) CreateSeededUow()
     {
         var store = new InMemoryStore();
-        store.Companies.Add(new Company { CompanyID = 1, CompanyName = "Advanced Tech", CurrencyCode = "SAR", IsActive = true });
+        store.Companies.Add(new Company { CompanyID = 1, CompanyName = "Advanced Tech", CurrencyCode = "EGP", IsActive = true });
         store.Departments.Add(new Department { DepartmentID = 1, CompanyID = 1, DepartmentName = "Finance" });
 
         var rAdmin = new Role { RoleID = 1, CompanyID = 1, RoleName = "Platform Administrator", HierarchyLevel = 0, IsTechnicalOnly = true, DataScope = "All" };

@@ -107,7 +107,7 @@ public class MasterDataTests
 
         uow.Set<CashTransaction>().Add(new CashTransaction { CashTransactionID = 1, CashAccountID = id, TransactionType = "Outgoing", Amount = 100m, Status = "Completed" });
         Assert.Equal("INVALID_STATE", (await service.UpdateCashAccountAsync(id, new CashAccountUpsertDto("Petty cash", "Cash", "EGP", 900m))).ErrorCode);
-        Assert.Equal("INVALID_STATE", (await service.UpdateCashAccountAsync(id, new CashAccountUpsertDto("Petty cash", "Cash", "SAR", 800m))).ErrorCode);
+        Assert.Equal("INVALID_STATE", (await service.UpdateCashAccountAsync(id, new CashAccountUpsertDto("Petty cash", "Cash", "USD", 800m))).ErrorCode);
         var renamed = await service.UpdateCashAccountAsync(id, new CashAccountUpsertDto("Petty cash (HQ)", "Cash", "EGP", 800m));
         Assert.Equal(700m, renamed.Value!.CurrentBalance);   // 800 opening - 100 out
     }

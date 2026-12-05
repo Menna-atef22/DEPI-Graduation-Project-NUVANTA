@@ -114,7 +114,7 @@ GO
 SET IDENTITY_INSERT dbo.LedgerEntries ON;
 INSERT INTO dbo.LedgerEntries (LedgerEntryID, CompanyID, FinancialPeriodID, EntryDate, Description, SourceType, SourceID, Status, CreatedBy, PostedAt, CurrencyCode)
 VALUES
-    (1, 1, 1, N'2026-03-09', N'Entry to record hardware purchase invoice', N'SupplierInvoice', 1, N'Posted', 1, N'2026-03-09 12:00:00', N'SAR');
+    (1, 1, 1, N'2026-03-09', N'Entry to record hardware purchase invoice', N'SupplierInvoice', 1, N'Posted', 1, N'2026-03-09 12:00:00', N'EGP');
 SET IDENTITY_INSERT dbo.LedgerEntries OFF;
 GO
 
@@ -129,7 +129,7 @@ GO
 SET IDENTITY_INSERT dbo.CashAccounts ON;
 INSERT INTO dbo.CashAccounts (CashAccountID, CompanyID, AccountName, AccountType, CurrencyCode, OpeningBalance, IsActive)
 VALUES
-    (1, 1, N'NCB - Main Account', N'Bank', N'SAR', 100000.0000, 1);
+    (1, 1, N'NCB - Main Account', N'Bank', N'EGP', 100000.0000, 1);
 SET IDENTITY_INSERT dbo.CashAccounts OFF;
 GO
 

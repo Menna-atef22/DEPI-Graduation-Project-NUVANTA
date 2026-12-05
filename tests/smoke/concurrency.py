@@ -28,7 +28,7 @@ for k, e in {"fin": "finance.manager@advancedtech.com", "cfo": "cfo@advancedtech
 rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 overspent = 0
 for n in range(rounds):
-    _, b = call("POST", "/budgets", {"financialPeriodID": 1, "budgetName": f"Race {time.strftime('%H%M%S')}-{n}", "totalAmount": 100000, "currencyCode": "SAR"}, "fin")
+    _, b = call("POST", "/budgets", {"financialPeriodID": 1, "budgetName": f"Race {time.strftime('%H%M%S')}-{n}", "totalAmount": 100000, "currencyCode": "EGP"}, "fin")
     bid = b["budgetID"]
     call("POST", f"/budgets/{bid}/allocations", {"allocations": [{"allocationId": None, "departmentId": 5, "costCenterId": None, "categoryId": None, "allocatedAmount": 60000}]}, "fin")
     call("POST", f"/budgets/{bid}/submit", None, "fin"); call("POST", f"/budgets/{bid}/approve", {}, "cfo")

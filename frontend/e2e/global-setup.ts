@@ -29,7 +29,7 @@ export default async function globalSetup(): Promise<void> {
 
   const finance = sessions.finance.accessToken;
   const budgetName = `E2E budget ${Date.now()}`;
-  const budget = await call('POST', '/budgets', finance, { financialPeriodID: 1, budgetName, totalAmount: 100000, currencyCode: 'SAR' });
+  const budget = await call('POST', '/budgets', finance, { financialPeriodID: 1, budgetName, totalAmount: 100000, currencyCode: 'EGP' });
   await call('POST', `/budgets/${budget.budgetID}/allocations`, finance, { allocations: [{ allocationId: null, departmentId: 5, costCenterId: null, categoryId: null, allocatedAmount: 60000 }] });
   await call('POST', `/budgets/${budget.budgetID}/submit`, finance);
   await call('POST', `/budgets/${budget.budgetID}/approve`, sessions.cfo.accessToken, {});

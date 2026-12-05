@@ -362,7 +362,7 @@ public sealed class MasterDataService : IMasterDataService
         if (problem is not null) return ("VALIDATION", problem);
         if (!CashAccountTypes.Contains(dto.AccountType)) return ("VALIDATION", $"Type must be one of: {string.Join(", ", CashAccountTypes)}.");
         if (string.IsNullOrWhiteSpace(dto.CurrencyCode) || dto.CurrencyCode.Trim().Length != 3 || !dto.CurrencyCode.Trim().All(char.IsLetter))
-            return ("VALIDATION", "The currency must be a 3-letter code such as EGP or SAR.");
+            return ("VALIDATION", "The currency must be a 3-letter code such as EGP or USD.");
         var companyId = CompanyId;
         if ((await _uow.Repository<CashAccount>().FindAsync(a => a.CompanyID == companyId && (exceptId == null || a.CashAccountID != exceptId), ct)).Any(a => Same(a.AccountName, dto.AccountName)))
             return ("CONFLICT", "A cash account with this name already exists.");
