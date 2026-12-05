@@ -30,6 +30,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IApprovalRuleService, ApprovalRuleService>();
         services.AddScoped<Nuvanta.Application.Reports.IReportService, Nuvanta.Application.Reports.ReportService>();
         services.AddScoped<Nuvanta.Application.Chat.IChatAssistantService, Nuvanta.Application.Chat.HelpAssistantService>();
+        services.AddScoped<Nuvanta.Application.Insights.IInsightsService, Nuvanta.Application.Insights.InsightsService>();
+        services.Configure<Nuvanta.Application.Insights.InsightSettings>(configuration.GetSection(Nuvanta.Application.Insights.InsightSettings.SectionName));
         services.Configure<Nuvanta.Application.Common.FinanceSettings>(configuration.GetSection(Nuvanta.Application.Common.FinanceSettings.SectionName));
         services.AddScoped<ILedgerPostingService, LedgerPostingService>();
         services.AddScoped<ISupplierInvoiceService, SupplierInvoiceService>();

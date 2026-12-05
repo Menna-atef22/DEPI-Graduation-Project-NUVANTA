@@ -116,6 +116,14 @@ export class ApiService {
   unreadCount() { return this.get<{ count: number }>('/notifications/unread-count'); }
   markNotificationRead(id: number) { return this.post<void>(`/notifications/${id}/read`); }
 
+  // rule-based insights
+  anomalies(status: string) { return this.get<M.AnomalyList>('/insights/anomalies', { status }); }
+  reviewAnomaly(a: M.AnomalyAlert, decision: 'Confirmed' | 'Dismissed', note: string) {
+    return this.post<M.AnomalyAlert>('/insights/anomalies/review', { ruleCode: a.ruleCode, sourceType: a.sourceType, sourceId: a.sourceId, decision, note });
+  }
+  budgetRisk(financialPeriodId?: number | null) { return this.get<M.BudgetRiskResult>('/insights/budget-risk', { financialPeriodId }); }
+  cashForecast(horizonDays: number) { return this.get<M.CashForecastResult>('/insights/cash-forecast', { horizonDays }); }
+
   // reports
   reportCatalogue() { return this.get<M.ReportInfo[]>('/reports'); }
   runReport(id: string, q: Query) { return this.get<M.ReportResult>(`/reports/${id}`, q); }

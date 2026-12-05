@@ -1,8 +1,8 @@
 # NUVANTA — Project Status
 
 Last updated: 2026-12-05.
-Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 84 unit + 37 HTTP integration (backend), 45 Vitest (frontend), all passing.
-GROUP1–13 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker files have never been run.
+Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 101 unit + 41 HTTP integration (backend), 52 Vitest (frontend), all passing.
+GROUP1–14 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker files have never been run.
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
 then record it here with the commit hash. Claude leads and does the git steps itself (user's decision, 2026-12-05; see CLAUDE.md).
@@ -15,8 +15,8 @@ then record it here with the commit hash. Claude leads and does the git steps it
 ## ✅ Done
 
 **Database & Domain**
-- 44 entities + Fluent API configurations (41 original + `RefreshToken`, `PasswordResetToken`, `Notification`, `ApprovalRuleStep`), `GenericRepository<T>`, `UnitOfWork` with transactions.
-- SQL scripts GROUP1–13. **GROUP11** (finance unique indexes + `Notifications`), **GROUP12** (`ApprovalRuleSteps` + proposed approval tiers) and **GROUP13** (`rowversion` columns) **must be run on every database** before the new endpoints work.
+- 45 entities + Fluent API configurations (41 original + `RefreshToken`, `PasswordResetToken`, `Notification`, `ApprovalRuleStep`, `AnomalyReview`), `GenericRepository<T>`, `UnitOfWork` with transactions.
+- SQL scripts GROUP1–14. **GROUP11** (finance unique indexes + `Notifications`), **GROUP12** (`ApprovalRuleSteps` + proposed approval tiers) **GROUP13** (`rowversion` columns) and **GROUP14** (`AnomalyReviews`) **must be run on every database** before the new endpoints work.
 
 **Authentication (Person 1)** — all 8 endpoints at `/api/auth/*` and `/api/v1/auth/*`.
 
@@ -50,6 +50,12 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Reports and export** — `GET /api/v1/reports` and `/reports/{id}`: budget vs actual, spend by supplier, payables aging, cash flow, trial balance. JSON for the screen; `?format=csv` downloads an Excel-ready CSV (UTF-8 BOM, formula-injection safe) and needs the separate `Report.Export` permission; every export is audited. Checked on SQL Server: the trial balance balances.
 
+**Rule-based insights (the `AI.*` permissions)** — `/api/v1/insights`, page **Insights**. No machine learning and no external AI service (none is approved): fixed, explainable statistical rules, each alert names its rule and reason, thresholds in the `Insights` config section.
+- *Anomaly alerts* (`AI.View`; review needs `AI.Review`): `LARGE_PAYMENT` (more than 3× the supplier's average earlier payment, ≥ 3 earlier), `DUPLICATE_INVOICE` (same supplier and total within 30 days), `NEAR_APPROVAL_LIMIT` (within 5% below an approval limit), `SPLIT_REQUESTS` (several small requests by one person for one department within 7 days that together pass the first limit). Alerts are computed on demand; only the decision (Confirmed / Dismissed + note, one per alert) is stored in `AnomalyReviews`. Dismissing needs a reason, the maker of a transaction cannot review the alert about it, and a review of anything that is not a current alert of the caller's company is 404.
+- *Budget risk*: per department, used % and a projection to the end of the period (High at 90% used or a projection above 100%).
+- *Cash forecast*: per currency, balance today, recent average daily in/out, expected balance in 7–90 days, and cash left after the invoices due in that window.
+- Checked on SQL Server: the rules found the duplicate invoices and the split requests my own smoke runs created; the employee and the read-only auditor get 403 on review.
+
 **Concurrency (race conditions)** — optimistic locking with `rowversion` on `Budgets`, `BudgetAllocations` and `SupplierInvoices` (GROUP13). Reserving budget touches the allocation, so two approvals on the same allocation collide: one wins, the other gets `409 CONCURRENCY_CONFLICT`. `tests/smoke/concurrency.py` reproduced the overspend before the fix (15/15 rounds committed 80,000 on a 60,000 allocation) and shows 0/15 after. Creating a payment touches the invoice too, so two payments created at the same instant for one invoice collide the same way (`tests/smoke/payment_race.py`: 8/8 rounds accepted both before the fix, 0/8 after; the loser gets `409 CONCURRENCY_CONFLICT`).
 
 **Stage 6 chatbot** — `POST /api/chat/messages`: answers only from a curated, versioned knowledge base (no AI provider is approved; the interface is ready for one), refuses actions/data/SQL/prompt-injection, per-user rate limit, message text not audited. See `Documents/Chatbot_User_Guide.md`.
@@ -67,7 +73,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 ### Remaining work (nothing here blocks the core flow)
 - [ ] **R2 Docker.** Run `docker compose up --build` once and fix whatever it shows (the SQL Server walk-through itself is done).
-- [ ] **R4 Not built (not in the core spec):** Excel/PDF export (reports export CSV), attachments, budget transfers, period close, AI forecasting and anomaly review (`AI.*` permissions).
+- [ ] **R4 Not built (not in the core spec):** Excel/PDF export (reports export CSV), attachments, budget transfers, period close. (AI forecasting and anomaly review are done as rule-based insights, see Done.)
 - [ ] **R5 Frontend e2e** (Playwright): postponed by decision.
 
 ---
@@ -81,7 +87,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 - Single company in Phase 1 (company isolation is enforced and tested; no company-management screen).
 - Docker: install and run `docker compose up --build` at the end of the project (needs the user's OK to install).
 - Playwright e2e: postponed (at most one journey test if time is left).
-- Still to discuss: out-of-spec features (Excel/PDF export, attachments, budget transfers, period close, AI).
+- Out-of-spec features: AI done as rule-based insights (decided 2026-12-05). Still undecided / not requested: Excel/PDF export, attachments, budget transfers, period close.
 - Pending reminder: clean the test data out of the local `nuvanta` database.
 
 ## Log
@@ -96,4 +102,5 @@ then record it here with the commit hash. Claude leads and does the git steps it
 | 2026-12-05 | P2.2 + P2.3 invoices, payments, ledger, cash | eee1738 |
 | 2026-12-05 | P2.4 notifications | dcd3782 |
 | 2026-12-05 | P2.6 approval chains + rules | 1e84d5e |
-| 2026-12-05 | Concurrent payment creation closed + decisions recorded | (this commit) |
+| 2026-12-05 | Concurrent payment creation closed + decisions recorded | 1487137 |
+| 2026-12-05 | Rule-based insights: anomaly alerts + review, budget risk, cash forecast | (this commit) |

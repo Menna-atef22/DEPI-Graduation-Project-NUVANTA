@@ -33,9 +33,9 @@ Documents/  specifications, design documents and STATUS.md
 
 ## First-time setup
 
-1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP13` (SSMS, or `sqlcmd -S .\SQLEXPRESS -E -C -I -b -i <file>`; the `-I` flag is required). GROUP1 creates the
+1. **Database.** Run the scripts in `database/` in numeric order, `GROUP1` → `GROUP14` (SSMS, or `sqlcmd -S .\SQLEXPRESS -E -C -I -b -i <file>`; the `-I` flag is required). GROUP1 creates the
    `nuvanta` database. GROUP10 seeds the role hierarchy, permissions and demo users; GROUP11 adds finance constraints and the
-   notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md); GROUP13 adds the `rowversion` columns that stop two simultaneous approvals or payments from overspending (race conditions).
+   notifications table; GROUP12 adds the approval chains (its thresholds are a proposal, see STATUS.md); GROUP13 adds the `rowversion` columns that stop two simultaneous approvals or payments from overspending (race conditions); GROUP14 adds the table that stores anomaly-alert reviews.
 2. **Secrets** (the API refuses to start without the first two):
 
    ```bash

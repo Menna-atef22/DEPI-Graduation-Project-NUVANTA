@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs every SQL script in order (GROUP1 .. GROUP12) against the "db" service. Idempotent scripts are safe to repeat.
+# Runs every SQL script in order (GROUP1 .. GROUP14) against the "db" service. Idempotent scripts are safe to repeat.
 set -e
 SQLCMD=/opt/mssql-tools18/bin/sqlcmd
 

@@ -114,3 +114,22 @@ export interface ReportResult {
 }
 export interface Permission { permissionID: number; permissionName: string; description: string | null; }
 export interface CashTransaction { cashTransactionID: number; cashAccountID: number; cashAccountName: string; paymentID: number | null; transactionDate: string; transactionType: string; amount: number; referenceNumber: string | null; status: string; }
+
+// rule-based insights
+export interface AnomalyRuleInfo { code: string; title: string; description: string; sourceType: string; }
+export interface AnomalyAlert {
+  ruleCode: string; severity: string; title: string; detail: string; sourceType: string; sourceId: number; amount: number;
+  occurredAt: string; actorId: number; actorName: string | null; status: string; reviewNote: string | null; reviewedBy: number | null; reviewedAt: string | null;
+}
+export interface AnomalyList { openCount: number; confirmedCount: number; dismissedCount: number; items: AnomalyAlert[]; rules: AnomalyRuleInfo[]; }
+export interface BudgetRiskItem {
+  departmentId: number; departmentName: string; approved: number; committed: number; spent: number; available: number;
+  usedPercent: number; projectedPercent: number | null; level: string; message: string;
+}
+export interface BudgetRiskResult { currencyCode: string; financialPeriodId: number | null; periodName: string | null; elapsedPercent: number | null; items: BudgetRiskItem[]; method: string; }
+export interface CashForecastPoint { day: number; date: string; expectedBalance: number; }
+export interface CashForecastCurrency {
+  currencyCode: string; currentBalance: number; avgDailyInflow: number; avgDailyOutflow: number; payablesDue: number;
+  expectedBalance: number; balanceAfterDuePayables: number; level: string; message: string; points: CashForecastPoint[];
+}
+export interface CashForecastResult { horizonDays: number; lookbackDays: number; currencies: CashForecastCurrency[]; method: string; }

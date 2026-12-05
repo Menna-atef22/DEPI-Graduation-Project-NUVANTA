@@ -1,0 +1,128 @@
+<app-page-header title="Insights" subtitle="Alerts and forecasts from fixed, explainable rules over your own records. No external AI service is used." />
+
+<app-alert [message]="error()" />
+
+<div class="mb-4 flex gap-2" role="tablist">
+  @for (t of [['alerts', 'Anomaly alerts'], ['budget', 'Budget risk'], ['cash', 'Cash forecast']]; track t[0]) {
+    <button type="button" role="tab" [attr.aria-selected]="tab() === t[0]" (click)="show($any(t[0]))"
+            class="rounded-lg px-4 py-2 text-sm font-semibold"
+            [class]="tab() === t[0] ? 'bg-teal-600 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-50'">
+      {{ t[1] }}
+      @if (t[0] === 'alerts' && anomalies(); as a) { <span class="ml-1 rounded-full bg-white/30 px-2 text-xs">{{ a.openCount }}</span> }
+    </button>
+  }
+</div>
+
+@if (tab() === 'alerts') {
+  @if (anomalies(); as list) {
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+      @for (s of ['Open', 'Confirmed', 'Dismissed', 'All']; track s) {
+        <button type="button" (click)="setStatus($any(s))" class="rounded-full border px-3 py-1"
+                [class]="status() === s ? 'border-teal-500 bg-teal-50 font-semibold text-teal-800' : 'border-slate-200 text-slate-600'">
+          {{ s }}@if (s === 'Open') { ({{ list.openCount }}) }@if (s === 'Confirmed') { ({{ list.confirmedCount }}) }@if (s === 'Dismissed') { ({{ list.dismissedCount }}) }
+        </button>
+      }
+    </div>
+
+    <div class="space-y-3">
+      @for (a of list.items; track a.ruleCode + a.sourceType + a.sourceId) {
+        <article class="rounded-2xl border border-slate-200 bg-white p-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full px-2.5 py-1 text-xs font-medium" [class]="levelClass(a.severity)">{{ a.severity }}</span>
+            <h3 class="font-semibold text-slate-800">{{ a.title }}</h3>
+            <span class="rounded-full px-2.5 py-1 text-xs font-medium" [class]="statusClass(a.status)">{{ a.status }}</span>
+            <span class="ml-auto text-xs text-slate-500">{{ a.sourceType }} #{{ a.sourceId }} · {{ a.amount | number:'1.2-2' }} · {{ a.occurredAt | date:'mediumDate' }}</span>
+          </div>
+          <p class="mt-2 text-sm text-slate-600">{{ a.detail }}</p>
+          <p class="mt-1 text-xs text-slate-400">Rule {{ a.ruleCode }}@if (a.actorName) { · made by {{ a.actorName }} }</p>
+          @if (a.reviewedAt) { <p class="mt-1 text-xs text-slate-500">{{ a.status }} {{ a.reviewedAt | date:'medium' }}@if (a.reviewNote) { — “{{ a.reviewNote }}” }</p> }
+
+          @if (canReviewAlert(a)) {
+            @if (reviewing() === a) {
+              <div class="mt-3 space-y-2">
+                <textarea [(ngModel)]="note" name="note" rows="2" maxlength="500" placeholder="Note (required to dismiss)"
+                          class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></textarea>
+                <div class="flex gap-2">
+                  <button type="button" [disabled]="busy()" (click)="decide('Confirmed')" class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60">Confirm as a real problem</button>
+                  <button type="button" [disabled]="busy()" (click)="decide('Dismissed')" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 disabled:opacity-60">Dismiss</button>
+                  <button type="button" (click)="cancelReview()" class="px-3 py-1.5 text-sm text-slate-500">Cancel</button>
+                </div>
+              </div>
+            } @else {
+              <button type="button" (click)="startReview(a)" class="mt-3 rounded-lg border border-teal-600 px-3 py-1.5 text-sm font-semibold text-teal-700 hover:bg-teal-50">{{ a.status === 'Open' ? 'Review' : 'Change decision' }}</button>
+            }
+          }
+        </article>
+      } @empty { <p class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No {{ status() === 'All' ? '' : status().toLowerCase() }} alerts.</p> }
+    </div>
+
+    <details class="mt-6 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+      <summary class="cursor-pointer font-semibold text-slate-700">How the alerts are produced</summary>
+      <ul class="mt-2 list-disc space-y-1 pl-5">
+        @for (r of list.rules; track r.code) { <li><strong>{{ r.title }}</strong> ({{ r.code }}): {{ r.description }}</li> }
+      </ul>
+    </details>
+  }
+}
+
+@if (tab() === 'budget') {
+  @if (budget(); as b) {
+    <p class="mb-3 text-sm text-slate-500">{{ b.periodName ?? 'All periods' }}@if (b.elapsedPercent !== null) { · {{ b.elapsedPercent }}% of the period has passed } · {{ b.currencyCode }}</p>
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <tr><th class="px-4 py-3 text-left">Department</th><th class="px-4 py-3 text-right">Approved</th><th class="px-4 py-3 text-right">Committed + spent</th><th class="px-4 py-3 text-right">Used %</th><th class="px-4 py-3 text-right">Projected %</th><th class="px-4 py-3 text-left">Risk</th></tr>
+        </thead>
+        <tbody>
+          @for (i of b.items; track i.departmentId) {
+            <tr class="border-t border-slate-100">
+              <td class="px-4 py-2 font-medium text-slate-700">{{ i.departmentName }}</td>
+              <td class="px-4 py-2 text-right">{{ i.approved | number:'1.2-2' }}</td>
+              <td class="px-4 py-2 text-right">{{ i.committed + i.spent | number:'1.2-2' }}</td>
+              <td class="px-4 py-2 text-right">{{ i.usedPercent }}</td>
+              <td class="px-4 py-2 text-right">{{ i.projectedPercent ?? '—' }}</td>
+              <td class="px-4 py-2"><span class="rounded-full px-2.5 py-1 text-xs font-medium" [class]="levelClass(i.level)">{{ i.level }}</span> <span class="ml-1 text-xs text-slate-500">{{ i.message }}</span></td>
+            </tr>
+          } @empty { <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No allocated budgets to assess.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-xs text-slate-500">{{ b.method }}</p>
+  }
+}
+
+@if (tab() === 'cash') {
+  <div class="mb-4 flex items-center gap-2 text-sm">
+    <label class="font-medium text-slate-600">Look ahead
+      <select [(ngModel)]="horizon" name="horizon" (ngModelChange)="loadForecast()" class="ml-2 rounded-lg border border-slate-200 px-3 py-1.5">
+        @for (d of [14, 30, 60, 90]; track d) { <option [ngValue]="d">{{ d }} days</option> }
+      </select>
+    </label>
+  </div>
+  @if (forecast(); as f) {
+    <div class="grid gap-4 md:grid-cols-2">
+      @for (c of f.currencies; track c.currencyCode) {
+        <section class="rounded-2xl border border-slate-200 bg-white p-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-slate-800">{{ c.currencyCode }}</h3>
+            <span class="rounded-full px-2.5 py-1 text-xs font-medium" [class]="levelClass(c.level)">{{ c.level }}</span>
+          </div>
+          <p class="mt-1 text-sm text-slate-600">{{ c.message }}</p>
+          <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <dt class="text-slate-500">Balance today</dt><dd class="text-right font-medium">{{ c.currentBalance | number:'1.2-2' }}</dd>
+            <dt class="text-slate-500">Average money in / day</dt><dd class="text-right">{{ c.avgDailyInflow | number:'1.2-2' }}</dd>
+            <dt class="text-slate-500">Average money out / day</dt><dd class="text-right">{{ c.avgDailyOutflow | number:'1.2-2' }}</dd>
+            <dt class="text-slate-500">Expected in {{ f.horizonDays }} days</dt><dd class="text-right font-medium">{{ c.expectedBalance | number:'1.2-2' }}</dd>
+            <dt class="text-slate-500">Invoices due by then</dt><dd class="text-right">{{ c.payablesDue | number:'1.2-2' }}</dd>
+            <dt class="text-slate-500">Cash left after paying them</dt><dd class="text-right font-medium" [class.text-red-700]="c.balanceAfterDuePayables < 0">{{ c.balanceAfterDuePayables | number:'1.2-2' }}</dd>
+          </dl>
+          <table class="mt-3 w-full text-xs text-slate-500">
+            <thead><tr><th class="text-left">Day</th><th class="text-left">Date</th><th class="text-right">Expected balance</th></tr></thead>
+            <tbody>@for (p of c.points; track p.day) { <tr class="border-t border-slate-100"><td>{{ p.day }}</td><td>{{ p.date }}</td><td class="text-right">{{ p.expectedBalance | number:'1.2-2' }}</td></tr> }</tbody>
+          </table>
+        </section>
+      } @empty { <p class="text-sm text-slate-500">No active cash accounts.</p> }
+    </div>
+    <p class="mt-3 text-xs text-slate-500">{{ f.method }}</p>
+  }
+}

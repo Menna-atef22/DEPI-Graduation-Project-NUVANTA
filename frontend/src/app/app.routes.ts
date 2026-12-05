@@ -53,6 +53,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/reports/reports').then((m) => m.Reports),
       },
       {
+        path: 'insights', canActivate: [permissionGuard], data: { permissions: ['AI.View'] },
+        loadComponent: () => import('./features/insights/insights').then((m) => m.Insights),
+      },
+      {
         path: 'ledger', canActivate: [permissionGuard], data: { permissions: ['Ledger.View'] },
         loadComponent: () => import('./features/ledger/ledger').then((m) => m.Ledger),
       },

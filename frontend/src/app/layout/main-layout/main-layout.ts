@@ -35,6 +35,7 @@ export class MainLayout {
     { label: 'Payments', to: '/payments', permissions: ['Payment.View'] },
     { label: 'Ledger', to: '/ledger', permissions: ['Ledger.View'] },
     { label: 'Reports', to: '/reports', permissions: ['Report.View'] },
+    { label: 'Insights', to: '/insights', permissions: ['AI.View'] },
     { label: 'Organization', to: '/organization', permissions: ['Organization.View'] },
     { label: 'Approval rules', to: '/approval-rules', permissions: ['Approval.Configure', 'Approval.View'] },
     { label: 'Users', to: '/users', permissions: ['Users.View'] },
