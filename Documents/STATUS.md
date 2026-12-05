@@ -88,7 +88,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 - Docker: install and run `docker compose up --build` at the end of the project (needs the user's OK to install).
 - Playwright e2e: postponed (at most one journey test if time is left).
 - Out-of-spec features: AI done as rule-based insights (decided 2026-12-05). Still undecided / not requested: Excel/PDF export, attachments, budget transfers, period close.
-- Pending reminder: clean the test data out of the local `nuvanta` database.
+- Local `nuvanta` database was rebuilt from GROUP1–14 on 2026-12-05 (test data from the smoke runs removed; a backup of the old one is in the SQL Server Backup folder as `nuvanta_before_cleanup_20261205.bak`). It now holds the original seed plus ONE walkthrough run (`tests/smoke/walkthrough.py`). Do not run the smoke scripts again before the demo: every run adds budgets, invoices of 9,000 for the same supplier (which Insights flags as duplicates) and payments.
 
 ## Log
 | Date | Task | Commit |
