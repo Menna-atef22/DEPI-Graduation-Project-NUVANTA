@@ -72,6 +72,24 @@ if (builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
+// Browsers and proxies must never keep an API answer: it can hold private business data (Stage 9: "do not cache authenticated
+// API responses"). Set just before the response starts so every answer is covered, including errors from the middleware.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers.Pragma = "no-cache";
+            return Task.CompletedTask;
+        });
+    await next();
+});
+
+// HTTPS only outside local development: tell browsers to keep using it (the header is only sent on HTTPS requests).
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();

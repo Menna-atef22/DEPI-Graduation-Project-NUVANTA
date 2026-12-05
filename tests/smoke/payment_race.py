@@ -6,10 +6,10 @@ instant. Exactly one may be accepted; the other must be refused (409 CONCURRENCY
 """
 import json, os, ssl, subprocess, sys, threading, time, urllib.error, urllib.request
 
-BASE = "https://localhost:7197/api/v1"
+BASE = os.environ.get("NUVANTA_BASE", "https://localhost:7197/api/v1")
 ctx = ssl._create_unverified_context()
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "backend", "Nuvanta.API")
-pw = [l.split(" = ", 1)[1] for l in subprocess.check_output(["dotnet", "user-secrets", "list", "--project", root], text=True).splitlines() if l.startswith("Auth:DevSeedPassword")][0]
+pw = os.environ.get("NUVANTA_PASSWORD") or [l.split(" = ", 1)[1] for l in subprocess.check_output(["dotnet", "user-secrets", "list", "--project", root], text=True).splitlines() if l.startswith("Auth:DevSeedPassword")][0]
 tok = {}
 
 def call(method, path, body=None, who=None):
