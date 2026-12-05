@@ -7,7 +7,7 @@ GROUP1–20 and the whole demonstration have been run against a real SQL Server 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
 then record it here with the commit hash. Claude leads and does the git steps itself (user's decision, 2026-12-05; see CLAUDE.md).
 
-> The authz plan in `Documents/temp/WhatsApp Image … 4.07.54 PM.jpeg` names its work packages as
+> The authz plan in `Instructor_Specs/WhatsApp Image … 4.07.54 PM.jpeg` names its work packages as
 > `feature/...` branches. **We no longer create branches** — treat those names as task names only.
 
 ---

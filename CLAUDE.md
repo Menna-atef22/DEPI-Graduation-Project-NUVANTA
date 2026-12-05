@@ -152,17 +152,18 @@ JWT claims contract (from `Documents/NUVANTA_Auth_Person1_Handover.md`): `sub`/`
 | `Documents/Requirements_Traceability.md` | The 60 requirements: done / partial / not built, and where each is tested |
 | `Documents/Test_Plan_and_Report.md`, `Security_Checklist.md`, `Defect_Register.md` | Stage 8 deliverables (results, checklist, defects) |
 | `Documents/Deployment_Guide.md`, `Release_Notes.md` | Stage 9 deliverables (deploy, backup / restore, rollback, handover, release notes, smoke report) |
-| `Documents/temp/NUVANTA_Core_Backend_APIs_Detailed_Implementation_Specification.docx` | Endpoints and business rules for the 8 core modules |
-| `Documents/temp/NUVANTA_Authorization_Hierarchy_Person2 (1).docx` | Authorization: permission matrix, data scope, policies |
-| `Documents/temp/NUVANTA_Person1_Authentication_Implementation_Guide.docx` | Authentication guide (already implemented) |
+| `D:\NUVANTA\Instructor_Specs\NUVANTA_Core_Backend_APIs_Detailed_Implementation_Specification.docx` | Endpoints and business rules for the 8 core modules |
+| `D:\NUVANTA\Instructor_Specs\NUVANTA_Authorization_Hierarchy_Person2 (1).docx` | Authorization: permission matrix, data scope, policies |
+| `D:\NUVANTA\Instructor_Specs\NUVANTA_Person1_Authentication_Implementation_Guide.docx` | Authentication guide (already implemented) |
 | `Documents/NUVANTA_Auth_Person1_Handover.md` | Auth handover: claims, endpoints, `ICurrentUserService` |
-| `Documents/temp/NUVANTA_Stage_6_AI_Chatbot_Implementation_Guide.docx` | AI in-app help chatbot (reduced scope) |
-| `Documents/temp/NUVANTA_Stage_8_Testing_and_Security_Implementation_Guide.docx` | Testing & security checklist |
-| `Documents/temp/NUVANTA_Stage_9_Deployment_and_Final_Release_Guide.docx` | Deployment & release |
-| `Documents/temp/WhatsApp Image … 4.07.54 PM*.jpeg` | Authz branch plan (13 work packages) and the role hierarchy table above |
-| `Documents/temp/WhatsApp Image … 10.58.40 AM.jpeg` | Endpoint count / difficulty per core module |
+| `D:\NUVANTA\Instructor_Specs\NUVANTA_Stage_6_AI_Chatbot_Implementation_Guide.docx` | AI in-app help chatbot (reduced scope) |
+| `D:\NUVANTA\Instructor_Specs\NUVANTA_Stage_8_Testing_and_Security_Implementation_Guide.docx` | Testing & security checklist |
+| `D:\NUVANTA\Instructor_Specs\NUVANTA_Stage_9_Deployment_and_Final_Release_Guide.docx` | Deployment & release |
+| `D:\NUVANTA\Instructor_Specs\WhatsApp Image … 4.07.54 PM*.jpeg` | Authz branch plan (13 work packages) and the role hierarchy table above |
+| `D:\NUVANTA\Instructor_Specs\WhatsApp Image … 10.58.40 AM.jpeg` | Endpoint count / difficulty per core module |
 | `Documents/NUVANTA_Implementation.pdf` | Implementation snapshot (30 Nov — partly outdated: auth now exists) |
 | `Documents/NUVANTA_System_Design.pdf`, `NUVANTA_Requirements_Gathering.pdf` | Architecture and numbered requirements (FR-…) |
 | `Documents/Database/*.pdf` | ERD and schema |
 
+The instructor's reference files (the `.docx` guides and the WhatsApp images) are no longer in the repository: they live in `D:\NUVANTA\Instructor_Specs\` and in the git history before the commit that removed `Documents/temp/`.
 `.docx` files can be read with `pandoc "<file>" -t plain` (or by extracting `word/document.xml`).
