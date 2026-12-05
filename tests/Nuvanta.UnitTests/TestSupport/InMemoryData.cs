@@ -50,6 +50,12 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
             => Task.FromResult<IReadOnlyList<T>>(_list.Where(predicate.Compile()).ToList());
         public Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default, params Expression<Func<T, object?>>[] includes)
             => Task.FromResult(_list.FirstOrDefault(predicate.Compile()));
+        public Task<PageOf<T>> GetPageAsync(Expression<Func<T, bool>> predicate, Func<IQueryable<T>, IOrderedQueryable<T>> order, int page, int pageSize, CancellationToken ct = default)
+        {
+            var filtered = _list.Where(predicate.Compile()).AsQueryable();
+            var items = order(filtered).Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            return Task.FromResult(new PageOf<T>(items, filtered.Count()));
+        }
         public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default) => Task.FromResult(_list.Any(predicate.Compile()));
         public Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null, CancellationToken ct = default)
             => Task.FromResult(predicate is null ? _list.Count : _list.Count(predicate.Compile()));

@@ -82,6 +82,7 @@ public class AuditTests
             public Task<IReadOnlyList<T>> GetAllAsync(CancellationToken ct = default) => throw new NotSupportedException();
             public Task<IReadOnlyList<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default, params Expression<Func<T, object?>>[] includes) => throw new NotSupportedException();
             public Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default, params Expression<Func<T, object?>>[] includes) => throw new NotSupportedException();
+            public Task<PageOf<T>> GetPageAsync(Expression<Func<T, bool>> predicate, Func<IQueryable<T>, IOrderedQueryable<T>> order, int page, int pageSize, CancellationToken ct = default) => throw new NotSupportedException();
             public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default) => throw new NotSupportedException();
             public Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null, CancellationToken ct = default) => throw new NotSupportedException();
             public Task AddRangeAsync(IEnumerable<T> entities, CancellationToken ct = default) => throw new NotSupportedException();

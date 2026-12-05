@@ -25,24 +25,17 @@ namespace Nuvanta.Application.Services
         {
             var toExclusive = toDate?.Date.AddDays(1);
 
-            var logs = await _uow.Repository<AuditLog>().FindAsync(
+            var result = await _uow.Repository<AuditLog>().GetPageAsync(
                 l => l.CompanyID == companyId
                  && (entityType == null || l.EntityType == entityType)
                  && (entityId == null || l.EntityID == entityId)
                  && (userId == null || l.UserID == userId)
                  && (actionType == null || l.ActionType == actionType)
                  && (fromDate == null || l.CreatedAt >= fromDate)
-                 && (toExclusive == null || l.CreatedAt < toExclusive), ct);
+                 && (toExclusive == null || l.CreatedAt < toExclusive),
+                q => q.OrderByDescending(l => l.CreatedAt).ThenByDescending(l => l.AuditLogID), page, pageSize, ct);
 
-            var items = logs
-                .OrderByDescending(l => l.CreatedAt)
-                .ThenByDescending(l => l.AuditLogID)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .Select(ToDto)
-                .ToList();
-
-            return new PagedResult<AuditLogDto>(page, pageSize, logs.Count, items);
+            return new PagedResult<AuditLogDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
         }
 
 

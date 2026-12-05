@@ -124,16 +124,14 @@ public sealed class PaymentService : IPaymentService
     {
         var companyId = CompanyId;
         var toExclusive = toDate?.Date.AddDays(1);
-        var all = await _uow.Repository<Payment>().FindAsync(
+        var result = await _uow.Repository<Payment>().GetPageAsync(
             p => p.CompanyID == companyId
                  && (supplierId == null || p.SupplierID == supplierId)
                  && (status == null || p.Status == status)
                  && (fromDate == null || p.PaymentDate >= fromDate)
-                 && (toExclusive == null || p.PaymentDate < toExclusive), ct);
-
-        var items = all.OrderByDescending(p => p.PaymentDate).ThenByDescending(p => p.PaymentID)
-            .Skip((page - 1) * pageSize).Take(pageSize).Select(ToDto).ToList();
-        return new PagedResult<PaymentDto>(page, pageSize, all.Count, items);
+                 && (toExclusive == null || p.PaymentDate < toExclusive),
+            q => q.OrderByDescending(p => p.PaymentDate).ThenByDescending(p => p.PaymentID), page, pageSize, ct);
+        return new PagedResult<PaymentDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
     }
 
     public async Task<PaymentDetailDto?> GetDetailAsync(int id, CancellationToken ct = default)

@@ -156,22 +156,16 @@ namespace Nuvanta.Application.Services
 
         public async Task<PagedResult<DTOs.PurchaseOrderDto>> GetPagedAsync(int companyId, string? status, int? supplierId, int? purchaseRequestId, DateOnly? fromDate, DateOnly? toDate, int page, int pageSize, CancellationToken ct = default)
         {
-            var orders = await _uow.Repository<PurchaseOrder>().FindAsync(
+            var result = await _uow.Repository<PurchaseOrder>().GetPageAsync(
             o => o.CompanyID == companyId
                  && (status == null || o.Status == status)
                  && (supplierId == null || o.SupplierID == supplierId)
                  && (purchaseRequestId == null || o.PurchaseRequestID == purchaseRequestId)
                  && (fromDate == null || o.OrderDate >= fromDate)
-                 && (toDate == null || o.OrderDate <= toDate), ct);
+                 && (toDate == null || o.OrderDate <= toDate),
+            q => q.OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.PurchaseOrderID), page, pageSize, ct);
 
-            var items = orders
-                .OrderByDescending(o => o.OrderDate)
-                .ThenByDescending(o => o.PurchaseOrderID)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .Select(ToDto)
-                .ToList();
-            return new PagedResult<PurchaseOrderDto>(page, pageSize, orders.Count, items);
+            return new PagedResult<PurchaseOrderDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
         }
 
         public async Task<GenericResult<DTOs.PurchaseOrderDetailDto>> SubmitAsync(int id, DTOs.SubmitPurchaseOrderDto dto, CancellationToken ct = default)

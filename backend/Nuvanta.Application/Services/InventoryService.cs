@@ -22,20 +22,20 @@ namespace Nuvanta.Application.Services
 
         public async Task<PagedResult<InventoryItemDto>> GetItemsAsync(int companyId, string? search, int? categoryId, bool? isActive, int page, int pageSize, CancellationToken ct = default)
         {
-            var items = await _uow.Repository<InventoryItem>().FindAsync(
+            var result = await _uow.Repository<InventoryItem>().GetPageAsync(
             i => i.CompanyID == companyId
                  && (search == null || i.ItemName.Contains(search) || i.SKU.Contains(search))
                  && (categoryId == null || i.InventoryCategoryID == categoryId)
-                 && (isActive == null || i.IsActive == isActive), ct);
-
-            var pageItems = items.OrderBy(i => i.ItemName).Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                 && (isActive == null || i.IsActive == isActive),
+            q => q.OrderBy(i => i.ItemName).ThenBy(i => i.ItemID), page, pageSize, ct);
+            var pageItems = result.Items;
             var onHand = await GetOnHandAsync(pageItems.Select(i => i.ItemID).ToList(), null, ct);
 
             var dtos = pageItems.Select(i => new InventoryItemDto(
                 i.ItemID, i.CompanyID, i.InventoryCategoryID, i.ItemName, i.SKU, i.Description,
                 i.UnitOfMeasure, i.MinimumStockLevel, i.IsActive, onHand.GetValueOrDefault(i.ItemID))).ToList();
 
-            return new PagedResult<InventoryItemDto>(page, pageSize, items.Count, dtos);
+            return new PagedResult<InventoryItemDto>(page, pageSize, result.TotalCount, dtos);
         }
 
         public async Task<IReadOnlyList<LowStockAlertDto>> GetLowStockAsync(int companyId, int? warehouseId, CancellationToken ct = default)
@@ -70,23 +70,20 @@ namespace Nuvanta.Application.Services
 
             var toExclusive = toDate?.Date.AddDays(1);
 
-            var movements = await _uow.Repository<StockMovement>().FindAsync(
+            var result = await _uow.Repository<StockMovement>().GetPageAsync(
                 m => m.ItemID == itemId
                      && (warehouseId == null || m.WarehouseID == warehouseId)
                      && (fromDate == null || m.MovementDate >= fromDate)
-                     && (toExclusive == null || m.MovementDate < toExclusive), ct);
+                     && (toExclusive == null || m.MovementDate < toExclusive),
+                q => q.OrderByDescending(m => m.MovementDate).ThenByDescending(m => m.StockMovementID), page, pageSize, ct);
 
-            var items = movements
-                .OrderByDescending(m => m.MovementDate)
-                .ThenByDescending(m => m.StockMovementID)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
+            var items = result.Items
                 .Select(m => new StockMovementDto(
                     m.StockMovementID, m.ItemID, m.WarehouseID, m.GoodsReceiptItemID, m.MovementType, m.Quantity,
                     m.UnitCost, m.MovementDate, m.ReferenceType, m.ReferenceID, m.CreatedBy, m.Notes))
                 .ToList();
 
-            return new PagedResult<StockMovementDto>(page, pageSize, movements.Count, items);
+            return new PagedResult<StockMovementDto>(page, pageSize, result.TotalCount, items);
         }
 
         public async Task<PagedResult<StockDto>> GetStockAsync(int companyId, int? warehouseId, int? itemId, int page, int pageSize, CancellationToken ct = default)

@@ -39,20 +39,19 @@ public sealed class LedgerService : ILedgerService
         DateOnly? fromDate, DateOnly? toDate, string? sourceType, string? status, int page, int pageSize, CancellationToken ct = default)
     {
         var companyId = CompanyId;
-        var all = await _uow.Repository<LedgerEntry>().FindAsync(
+        var result = await _uow.Repository<LedgerEntry>().GetPageAsync(
             e => e.CompanyID == companyId
                  && (fromDate == null || e.EntryDate >= fromDate)
                  && (toDate == null || e.EntryDate <= toDate)
                  && (sourceType == null || e.SourceType == sourceType)
-                 && (status == null || e.Status == status), ct);
-
-        var pageItems = all.OrderByDescending(e => e.EntryDate).ThenByDescending(e => e.LedgerEntryID)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                 && (status == null || e.Status == status),
+            q => q.OrderByDescending(e => e.EntryDate).ThenByDescending(e => e.LedgerEntryID), page, pageSize, ct);
+        var pageItems = result.Items;
         var ids = pageItems.Select(e => e.LedgerEntryID).ToList();
         var lines = (await _uow.Repository<LedgerEntryLine>().FindAsync(l => ids.Contains(l.LedgerEntryID), ct))
             .GroupBy(l => l.LedgerEntryID).ToDictionary(g => g.Key, g => g.ToList());
 
-        return new PagedResult<JournalEntryDto>(page, pageSize, all.Count,
+        return new PagedResult<JournalEntryDto>(page, pageSize, result.TotalCount,
             pageItems.Select(e => ToDto(e, lines.GetValueOrDefault(e.LedgerEntryID) ?? new List<LedgerEntryLine>())).ToList());
     }
 
@@ -158,18 +157,18 @@ public sealed class CashService : ICashService
         var accountIds = accounts.Keys.ToList();
         var toExclusive = toDate?.Date.AddDays(1);
 
-        var all = await _uow.Repository<CashTransaction>().FindAsync(
+        var result = await _uow.Repository<CashTransaction>().GetPageAsync(
             t => accountIds.Contains(t.CashAccountID)
                  && (cashAccountId == null || t.CashAccountID == cashAccountId)
                  && (type == null || t.TransactionType == type)
                  && (fromDate == null || t.TransactionDate >= fromDate)
-                 && (toExclusive == null || t.TransactionDate < toExclusive), ct);
+                 && (toExclusive == null || t.TransactionDate < toExclusive),
+            q => q.OrderByDescending(t => t.TransactionDate).ThenByDescending(t => t.CashTransactionID), page, pageSize, ct);
 
-        var items = all.OrderByDescending(t => t.TransactionDate).ThenByDescending(t => t.CashTransactionID)
-            .Skip((page - 1) * pageSize).Take(pageSize)
+        var items = result.Items
             .Select(t => new CashTransactionDto(t.CashTransactionID, t.CashAccountID, accounts[t.CashAccountID].AccountName,
                 t.PaymentID, t.TransactionDate, t.TransactionType, t.Amount, t.ReferenceNumber, t.Status)).ToList();
-        return new PagedResult<CashTransactionDto>(page, pageSize, all.Count, items);
+        return new PagedResult<CashTransactionDto>(page, pageSize, result.TotalCount, items);
     }
 
     public async Task<GenericResult<CashTransactionDto>> CreateAsync(CreateCashTransactionDto dto, CancellationToken ct = default)

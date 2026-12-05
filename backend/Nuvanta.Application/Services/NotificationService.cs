@@ -56,10 +56,10 @@ public sealed class NotificationService : INotificationService
     public async Task<PagedResult<NotificationDto>> GetMineAsync(bool unreadOnly, int page, int pageSize, CancellationToken ct = default)
     {
         var userId = UserId;
-        var all = await _uow.Repository<Notification>().FindAsync(n => n.UserID == userId && (!unreadOnly || !n.IsRead), ct);
-        var items = all.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.NotificationID)
-            .Skip((page - 1) * pageSize).Take(pageSize).Select(ToDto).ToList();
-        return new PagedResult<NotificationDto>(page, pageSize, all.Count, items);
+        var result = await _uow.Repository<Notification>().GetPageAsync(
+            n => n.UserID == userId && (!unreadOnly || !n.IsRead),
+            q => q.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.NotificationID), page, pageSize, ct);
+        return new PagedResult<NotificationDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
     }
 
     public Task<int> CountUnreadAsync(CancellationToken ct = default)

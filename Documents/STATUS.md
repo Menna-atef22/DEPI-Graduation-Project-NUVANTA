@@ -1,7 +1,7 @@
 # NUVANTA — Project Status
 
 Last updated: 2026-12-05.
-Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 144 unit + 50 HTTP integration (backend), 61 Vitest (frontend), all passing.
+Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 147 unit + 50 HTTP integration (backend), 61 Vitest (frontend), all passing.
 GROUP1–15 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
 
 How to use this file: pick the next task, implement it, run build + tests, commit (one commit per task), push to `main`,
@@ -62,6 +62,8 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 **Review fixes, second batch (2026-12-05)** — a user cannot change someone ranked above them (edit, deactivate, re-role, re-point manager) nor their own roles; purchase requests can be cancelled by the requester (Draft / Returned / PendingApproval, or Approved without an active order) and the reservation is released exactly once, and a never-approved budget can be cancelled by its creator (`POST .../cancel`, buttons on both pages); 5 wrong passwords lock an account for 15 minutes (423 `ACCOUNT_LOCKED`; a password reset or reactivation unlocks; `Auth:MaxFailedAttempts`, `Auth:LockoutMinutes`); two simultaneous purchase orders for one request: one wins, the other gets 409 (filtered unique index, `UniqueViolationException`); `GET /health/database` needs `System.Health` (technical administrators) and now probes all 46 tables. Verified in Docker through nginx on SQL Server.
 
+**Paging in the database (2026-12-05)** — `IGenericRepository.GetPageAsync` filters, orders, counts and cuts one page in SQL. Audit log, payments, supplier invoices, journal entries, cash transactions, purchase orders, suppliers, departments, inventory items, stock movements and notifications use it (20 filtered list calls checked on SQL Server). Still in memory because their scope or join rules are applied in code: purchase requests, budgets, users, stock balances and the approval inbox; fine at this scale, to be moved if the data grows.
+
 **Frontend hardening (2026-12-05)** — `index.html` no longer loads Tailwind's browser runtime from a third-party CDN (Tailwind was already compiled from `styles.css`), the Google Fonts import is gone (system font stack), and the production build has no inline script or style in `index.html`. nginx now sends a Content-Security-Policy limiting scripts, fonts, images and API calls to the site's own origin, plus Permissions-Policy and Cross-Origin-Opener-Policy. Checked in a browser under the same headers: login and reset pages render, no console errors, every resource comes from one host.
 
 **Concurrency (race conditions)** — optimistic locking with `rowversion` on `Budgets`, `BudgetAllocations` and `SupplierInvoices` (GROUP13). Reserving budget touches the allocation, so two approvals on the same allocation collide: one wins, the other gets `409 CONCURRENCY_CONFLICT`. `tests/smoke/concurrency.py` reproduced the overspend before the fix (15/15 rounds committed 80,000 on a 60,000 allocation) and shows 0/15 after. Creating a payment touches the invoice too, so two payments created at the same instant for one invoice collide the same way (`tests/smoke/payment_race.py`: 8/8 rounds accepted both before the fix, 0/8 after; the loser gets `409 CONCURRENCY_CONFLICT`).
@@ -80,7 +82,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 ### 🟡 P3 — all done (see Done above)
 
 ### Remaining work (nothing here blocks the core flow)
-- [x] **R2 Docker** (2026-12-05): `docker compose up --build` builds all images, `db-init` applies GROUP1–14, the stack serves the SPA and the API through nginx, `tests/smoke/walkthrough.py` passes against it (same numbers as the local run), Production hides Swagger. Found and fixed: `db-init` ran GROUP1 again after a restart because SQL Server answered before the existing databases were ONLINE (it now waits for them); a CRLF `docker-init.sh` kills `db-init` (the committed file is LF; only a working copy rewritten on Windows broke). Docker Engine runs in a separate WSL2 distro `nuvanta-docker` on `D:\wsl` because `C:` has little free space; it stops when no WSL session is open (see README).
+- [x] **R2 Docker** (2026-12-05): `docker compose up --build` builds all images, `db-init` applies GROUP1–14, the stack serves the SPA and the API through nginx, `tests/smoke/walkthrough.py` passes against it (same numbers as the local run), Production hides Swagger. Found and fixed: `db-init` ran GROUP1 again after a restart because a failed schema check (SQL Server error 904 while its databases start) was read as "no schema" (it now retries until the check succeeds; 3 cold starts in a row verified); a CRLF `docker-init.sh` kills `db-init` (the committed file is LF; only a working copy rewritten on Windows broke). Docker Engine runs in a separate WSL2 distro `nuvanta-docker` on `D:\wsl` because `C:` has little free space; it stops when no WSL session is open (see README).
 - [ ] **R4 Not built (not in the core spec):** Excel/PDF export (reports export CSV), attachments, budget transfers, period close. (AI forecasting and anomaly review are done as rule-based insights, see Done.)
 - [ ] **R5 Frontend e2e** (Playwright): postponed by decision.
 
@@ -115,4 +117,5 @@ then record it here with the commit hash. Claude leads and does the git steps it
 | 2026-12-05 | Docker stack run and verified; walkthrough can target another stack | 966163d |
 | 2026-12-05 | Security review: self-registration off, /companies scoped, forwarded headers, data scope, password reset email | 201e0a8 … c3c4e03 |
 | 2026-12-05 | db-init waits for the databases after a restart | 6cd9593 |
-| 2026-12-05 | Review fixes: rank guard, cancel request/budget, lockout, PO unique index, diagnostics permission | e0d46c9 … (this commit) |
+| 2026-12-05 | Review fixes: rank guard, cancel request/budget, lockout, PO unique index, diagnostics permission | e0d46c9 … ba10cdb |
+| 2026-12-05 | CSP and no third-party scripts/fonts; database paging; db-init retry | 75a42c8 … (this commit) |

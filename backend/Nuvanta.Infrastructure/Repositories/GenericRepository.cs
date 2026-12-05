@@ -37,6 +37,19 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         params Expression<Func<T, object?>>[] includes)
         => await Apply(includes).FirstOrDefaultAsync(predicate, ct);
 
+    public async Task<PageOf<T>> GetPageAsync(
+        Expression<Func<T, bool>> predicate,
+        Func<IQueryable<T>, IOrderedQueryable<T>> order,
+        int page,
+        int pageSize,
+        CancellationToken ct = default)
+    {
+        var filtered = Set.AsNoTracking().Where(predicate);
+        var total = await filtered.CountAsync(ct);
+        var items = await order(filtered).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PageOf<T>(items, total);
+    }
+
     public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default)
         => Set.AnyAsync(predicate, ct);
 

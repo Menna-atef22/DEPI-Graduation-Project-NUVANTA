@@ -108,18 +108,17 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
         int? supplierId, string? status, DateOnly? dueBefore, int page, int pageSize, CancellationToken ct = default)
     {
         var companyId = CompanyId;
-        var all = await _uow.Repository<SupplierInvoice>().FindAsync(
+        var result = await _uow.Repository<SupplierInvoice>().GetPageAsync(
             i => i.CompanyID == companyId
                  && (supplierId == null || i.SupplierID == supplierId)
                  && (status == null || i.Status == status)
-                 && (dueBefore == null || (i.DueDate != null && i.DueDate <= dueBefore)), ct);
-
-        var pageItems = all.OrderByDescending(i => i.InvoiceDate).ThenByDescending(i => i.SupplierInvoiceID)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                 && (dueBefore == null || (i.DueDate != null && i.DueDate <= dueBefore)),
+            q => q.OrderByDescending(i => i.InvoiceDate).ThenByDescending(i => i.SupplierInvoiceID), page, pageSize, ct);
+        var pageItems = result.Items;
         var paid = await InvoiceBalances.AllocatedAsync(_uow, pageItems.Select(i => i.SupplierInvoiceID).ToList(), false, null, ct);
         var names = await SupplierNamesAsync(pageItems.Select(i => i.SupplierID).Distinct().ToList(), ct);
 
-        return new PagedResult<SupplierInvoiceDto>(page, pageSize, all.Count,
+        return new PagedResult<SupplierInvoiceDto>(page, pageSize, result.TotalCount,
             pageItems.Select(i => ToDto(i, paid[i.SupplierInvoiceID], names.GetValueOrDefault(i.SupplierID))).ToList());
     }
 

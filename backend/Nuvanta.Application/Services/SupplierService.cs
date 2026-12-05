@@ -77,19 +77,13 @@ namespace Nuvanta.Application.Services
 
         public async Task<PagedResult<DTOs.SupplierDto>> GetPagedAsync(int companyId, string? search, string? status, int page, int pageSize, CancellationToken ct = default)
         {
-            var suppliers = await _uow.Repository<Supplier>().FindAsync(
+            var result = await _uow.Repository<Supplier>().GetPageAsync(
             s => s.CompanyID == companyId
                  && (search == null || s.SupplierName.Contains(search))
-                 && (status == null || s.Status == status), ct);
+                 && (status == null || s.Status == status),
+            q => q.OrderBy(s => s.SupplierName).ThenBy(s => s.SupplierID), page, pageSize, ct);
 
-            var items = suppliers
-                .OrderBy(s => s.SupplierName)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .Select(ToDto)
-                .ToList();
-
-            return new PagedResult<DTOs.SupplierDto>(page, pageSize, suppliers.Count, items);
+            return new PagedResult<DTOs.SupplierDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
         }
 
         public async Task<GenericResult<DTOs.SupplierDto>> UpdateAsync(int id, DTOs.UpdateSupplierDto dto, CancellationToken ct = default)

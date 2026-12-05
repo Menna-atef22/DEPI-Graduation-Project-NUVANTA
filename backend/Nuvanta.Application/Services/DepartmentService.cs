@@ -37,13 +37,9 @@ public class DepartmentService : IDepartmentService
 
     public async Task<PagedResult<DepartmentDto>> GetByCompanyPagedAsync(int companyId, int page, int pageSize, CancellationToken ct = default)
     {
-        var all = await _uow.Repository<Department>().FindAsync(d => d.CompanyID == companyId, ct);
-        var items = all.OrderBy(d=>d.DepartmentName)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(ToDto)
-            .ToList();
-        return new PagedResult<DepartmentDto>(page, pageSize, all.Count(), items);
+        var result = await _uow.Repository<Department>().GetPageAsync(
+            d => d.CompanyID == companyId, q => q.OrderBy(d => d.DepartmentName).ThenBy(d => d.DepartmentID), page, pageSize, ct);
+        return new PagedResult<DepartmentDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
     }
 
     public async Task<DepartmentDto?> GetByIdAsync(int departmentId, CancellationToken ct = default)

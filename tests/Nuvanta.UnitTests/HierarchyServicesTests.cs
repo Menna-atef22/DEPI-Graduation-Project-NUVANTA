@@ -287,6 +287,12 @@ public class HierarchyServicesTests
         public Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default, params Expression<Func<T, object?>>[] includes)
             => Task.FromResult(_list.FirstOrDefault(predicate.Compile()));
 
+        public Task<PageOf<T>> GetPageAsync(Expression<Func<T, bool>> predicate, Func<IQueryable<T>, IOrderedQueryable<T>> order, int page, int pageSize, CancellationToken ct = default)
+        {
+            var filtered = _list.Where(predicate.Compile()).AsQueryable();
+            return Task.FromResult(new PageOf<T>(order(filtered).Skip((page - 1) * pageSize).Take(pageSize).ToList(), filtered.Count()));
+        }
+
         public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default)
             => Task.FromResult(_list.Any(predicate.Compile()));
 
