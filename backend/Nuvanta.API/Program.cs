@@ -46,11 +46,29 @@ builder.Services.AddOpenApi(options =>
         });
         return Task.CompletedTask;
     }));
+// Behind a reverse proxy (the nginx container) every request arrives from the proxy's address. With this switched on the
+// real client address from X-Forwarded-For is used instead, so the per-IP rate limits and the audit IP are per client.
+// OFF by default: when the API is reachable directly, anyone could forge that header. Only the LAST hop is trusted
+// (ForwardLimit = 1), i.e. the address the proxy itself appended.
+if (builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+{
+    builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                             | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+        o.ForwardLimit = 1;
+        o.KnownIPNetworks.Clear();   // the proxy is on a private container network that the API trusts
+        o.KnownProxies.Clear();
+    });
+}
 builder.Services.AddNuvantaServices(builder.Configuration);
 builder.Services.AddNuvantaAuthentication(builder.Configuration);
 builder.Services.AddNuvantaCors(builder.Configuration);
 
 var app = builder.Build();
+
+if (builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+    app.UseForwardedHeaders();   // first, so everything after it (rate limiter, audit) sees the client address
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 

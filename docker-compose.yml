@@ -36,6 +36,8 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__DefaultConnection: "Server=db;Database=nuvanta;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       Jwt__Key: ${JWT_KEY:?set JWT_KEY in .env}
+      # nginx is the only way in: trust its X-Forwarded-For so rate limits and the audit IP are per real client
+      ForwardedHeaders__Enabled: "true"
       Auth__DevSeedPassword: ${AUTH_DEV_SEED_PASSWORD:-}
 
   web:
