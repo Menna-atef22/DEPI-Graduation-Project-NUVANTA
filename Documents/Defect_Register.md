@@ -29,7 +29,7 @@ Severity follows Stage 8: **Critical** data exposure, privilege escalation, data
 | D-21 | Medium | Budget figures not shown per allocation; budget-check message without amounts | Requirements check | d360058 |
 | D-22 | Low | API answers cacheable; no HSTS | Requirements check | 55dab62 |
 | D-23 | Low | Expense category could not be chosen for an allocation | Requirements check | Category picker |
-| D-24 | Low | The local audit probe row `PROBE` remains in the development database (it cannot be deleted any more) | Test of D-19 | Disappears when the development database is rebuilt |
+| D-24 | Low | A probe row stayed in the development audit log after testing the protection (rows can no longer be deleted) | Test of D-19 | Removed by rebuilding the development database (2026-12-05) |
 
 ## Open (accepted or scheduled)
 

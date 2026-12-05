@@ -106,7 +106,7 @@ Still not met (all listed with a decision in `Defect_Register.md`): attachments 
 - Docker: done 2026-12-05 (see R2).
 - Playwright e2e: postponed (at most one journey test if time is left).
 - Out-of-spec features: AI done as rule-based insights (decided 2026-12-05). Still undecided / not requested: Excel/PDF export, attachments, budget transfers, period close.
-- Local `nuvanta` database was rebuilt from GROUP1–14 on 2026-12-05 (test data from the smoke runs removed; a backup of the old one is in the SQL Server Backup folder as `nuvanta_before_cleanup_20261205.bak`). It now holds the original seed plus ONE walkthrough run (`tests/smoke/walkthrough.py`). Do not run the smoke scripts again before the demo: every run adds budgets, invoices of 9,000 for the same supplier (which Insights flags as duplicates) and payments.
+- Local `nuvanta` database was rebuilt again on 2026-12-05 from GROUP1–16 (earlier states are backups in the SQL Server Backup folder: `nuvanta_before_cleanup_20261205.bak`, `nuvanta_before_rebuild_20261205b.bak`). It holds the original seed plus ONE walkthrough run (`tests/smoke/walkthrough.py`: 52 audit rows, 19 with old and new values, balanced journal, no insight alerts). Do not run the smoke scripts again before the demo: every run adds budgets, invoices of 9,000 for the same supplier (which Insights flags as duplicates) and payments, and audit rows can no longer be deleted.
 
 ## Log
 | Date | Task | Commit |
