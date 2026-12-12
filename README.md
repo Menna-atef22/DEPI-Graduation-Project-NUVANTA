@@ -40,7 +40,7 @@ Where the sign-in code is: an `Authentication/` folder in each backend layer (`b
 | API documentation | [`Documents/API_Documentation.md`](Documents/API_Documentation.md) |
 | README | this file |
 | Presentation | [`Documents/NUVANTA_Presentation.pptx`](Documents/NUVANTA_Presentation.pptx) and the one-slide [`NUVANTA_Overview_Slide.png`](Documents/NUVANTA_Overview_Slide.png) |
-| Also | [`Demo_Script.md`](Documents/Demo_Script.md), [`Discussion_QA.md`](Documents/Discussion_QA.md), requirements, design, test plan, security checklist and deployment guide in [`Documents/`](Documents) |
+| Also | [`Demo_Script.md`](Documents/Demo_Script.md), requirements, design, test plan, security checklist and deployment guide in [`Documents/`](Documents) |
 
 ## Requirements
 

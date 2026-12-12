@@ -88,7 +88,7 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 ---
 
-**Delivery set (2026-12-12):** all six items the instructor asked for are in the repository (see the Deliverables table in the README): project documentation PDF, API documentation (136 endpoints), presentation (18 slides with speaker notes) and a one-slide overview, plus `Demo_Script.md` and `Discussion_QA.md` for the discussion. Authentication code now sits in an `Authentication/` folder in each backend layer. The ERD images moved from `database/` to `Documents/Database/`.
+**Delivery set (2026-12-12):** all six items the instructor asked for are in the repository (see the Deliverables table in the README): project documentation PDF, API documentation (136 endpoints), presentation (18 slides with speaker notes) and a one-slide overview, plus `Demo_Script.md` for the discussion. Authentication code now sits in an `Authentication/` folder in each backend layer. The ERD images moved from `database/` to `Documents/Database/`.
 
 **XML documentation (2026-12-12):** every public type, constructor and method in the four backend projects has XML doc comments (controller actions also state their route and required permission). `GenerateDocumentationFile` is on, so a missing comment on a type or method fails the `-warnaserror` build. Plain properties of entities, DTOs and EF configurations are exempt through a file-level `#pragma warning disable CS1591`; their names are self-describing and the type above them is documented.
 
