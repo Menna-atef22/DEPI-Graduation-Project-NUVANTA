@@ -7,6 +7,7 @@ AI-powered enterprise financial & operations management system (ERP-style), buil
 xUnit + `WebApplicationFactory` (backend tests) · Vitest (frontend tests).
 
 > Project idea, problem, goals and features (PDF): [`Documents/NUVANTA_Project_Documentation.pdf`](Documents/NUVANTA_Project_Documentation.pdf).
+> Presentation (13 slides, speaker notes included): [`Documents/NUVANTA_Presentation.pptx`](Documents/NUVANTA_Presentation.pptx).
 > API reference: [`Documents/API_Documentation.md`](Documents/API_Documentation.md) (136 endpoints, permissions, error codes).
 > Live task list and open decisions: [`Documents/STATUS.md`](Documents/STATUS.md). Rules for working in this repo: [`CLAUDE.md`](CLAUDE.md).
 
