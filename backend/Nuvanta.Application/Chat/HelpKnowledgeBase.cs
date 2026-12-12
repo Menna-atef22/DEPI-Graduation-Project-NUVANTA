@@ -1,5 +1,12 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 namespace Nuvanta.Application.Chat;
 
+/// <summary>One help topic the in-app assistant can answer from.</summary>
+/// <param name="Id">Stable topic id.</param>
+/// <param name="Title">Short title shown as the source of an answer.</param>
+/// <param name="Keywords">Words that make the topic match a question.</param>
+/// <param name="Body">The answer text.</param>
+/// <param name="Source">Where the topic comes from (a guide or screen name).</param>
 /// <param name="RequiredPermissions">Any one of these opens the area the article describes (empty = everybody).</param>
 public sealed record HelpArticle(
     string Id, string Title, string[] Keywords, string Body, string Source, string[] RequiredPermissions);

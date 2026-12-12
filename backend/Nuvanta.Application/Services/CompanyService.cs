@@ -6,10 +6,12 @@ using Nuvanta.Domain.Interfaces;
 
 namespace Nuvanta.Application.Services;
 
+/// <summary>Company queries and creation.</summary>
 public class CompanyService : ICompanyService
 {
     private readonly IUnitOfWork _uow;
     private readonly ICurrentUserService _currentUser;
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public CompanyService(IUnitOfWork uow, ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
     /// <summary>Only the caller's own company: one company must never read another's details.</summary>
@@ -21,6 +23,7 @@ public class CompanyService : ICompanyService
         return companies.Select(ToDto).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<CompanyDto?> GetByIdAsync(int id, CancellationToken ct = default)
     {
         if (!_currentUser.IsInCompany(id)) return null;   // another company's id looks exactly like a missing one
@@ -28,6 +31,7 @@ public class CompanyService : ICompanyService
         return company is null ? null : ToDto(company);
     }
 
+    /// <inheritdoc />
     public async Task<CompanyDto> CreateAsync(CreateCompanyDto dto, CancellationToken ct = default)
     {
         var company = new Company

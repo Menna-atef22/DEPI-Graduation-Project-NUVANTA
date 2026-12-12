@@ -6,6 +6,8 @@ namespace Nuvanta.Domain.Exceptions;
 /// </summary>
 public sealed class ConcurrencyConflictException : Exception
 {
+    /// <summary>Wraps the persistence error raised when two users changed the same row at once.</summary>
+    /// <param name="inner">The original concurrency exception.</param>
     public ConcurrencyConflictException(Exception inner)
         : base("The record was changed by someone else at the same time. Reload and try again.", inner) { }
 }

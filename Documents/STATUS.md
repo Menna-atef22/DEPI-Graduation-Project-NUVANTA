@@ -88,6 +88,8 @@ then record it here with the commit hash. Claude leads and does the git steps it
 
 ---
 
+**XML documentation (2026-12-12):** every public type, constructor and method in the four backend projects has XML doc comments (controller actions also state their route and required permission). `GenerateDocumentationFile` is on, so a missing comment on a type or method fails the `-warnaserror` build. Plain properties of entities, DTOs and EF configurations are exempt through a file-level `#pragma warning disable CS1591`; their names are self-describing and the type above them is documented.
+
 ## Requirements check against the documents (2026-12-05)
 
 The full matrix is `Documents/Requirements_Traceability.md` (60 requirements: Must 36 = 36 Done; Should 17 = 8 Done + 6 Partial + 3 Not built; Could 7 = 1 Partial + 6 Not built). All 63 endpoints of the core API specification exist; every endpoint refuses no token and no permission (test over all 123 endpoints); measured coverage of financial / workflow / permission logic 82.5% (target 70%); slowest API call 50 ms; the UI works at phone width.

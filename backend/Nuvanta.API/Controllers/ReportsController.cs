@@ -5,6 +5,7 @@ using Nuvanta.Application.Reports;
 
 namespace Nuvanta.API.Controllers;
 
+/// <summary>Financial reports, optionally exported as CSV.</summary>
 [Route("api/v1/reports")]
 public class ReportsController : ApiControllerBase
 {
@@ -12,6 +13,7 @@ public class ReportsController : ApiControllerBase
     private readonly IAuditWriter _audit;
     private readonly ICurrentUserService _user;
 
+    /// <summary>Creates the controller with the services it uses.</summary>
     public ReportsController(IReportService reports, IAuditWriter audit, ICurrentUserService user)
     {
         _reports = reports;

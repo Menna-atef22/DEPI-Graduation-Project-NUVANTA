@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using System.Security.Cryptography;
 using Nuvanta.Application.Common.Security;
 using Nuvanta.Application.DTOs;
@@ -31,6 +32,7 @@ public sealed class AttachmentService : IAttachmentService
     private readonly ICurrentUserService _currentUser;
     private readonly IPurchaseRequestService _requests;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public AttachmentService(IUnitOfWork uow, ICurrentUserService currentUser, IPurchaseRequestService requests)
     {
         _uow = uow;
@@ -84,6 +86,7 @@ public sealed class AttachmentService : IAttachmentService
         }
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<IReadOnlyList<AttachmentDto>>> ListAsync(string entityType, int entityId, CancellationToken ct = default)
     {
         if (!EntityTypes.Contains(entityType)) return GenericResult<IReadOnlyList<AttachmentDto>>.Failure("VALIDATION", $"entityType must be one of: {string.Join(", ", EntityTypes)}.");
@@ -95,6 +98,7 @@ public sealed class AttachmentService : IAttachmentService
         return GenericResult<IReadOnlyList<AttachmentDto>>.Success(rows.OrderBy(a => a.UploadedAt).ThenBy(a => a.AttachmentID).Select(a => ToDto(a, names)).ToList());
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<AttachmentDto>> UploadAsync(string entityType, int entityId, string fileName, byte[] content, CancellationToken ct = default)
     {
         if (!EntityTypes.Contains(entityType)) return GenericResult<AttachmentDto>.Failure("VALIDATION", $"entityType must be one of: {string.Join(", ", EntityTypes)}.");
@@ -130,6 +134,7 @@ public sealed class AttachmentService : IAttachmentService
         return GenericResult<AttachmentDto>.Success(ToDto(attachment, names));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<AttachmentFile>> DownloadAsync(int id, CancellationToken ct = default)
     {
         var attachment = await _uow.Repository<Attachment>().GetByIdAsync(id, ct);
@@ -141,6 +146,7 @@ public sealed class AttachmentService : IAttachmentService
         return GenericResult<AttachmentFile>.Success(new AttachmentFile(attachment.FileName, attachment.ContentType, content.Content));
     }
 
+    /// <inheritdoc />
     public async Task<Result> DeleteAsync(int id, CancellationToken ct = default)
     {
         var attachment = await _uow.Repository<Attachment>().GetByIdAsync(id, ct);

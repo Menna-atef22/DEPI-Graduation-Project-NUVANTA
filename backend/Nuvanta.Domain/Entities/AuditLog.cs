@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>An append-only record of a sensitive action: who did it, when, on which entity, and a redacted before/after snapshot. Rows are protected against update and delete by the database.</summary>
 public class AuditLog
 {
     public int AuditLogID { get; set; }

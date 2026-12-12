@@ -7,13 +7,17 @@ using Nuvanta.Application.Services;
 
 namespace Nuvanta.API.Controllers
 {
+    /// <summary>Suppliers of the company.</summary>
     [Route("api/v1/suppliers")]
     public class SuppliersController : ApiControllerBase
     {
         private readonly ISupplierService _suppliers;
 
+        /// <summary>Creates the controller with the services it uses.</summary>
         public SuppliersController(ISupplierService suppliers) => _suppliers = suppliers;
 
+        /// <summary>Lists suppliers with search and status filters.</summary>
+        /// <remarks>Route: <c>GET /api/v1/suppliers</c>. Requires permission <c>Supplier.View</c>.</remarks>
         [HasPermission("Supplier.View")]
         [HttpGet]
         public async Task<ActionResult<PagedResult<SupplierDto>>> GetAll([FromQuery] string? search, [FromQuery] string? status,
@@ -26,6 +30,8 @@ namespace Nuvanta.API.Controllers
         }
 
 
+        /// <summary>Gets a supplier with its summary.</summary>
+        /// <remarks>Route: <c>GET /api/v1/suppliers/{id:int}</c>. Requires permission <c>Supplier.View</c>.</remarks>
         [HasPermission("Supplier.View")]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<SupplierDetailDto>> GetById(int id, CancellationToken ct)
@@ -34,6 +40,8 @@ namespace Nuvanta.API.Controllers
             return supplier is null ? NotFound() : Ok(supplier);
         }
 
+        /// <summary>Creates a supplier.</summary>
+        /// <remarks>Route: <c>POST /api/v1/suppliers</c>. Requires permission <c>Supplier.Manage</c>.</remarks>
         [HasPermission("Supplier.Manage")]
         [HttpPost]
         public async Task<ActionResult<SupplierDto>> Create([FromBody] CreateSupplierDto dto, CancellationToken ct)
@@ -44,6 +52,8 @@ namespace Nuvanta.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = result.Value!.SupplierID }, result.Value);
         }
 
+        /// <summary>Changes a supplier.</summary>
+        /// <remarks>Route: <c>PUT /api/v1/suppliers/{id:int}</c>. Requires permission <c>Supplier.Manage</c>.</remarks>
         [HasPermission("Supplier.Manage")]
         [HttpPut("{id:int}")]
         public async Task<ActionResult<SupplierDto>> Update(int id, [FromBody] UpdateSupplierDto dto, CancellationToken ct)

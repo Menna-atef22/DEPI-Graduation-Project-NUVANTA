@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.PasswordResetToken"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class PasswordResetTokenConfiguration : IEntityTypeConfiguration<PasswordResetToken>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<PasswordResetToken> builder)
     {
         builder.ToTable("PasswordResetTokens");

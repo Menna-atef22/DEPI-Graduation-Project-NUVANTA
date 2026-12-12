@@ -1,4 +1,4 @@
-﻿using Nuvanta.Application.DTOs;
+using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
@@ -8,6 +8,7 @@ using System.Text;
 
 namespace Nuvanta.Application.Services
 {
+    /// <summary>Builds the dashboard figures from budgets, requests, payments and cash.</summary>
     public class DashboardService : IDashboardService
     {
         private readonly IUnitOfWork _uow;
@@ -15,6 +16,7 @@ namespace Nuvanta.Application.Services
         private readonly IPurchaseRequestService _requests;
         private readonly Nuvanta.Application.Common.Security.IDataScopeService _scope;
 
+        /// <summary>Creates the service with the dependencies it needs.</summary>
         public DashboardService(IUnitOfWork uow, IBudgetServices budgets, IPurchaseRequestService requests, Nuvanta.Application.Common.Security.IDataScopeService scope)
         {
             _uow = uow;
@@ -23,6 +25,7 @@ namespace Nuvanta.Application.Services
             _scope = scope;
         }
 
+        /// <inheritdoc />
         public async Task<DashboardBudgetDto?> GetBudgetAsync(int companyId, int? financialPeriodId, CancellationToken ct = default)
         {
             var company = await _uow.Repository<Company>().FirstOrDefaultAsync(c => c.CompanyID == companyId, ct);
@@ -65,6 +68,7 @@ namespace Nuvanta.Application.Services
                 approved, planned, committed, spent, available, departments);
         }
 
+        /// <inheritdoc />
         public async Task<DashboardCashFlowDto?> GetCashFollowAsync(int companyId, DateTime fromDate, DateTime toDate, CancellationToken ct = default)
         {
             if (!await CompanyExistsAsync(companyId, ct)) return null;
@@ -101,6 +105,7 @@ namespace Nuvanta.Application.Services
                 totalInflow - totalOutflow, accountDtos.Sum(a => a.CurrentBalance), accountDtos);
         }
 
+        /// <inheritdoc />
         public async Task<DashboardOverviewDto?> GetOverViewAsync(int companyId, int? userId, CancellationToken ct = default)
         {
             if (!await CompanyExistsAsync(companyId, ct)) return null;

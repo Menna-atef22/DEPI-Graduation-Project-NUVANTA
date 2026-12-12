@@ -9,11 +9,14 @@ using System.Text.RegularExpressions;
 
 namespace Nuvanta.Application.Services
 {
+    /// <summary>Reads the audit log of the company.</summary>
     public class AuditLogService : IAuditLogService
     {
         private readonly IUnitOfWork _uow;
+        /// <summary>Creates the service with the dependencies it needs.</summary>
         public AuditLogService(IUnitOfWork uow) => _uow = uow;
 
+        /// <inheritdoc />
         public async Task<AuditLogDto?> GetByIdAsync(int id, int companyId, CancellationToken ct = default)
         {
             var log = await _uow.Repository<AuditLog>()
@@ -21,6 +24,7 @@ namespace Nuvanta.Application.Services
             return log is null ? null : ToDto(log);
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<AuditLogDto>> SearchAsync(int companyId, string? entityType, int? entityId, int? userId, string? actionType, DateTime? fromDate, DateTime? toDate, int page, int pageSize, CancellationToken ct = default)
         {
             var toExclusive = toDate?.Date.AddDays(1);

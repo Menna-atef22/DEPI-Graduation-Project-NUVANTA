@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.AuditLog"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<AuditLog> builder)
     {
         builder.ToTable("AuditLogs");

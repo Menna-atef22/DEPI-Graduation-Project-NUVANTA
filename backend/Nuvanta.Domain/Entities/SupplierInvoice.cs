@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>An invoice received from a supplier. It is matched against the purchase order and goods receipt (three-way matching) and is paid through payment allocations.</summary>
 public class SupplierInvoice
 {
     public int SupplierInvoiceID { get; set; }

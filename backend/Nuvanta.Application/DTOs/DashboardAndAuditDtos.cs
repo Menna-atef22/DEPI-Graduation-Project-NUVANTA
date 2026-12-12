@@ -1,10 +1,12 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace Nuvanta.Application.DTOs
 {
+    /// <summary>A status and how many records have it.</summary>
     public record StatusCountDto(string Status, int Count);
+    /// <summary>The overview cards of the dashboard.</summary>
     public record DashboardOverviewDto(
     int CompanyId,
     IReadOnlyList<StatusCountDto> PurchaseRequests,
@@ -15,6 +17,7 @@ namespace Nuvanta.Application.DTOs
     int LowStockItems,
     int? MyPendingApprovals);
 
+    /// <summary>The budget figures of the dashboard for one period.</summary>
     public record DashboardBudgetDto(
     int CompanyId,
     string CurrencyCode,
@@ -25,6 +28,7 @@ namespace Nuvanta.Application.DTOs
     decimal SpentAmount,
     decimal AvailableAmount,
     IReadOnlyList<DepartmentBudgetSummaryDto> Departments);
+    /// <summary>The cash inflow and outflow of one cash account.</summary>
     public record CashAccountFlowDto(
     int CashAccountID,
     string AccountName,
@@ -33,6 +37,7 @@ namespace Nuvanta.Application.DTOs
     decimal Inflow,
     decimal Outflow,
     decimal CurrentBalance);
+    /// <summary>The cash-flow figures of the dashboard between two dates.</summary>
     public record DashboardCashFlowDto(
     int CompanyId,
     DateTime FromDate,
@@ -42,6 +47,7 @@ namespace Nuvanta.Application.DTOs
     decimal NetCashFlow,
     decimal TotalBalance,
     IReadOnlyList<CashAccountFlowDto> Accounts);
+    /// <summary>One audit log entry as shown to an auditor.</summary>
     public record AuditLogDto(
     int AuditLogID,
     int CompanyID,

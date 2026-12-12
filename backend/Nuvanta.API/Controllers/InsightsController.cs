@@ -9,6 +9,7 @@ namespace Nuvanta.API.Controllers;
 public class InsightsController : ApiControllerBase
 {
     private readonly IInsightsService _insights;
+    /// <summary>Creates the controller with the services it uses.</summary>
     public InsightsController(IInsightsService insights) => _insights = insights;
 
     /// <summary>Alerts raised by the rules. <c>status</c>: Open (default), Confirmed, Dismissed or All.</summary>

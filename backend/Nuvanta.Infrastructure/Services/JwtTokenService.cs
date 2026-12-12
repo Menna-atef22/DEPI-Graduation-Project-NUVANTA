@@ -10,15 +10,21 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Services;
 
+/// <summary>Creates signed JWT access tokens and random tokens, and hashes tokens for storage.</summary>
 public sealed class JwtTokenService : IJwtTokenService
 {
     private readonly IConfiguration _config;
 
+    /// <summary>
+    /// Creates the service.
+    /// </summary>
+    /// <param name="config">The configuration that holds the signing key and token lifetimes.</param>
     public JwtTokenService(IConfiguration config)
     {
         _config = config;
     }
 
+    /// <inheritdoc />
     public (string Token, DateTime ExpiresAtUtc) GenerateAccessToken(
         User user,
         IEnumerable<string> roles,
@@ -75,6 +81,7 @@ public sealed class JwtTokenService : IJwtTokenService
         return (encodedToken, expires);
     }
 
+    /// <inheritdoc />
     public string GenerateSecureRandomToken()
     {
         var randomBytes = RandomNumberGenerator.GetBytes(64);
@@ -84,6 +91,7 @@ public sealed class JwtTokenService : IJwtTokenService
             .TrimEnd('=');
     }
 
+    /// <inheritdoc />
     public string HashToken(string rawToken)
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));

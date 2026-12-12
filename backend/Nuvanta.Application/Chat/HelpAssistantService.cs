@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using System.Text.RegularExpressions;
 using Nuvanta.Application.Interfaces;
 
@@ -35,8 +36,10 @@ public sealed class HelpAssistantService : IChatAssistantService
 
     private readonly ICurrentUserService _currentUser;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public HelpAssistantService(ICurrentUserService currentUser) => _currentUser = currentUser;
 
+    /// <inheritdoc />
     public Task<ChatReply> AskAsync(string message, string? conversationId, CancellationToken ct = default)
     {
         var id = string.IsNullOrWhiteSpace(conversationId) ? Guid.NewGuid().ToString("N") : conversationId.Trim();

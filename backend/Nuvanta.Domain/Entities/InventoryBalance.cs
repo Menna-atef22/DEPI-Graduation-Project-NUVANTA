@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>The current quantity of an <see cref="InventoryItem"/> in one <see cref="Warehouse"/>. It changes only together with a <see cref="StockMovement"/>.</summary>
 public class InventoryBalance
 {
     public int InventoryBalanceID { get; set; }

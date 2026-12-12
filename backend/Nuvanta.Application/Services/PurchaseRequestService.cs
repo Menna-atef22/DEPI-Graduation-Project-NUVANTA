@@ -8,6 +8,7 @@ using System.Text;
 
 namespace Nuvanta.Application.Services
 {
+    /// <summary>Purchase requests, the approval chain and the budget commitment.</summary>
     public class PurchaseRequestService : IPurchaseRequestService
     {
         private const string Draft = "Draft";
@@ -25,8 +26,10 @@ namespace Nuvanta.Application.Services
 
         private readonly Nuvanta.Application.Common.Security.IDataScopeService _scope;
 
+        /// <summary>Creates the service with the dependencies it needs.</summary>
         public PurchaseRequestService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications, Nuvanta.Application.Common.Security.IDataScopeService scope) { _uow = uow; _currentUser = currentUser; _notifications = notifications; _scope = scope; }
 
+        /// <inheritdoc />
         public async Task<GenericResult<PurchaseRequestDetailDto>> CreateAsync(CreatePurchaseRequestDto dto, CancellationToken ct = default)
         {
             if (!await IsValidUserAsync(dto.RequestedBy, dto.CompanyID, ct))
@@ -64,6 +67,7 @@ namespace Nuvanta.Application.Services
         }
             
 
+        /// <inheritdoc />
         public async Task<PurchaseRequestDetailDto?> GetDetailAsync(int id, CancellationToken ct = default)
         {
             var request = await _uow.Repository<PurchaseRequest>().FirstOrDefaultAsync(r => r.PurchaseRequestID == id, ct);
@@ -100,6 +104,7 @@ namespace Nuvanta.Application.Services
             return new PurchaseRequestDetailDto(ToDto(request, itemDtos.Sum(i => i.LineTotal)), itemDtos, stepDtos, actionDtos);
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<PurchaseRequestDtos>> GetPagedAsync(int companyId, string? status, int? requestedBy, int? departmentId, DateTime? fromDate, DateTime? toDate, int page, int pageSize, CancellationToken ct = default)
         {
             var toExclusive = toDate?.AddDays(1);
@@ -126,6 +131,7 @@ namespace Nuvanta.Application.Services
             return new PagedResult<PurchaseRequestDtos>(page, pageSize, requests.Count, items);
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<PurchaseRequestDetailDto>> UpdateAsync(int id, UpdatePurchaseRequestDto dto, CancellationToken ct = default)
         {
             var request = await _uow.Repository<PurchaseRequest>().GetByIdAsync(id, ct);
@@ -162,6 +168,7 @@ namespace Nuvanta.Application.Services
             return GenericResult<PurchaseRequestDetailDto>.Success(detail!);
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<PurchaseRequestDetailDto>> SubmitAsync(int id, SubmitPurchaseRequestDto dto, CancellationToken ct = default)
         {
             var request = await _uow.Repository<PurchaseRequest>().GetByIdAsync(id, ct);
@@ -290,9 +297,11 @@ namespace Nuvanta.Application.Services
             return GenericResult<PurchaseRequestDetailDto>.Success((await GetDetailAsync(id, ct))!);
         }
 
+        /// <inheritdoc />
         public Task<GenericResult<PurchaseRequestDetailDto>> ApproveAsync(int id, ApprovePurchaseRequestDto dto, CancellationToken ct = default)
                    => DecideAsync(id, dto.UserID, "Approve", dto.Comments, ct);
 
+        /// <inheritdoc />
         public async Task<GenericResult<PurchaseRequestDetailDto>> RejectAsync(int id, RejectPurchaseRequestDto dto, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(dto.Reason))
@@ -300,6 +309,7 @@ namespace Nuvanta.Application.Services
             return await DecideAsync(id, dto.UserID, "Reject", dto.Reason.Trim(), ct);
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<PurchaseRequestDetailDto>> ReturnAsync(int id, ReturnPurchaseRequestDto dto, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(dto.Reason))
@@ -307,6 +317,7 @@ namespace Nuvanta.Application.Services
             return await DecideAsync(id, dto.UserID, "Return", dto.Reason.Trim(), ct);
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<ApprovalInboxItemDto>> GetInboxAsync(int userId, int page, int pageSize, CancellationToken ct = default)
         {
             var roleIds = (await _uow.Repository<UserRole>().FindAsync(ur => ur.UserID == userId, ct))

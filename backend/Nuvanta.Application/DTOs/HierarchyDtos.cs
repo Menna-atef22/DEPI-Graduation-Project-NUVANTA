@@ -1,5 +1,6 @@
 namespace Nuvanta.Application.DTOs;
 
+/// <summary>The short description of a role.</summary>
 public sealed record RoleSummaryDto(
     int RoleID,
     string RoleName,
@@ -7,6 +8,7 @@ public sealed record RoleSummaryDto(
     string? DataScope,
     bool IsTechnicalOnly);
 
+/// <summary>A role with its level, parent and permissions.</summary>
 public sealed record RoleDetailDto(
     int RoleID,
     int? CompanyID,
@@ -19,6 +21,7 @@ public sealed record RoleDetailDto(
     string? DataScope,
     IReadOnlyList<string> Permissions);
 
+/// <summary>A role in the hierarchy tree, with the roles below it.</summary>
 public sealed record RoleHierarchyNodeDto(
     int RoleID,
     string RoleName,
@@ -28,11 +31,13 @@ public sealed record RoleHierarchyNodeDto(
     int? ReportsToRoleID,
     IReadOnlyList<RoleHierarchyNodeDto> Subordinates);
 
+/// <summary>A permission that can be granted to roles.</summary>
 public sealed record PermissionDto(
     int PermissionID,
     string PermissionName,
     string? Description);
 
+/// <summary>The data needed to create a role.</summary>
 public sealed record CreateRoleDto(
     [property: System.Text.Json.Serialization.JsonIgnore] int? CompanyID,
     string RoleName,
@@ -43,6 +48,7 @@ public sealed record CreateRoleDto(
     string? DataScope = null,
     IReadOnlyList<int>? PermissionIds = null);
 
+/// <summary>The data that can be changed on a role.</summary>
 public sealed record UpdateRoleDto(
     string RoleName,
     string? Description,
@@ -51,9 +57,11 @@ public sealed record UpdateRoleDto(
     bool IsTechnicalOnly = false,
     string? DataScope = null);
 
+/// <summary>The full list of permissions a role should have after the change.</summary>
 public sealed record ReplaceRolePermissionsDto(
     IReadOnlyList<int> PermissionIds);
 
+/// <summary>A user as shown in lists.</summary>
 public sealed record UserListItemDto(
     int UserID,
     int CompanyID,
@@ -69,6 +77,7 @@ public sealed record UserListItemDto(
     DateTime? LastLoginAt,
     IReadOnlyList<RoleSummaryDto> Roles);
 
+/// <summary>A user with roles, department and manager.</summary>
 public sealed record UserDetailDto(
     int UserID,
     int CompanyID,
@@ -87,6 +96,7 @@ public sealed record UserDetailDto(
     IReadOnlyList<RoleSummaryDto> Roles,
     IReadOnlyList<string> Permissions);
 
+/// <summary>The data needed to create a user.</summary>
 public sealed record CreateUserDto(
     [property: System.Text.Json.Serialization.JsonIgnore] int CompanyID,
     int? BranchID,
@@ -98,6 +108,7 @@ public sealed record CreateUserDto(
     string Password,
     IReadOnlyList<int> RoleIds);
 
+/// <summary>The data that can be changed on a user.</summary>
 public sealed record UpdateUserDto(
     int? BranchID,
     int? DepartmentID,
@@ -106,12 +117,15 @@ public sealed record UpdateUserDto(
     string LastName,
     string Email);
 
+/// <summary>The full list of roles a user should have after the change.</summary>
 public sealed record ReplaceUserRolesDto(
     IReadOnlyList<int> RoleIds);
 
+/// <summary>The manager a user should report to.</summary>
 public sealed record AssignManagerDto(
     int? ManagerUserID);
 
+/// <summary>A person in the reporting tree, with the people who report to them.</summary>
 public sealed record OrgHierarchyNodeDto(
     int UserID,
     string FullName,

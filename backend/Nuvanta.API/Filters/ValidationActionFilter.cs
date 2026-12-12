@@ -12,8 +12,17 @@ namespace Nuvanta.API.Filters;
 public sealed class ValidationActionFilter : IAsyncActionFilter
 {
     private readonly IServiceProvider _services;
+    /// <summary>
+    /// Creates the filter.
+    /// </summary>
+    /// <param name="services">The service provider used to find validators.</param>
     public ValidationActionFilter(IServiceProvider services) => _services = services;
 
+    /// <summary>
+    /// Validates every request body with its FluentValidation validator and returns a 400 ProblemDetails before the action runs when it is invalid.
+    /// </summary>
+    /// <param name="context">The action context.</param>
+    /// <param name="next">The next step of the pipeline.</param>
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var errors = new Dictionary<string, List<string>>();

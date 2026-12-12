@@ -5,12 +5,14 @@ using Nuvanta.Application.Interfaces;
 
 namespace Nuvanta.API.Controllers;
 
+/// <summary>Liveness and database health checks.</summary>
 [ApiController]
 [Route("api/v1/health")]
 [Route("api/health")]
 public class HealthController : ControllerBase
 {
     private readonly IDatabaseDiagnosticsService _diagnostics;
+    /// <summary>Creates the controller with the services it uses.</summary>
     public HealthController(IDatabaseDiagnosticsService diagnostics) => _diagnostics = diagnostics;
 
     /// <summary>API is up.</summary>

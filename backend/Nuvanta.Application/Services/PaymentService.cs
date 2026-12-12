@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using Microsoft.Extensions.Options;
 using Nuvanta.Application.Common;
 using Nuvanta.Application.Common.Security;
@@ -25,6 +26,7 @@ public sealed class PaymentService : IPaymentService
     private readonly IRecordScope? _recordScope;
     private static readonly string[] FullView = { "Payment.Record", "Payment.Approve" };
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public PaymentService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService ledger, IOptions<FinanceSettings> settings, INotificationService notifications, IRecordScope? recordScope = null)
     {
         _recordScope = recordScope;
@@ -38,6 +40,7 @@ public sealed class PaymentService : IPaymentService
     private int CompanyId => _currentUser.CompanyId ?? throw new InvalidOperationException("No company in token.");
     private int UserId => _currentUser.UserId ?? throw new InvalidOperationException("No user in token.");
 
+    /// <inheritdoc />
     public async Task<GenericResult<PaymentDetailDto>> CreateAsync(CreatePaymentDto dto, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(dto.PaymentReference))
@@ -123,6 +126,7 @@ public sealed class PaymentService : IPaymentService
         return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(payment.PaymentID, ct))!);
     }
 
+    /// <inheritdoc />
     public async Task<PagedResult<PaymentDto>> GetPagedAsync(
         int? supplierId, string? status, DateTime? fromDate, DateTime? toDate, int page, int pageSize, CancellationToken ct = default)
     {
@@ -140,6 +144,7 @@ public sealed class PaymentService : IPaymentService
         return new PagedResult<PaymentDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
     }
 
+    /// <inheritdoc />
     public async Task<PaymentDetailDto?> GetDetailAsync(int id, CancellationToken ct = default)
     {
         var payment = await _uow.Repository<Payment>().GetByIdAsync(id, ct);
@@ -160,6 +165,7 @@ public sealed class PaymentService : IPaymentService
             cash?.CashTransactionID, entry?.LedgerEntryID);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<PaymentDetailDto>> ConfirmAsync(int id, ConfirmPaymentDto dto, CancellationToken ct = default)
     {
         var payment = await _uow.Repository<Payment>().GetByIdAsync(id, ct);
@@ -256,6 +262,7 @@ public sealed class PaymentService : IPaymentService
         return GenericResult<PaymentDetailDto>.Success((await GetDetailAsync(id, ct))!);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<PaymentDetailDto>> FailAsync(int id, FailPaymentDto dto, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(dto.Reason))

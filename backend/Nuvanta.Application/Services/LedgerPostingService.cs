@@ -6,12 +6,15 @@ using Nuvanta.Domain.Interfaces;
 
 namespace Nuvanta.Application.Services;
 
+/// <summary>Posts balanced journal entries. It refuses an entry whose debits and credits differ, and a closed period.</summary>
 public sealed class LedgerPostingService : ILedgerPostingService
 {
     private readonly IUnitOfWork _uow;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public LedgerPostingService(IUnitOfWork uow) => _uow = uow;
 
+    /// <inheritdoc />
     public async Task<int?> ResolveAccountIdAsync(int companyId, string accountCode, CancellationToken ct = default)
     {
         var account = await _uow.Repository<Account>()
@@ -19,6 +22,7 @@ public sealed class LedgerPostingService : ILedgerPostingService
         return account?.AccountID;
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<int>> PostAsync(
         int companyId, DateOnly entryDate, string description, string sourceType, int sourceId,
         string currencyCode, int createdBy, IReadOnlyList<PostingLine> lines, CancellationToken ct = default)

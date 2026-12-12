@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.PurchaseOrderItem"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class PurchaseOrderItemConfiguration : IEntityTypeConfiguration<PurchaseOrderItem>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<PurchaseOrderItem> builder)
     {
         // ReceivedQuantity is a computed column backed by a function that reads GoodsReceiptItems, and SQL Server

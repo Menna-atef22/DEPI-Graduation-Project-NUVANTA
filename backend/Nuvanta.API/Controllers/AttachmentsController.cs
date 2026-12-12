@@ -13,8 +13,11 @@ namespace Nuvanta.API.Controllers;
 public class AttachmentsController : ApiControllerBase
 {
     private readonly IAttachmentService _attachments;
+    /// <summary>Creates the controller with the services it uses.</summary>
     public AttachmentsController(IAttachmentService attachments) => _attachments = attachments;
 
+    /// <summary>Lists the files attached to a document (entity type and id in the query string).</summary>
+    /// <remarks>Route: <c>GET /api/v1/attachments</c>. Requires permission <c>Attachment.View</c>.</remarks>
     [HasPermission("Attachment.View")]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<AttachmentDto>>> List([FromQuery] string entityType, [FromQuery] int entityId, CancellationToken ct)
@@ -36,6 +39,8 @@ public class AttachmentsController : ApiControllerBase
         return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : ToError(result.ErrorCode!, result.Error!);
     }
 
+    /// <summary>Downloads the content of an attachment.</summary>
+    /// <remarks>Route: <c>GET /api/v1/attachments/{id:int}/download</c>. Requires permission <c>Attachment.View</c>.</remarks>
     [HasPermission("Attachment.View")]
     [HttpGet("{id:int}/download")]
     public async Task<IActionResult> Download(int id, CancellationToken ct)
@@ -47,6 +52,8 @@ public class AttachmentsController : ApiControllerBase
         return File(result.Value!.Content, result.Value.ContentType, result.Value.FileName);
     }
 
+    /// <summary>Deletes an attachment.</summary>
+    /// <remarks>Route: <c>DELETE /api/v1/attachments/{id:int}</c>. Requires permission <c>Attachment.Add</c>.</remarks>
     [HasPermission("Attachment.Add")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)

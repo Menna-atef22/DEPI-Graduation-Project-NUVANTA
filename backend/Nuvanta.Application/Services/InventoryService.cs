@@ -8,18 +8,22 @@ using System.Text;
 
 namespace Nuvanta.Application.Services
 {
+    /// <summary>Reads warehouses, items, balances and movements.</summary>
     public class InventoryService : IInventoryService
     {
         private readonly IUnitOfWork _uow;
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
+        /// <summary>Creates the service with the dependencies it needs.</summary>
         public InventoryService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
+        /// <inheritdoc />
         public async Task<IReadOnlyList<WarehouseDto>> GetWarehousesAsync(int companyId, CancellationToken ct = default)
         {
             var warehouses = await _uow.Repository<Warehouse>().FindAsync(w => w.CompanyID == companyId, ct);
             return warehouses.OrderBy(w => w.WarehouseName).Select(w => new WarehouseDto(w.WarehouseID, w.WarehouseName, w.Location, w.Status)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<InventoryItemDto>> GetItemsAsync(int companyId, string? search, int? categoryId, bool? isActive, int page, int pageSize, CancellationToken ct = default)
         {
             var result = await _uow.Repository<InventoryItem>().GetPageAsync(
@@ -38,6 +42,7 @@ namespace Nuvanta.Application.Services
             return new PagedResult<InventoryItemDto>(page, pageSize, result.TotalCount, dtos);
         }
 
+        /// <inheritdoc />
         public async Task<IReadOnlyList<LowStockAlertDto>> GetLowStockAsync(int companyId, int? warehouseId, CancellationToken ct = default)
         {
             var items = await _uow.Repository<InventoryItem>()
@@ -63,6 +68,7 @@ namespace Nuvanta.Application.Services
                 .ToList();
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<StockMovementDto>?> GetMovementsAsync(int itemId, int? warehouseId, DateTime? fromDate, DateTime? toDate, int page, int pageSize, CancellationToken ct = default)
         {
             if (!await _uow.Repository<InventoryItem>().AnyAsync(i => i.ItemID == itemId && i.CompanyID == _currentUser.CompanyId, ct))
@@ -86,6 +92,7 @@ namespace Nuvanta.Application.Services
             return new PagedResult<StockMovementDto>(page, pageSize, result.TotalCount, items);
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<StockDto>> GetStockAsync(int companyId, int? warehouseId, int? itemId, int page, int pageSize, CancellationToken ct = default)
         {
             var items = await _uow.Repository<InventoryItem>()

@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>An order sent to a supplier, created from an approved purchase request. It is later received (<see cref="GoodsReceipt"/>) and invoiced (<see cref="SupplierInvoice"/>).</summary>
 public class PurchaseOrder
 {
     public int PurchaseOrderID { get; set; }

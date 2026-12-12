@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.LedgerEntryLine"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class LedgerEntryLineConfiguration : IEntityTypeConfiguration<LedgerEntryLine>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<LedgerEntryLine> builder)
     {
         builder.ToTable("LedgerEntryLines");

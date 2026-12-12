@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.Account"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class AccountConfiguration : IEntityTypeConfiguration<Account>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Account> builder)
     {
         builder.ToTable("Accounts");

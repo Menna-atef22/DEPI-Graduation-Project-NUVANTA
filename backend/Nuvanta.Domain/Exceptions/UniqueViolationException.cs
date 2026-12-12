@@ -6,6 +6,8 @@ namespace Nuvanta.Domain.Exceptions;
 /// </summary>
 public sealed class UniqueViolationException : Exception
 {
+    /// <summary>Wraps the persistence error raised when a unique index or key would be duplicated.</summary>
+    /// <param name="inner">The original database exception.</param>
     public UniqueViolationException(Exception inner)
         : base("This record already exists or conflicts with another one that was just created. Reload and check.", inner) { }
 }

@@ -4,8 +4,15 @@ using Nuvanta.Infrastructure;
 
 namespace Nuvanta.API.Extensions;
 
+/// <summary>Registers the application services, validators and settings.</summary>
 public static class ServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers every application service and its settings.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration.</param>
+    /// <returns>The same collection, for chaining.</returns>
     public static IServiceCollection AddNuvantaServices(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection");

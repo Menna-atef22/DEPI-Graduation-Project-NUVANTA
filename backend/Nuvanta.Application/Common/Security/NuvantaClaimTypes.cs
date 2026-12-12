@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 namespace Nuvanta.Application.Common.Security;
 
+/// <summary>Names of the custom claims placed in the JWT access token (company, branch, department and permissions).</summary>
 public static class NuvantaClaimTypes
 {
     public const string UserId = "uid";

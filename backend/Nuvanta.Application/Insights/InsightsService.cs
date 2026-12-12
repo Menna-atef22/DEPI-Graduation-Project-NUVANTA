@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using Microsoft.Extensions.Options;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Application.Services;
@@ -20,6 +21,7 @@ public sealed class InsightsService : IInsightsService
     private readonly IDashboardService _dashboard;
     private readonly InsightSettings _settings;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public InsightsService(IUnitOfWork uow, ICurrentUserService currentUser, IDashboardService dashboard, IOptions<InsightSettings> settings)
     {
         _uow = uow;
@@ -34,6 +36,7 @@ public sealed class InsightsService : IInsightsService
     // =====================================================================
     // anomaly alerts
     // =====================================================================
+    /// <inheritdoc />
     public async Task<GenericResult<AnomalyList>> GetAnomaliesAsync(string? status, CancellationToken ct = default)
     {
         var wanted = string.IsNullOrWhiteSpace(status) ? AnomalyStatuses.Open : status.Trim();
@@ -51,6 +54,7 @@ public sealed class InsightsService : IInsightsService
             items.OrderBy(a => SeverityRank(a.Severity)).ThenByDescending(a => a.OccurredAt).ToList(), AnomalyRules.All));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<AnomalyAlert>> ReviewAsync(ReviewAnomalyRequest request, CancellationToken ct = default)
     {
         var rule = AnomalyRules.Find(request.RuleCode ?? "");
@@ -216,6 +220,7 @@ public sealed class InsightsService : IInsightsService
     // =====================================================================
     // budget risk
     // =====================================================================
+    /// <inheritdoc />
     public async Task<BudgetRiskResult> GetBudgetRiskAsync(int? financialPeriodId, CancellationToken ct = default)
     {
         var companyId = CompanyId;
@@ -267,6 +272,7 @@ public sealed class InsightsService : IInsightsService
     // =====================================================================
     // cash forecast
     // =====================================================================
+    /// <inheritdoc />
     public async Task<GenericResult<CashForecastResult>> GetCashForecastAsync(int horizonDays, CancellationToken ct = default)
     {
         if (horizonDays < 7 || horizonDays > 90)

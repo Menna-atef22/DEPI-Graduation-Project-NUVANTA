@@ -2,12 +2,19 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Nuvanta.API.Middleware;
 
+/// <summary>Turns unhandled exceptions into ProblemDetails responses with a trace id. Stack traces are shown only in Development. Concurrency and unique-key conflicts become 409.</summary>
 public class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
     private readonly IHostEnvironment _env;
 
+    /// <summary>
+    /// Creates the middleware.
+    /// </summary>
+    /// <param name="next">The next middleware.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="env">The hosting environment.</param>
     public ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger, IHostEnvironment env)
     {
         _next = next;
@@ -15,6 +22,10 @@ public class ExceptionHandlingMiddleware
         _env = env;
     }
 
+    /// <summary>
+    /// Runs the rest of the pipeline and converts any exception into a response.
+    /// </summary>
+    /// <param name="context">The HTTP context.</param>
     public async Task InvokeAsync(HttpContext context)
     {
         try

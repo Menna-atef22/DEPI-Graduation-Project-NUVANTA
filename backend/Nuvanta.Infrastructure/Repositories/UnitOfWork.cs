@@ -3,13 +3,19 @@ using Nuvanta.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 namespace Nuvanta.Infrastructure.Repositories;
 
+/// <summary>The unit of work over the EF Core context. It hands out repositories and runs transactions.</summary>
 public class UnitOfWork : IUnitOfWork
 {
     private readonly NuvantaDbContext _db;
     private readonly Dictionary<Type, object> _repositories = new();
 
+    /// <summary>
+    /// Creates the unit of work.
+    /// </summary>
+    /// <param name="db">The database context.</param>
     public UnitOfWork(NuvantaDbContext db) => _db = db;
 
+    /// <inheritdoc />
     public async Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> action, CancellationToken ct = default)
     {
         var strategy = _db.Database.CreateExecutionStrategy();
@@ -22,6 +28,7 @@ public class UnitOfWork : IUnitOfWork
         });
     }
 
+    /// <inheritdoc />
     public IGenericRepository<T> Repository<T>() where T : class
     {
         if (!_repositories.TryGetValue(typeof(T), out var repo))
@@ -32,6 +39,7 @@ public class UnitOfWork : IUnitOfWork
         return (IGenericRepository<T>)repo;
     }
 
+    /// <inheritdoc />
     public async Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
         try

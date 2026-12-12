@@ -9,14 +9,18 @@ using Nuvanta.Application.Services;
 
 namespace Nuvanta.API.Controllers
 {
+    /// <summary>Purchase requests and their approval chain, plus the approval inbox.</summary>
     [Route("api/v1/purchase-requests")]
     public class PurchaseRequestsController : ApiControllerBase
     {
         private readonly IPurchaseRequestService _purchaseRequestService;
 
+        /// <summary>Creates the controller with the services it uses.</summary>
         public PurchaseRequestsController(IPurchaseRequestService purchaseRequestService) => _purchaseRequestService = purchaseRequestService;
 
 
+        /// <summary>Lists purchase requests in the data scope of the user.</summary>
+        /// <remarks>Route: <c>GET /api/v1/purchase-requests</c>. Requires permission <c>Request.View</c>.</remarks>
         [HasPermission("Request.View")]
         [HttpGet]
         public async Task<ActionResult<PagedResult<PurchaseRequestDtos>>> GetAll(
@@ -35,6 +39,8 @@ namespace Nuvanta.API.Controllers
             return Ok(await _purchaseRequestService.GetPagedAsync(CurrentCompanyId, status, requestedBy, departmentId, fromDate, toDate, page, pageSize, ct));
         }
 
+        /// <summary>Gets a purchase request with its lines and approval steps.</summary>
+        /// <remarks>Route: <c>GET /api/v1/purchase-requests/{id:int}</c>. Requires permission <c>Request.View</c>.</remarks>
         [HasPermission("Request.View")]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<PurchaseRequestDetailDto>> GetById(int id, CancellationToken ct)
@@ -43,6 +49,8 @@ namespace Nuvanta.API.Controllers
             return detail is null ? NotFound() : Ok(detail);
         }
 
+        /// <summary>Creates a draft purchase request for the signed-in user.</summary>
+        /// <remarks>Route: <c>POST /api/v1/purchase-requests</c>. Requires permission <c>Request.Create</c>.</remarks>
         [HasPermission("Request.Create")]
         [HttpPost]
         public async Task<ActionResult<PurchaseRequestDetailDto>> Create([FromBody] CreatePurchaseRequestDto dto, CancellationToken ct)
@@ -53,6 +61,8 @@ namespace Nuvanta.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = result.Value!.Request.PurchaseRequestID }, result.Value);
         }
 
+        /// <summary>Changes a draft or returned request.</summary>
+        /// <remarks>Route: <c>PUT /api/v1/purchase-requests/{id:int}</c>. Requires permission <c>Request.Create</c>.</remarks>
         [HasPermission("Request.Create")]
         [HttpPut("{id:int}")]
         public async Task<ActionResult<PurchaseRequestDetailDto>> Update(int id, [FromBody] UpdatePurchaseRequestDto dto, CancellationToken ct)
@@ -63,6 +73,8 @@ namespace Nuvanta.API.Controllers
             return Ok(result.Value);
         }
 
+        /// <summary>Submits a request and starts its approval chain.</summary>
+        /// <remarks>Route: <c>POST /api/v1/purchase-requests/{id:int}/submit</c>. Requires permission <c>Request.Create</c>.</remarks>
         [HasPermission("Request.Create")]
         [HttpPost("{id:int}/submit")]
         public async Task<ActionResult<PurchaseRequestDetailDto>> Submit(int id, CancellationToken ct)
@@ -74,21 +86,29 @@ namespace Nuvanta.API.Controllers
         public async Task<ActionResult<PurchaseRequestDetailDto>> Cancel(int id, CancellationToken ct)
             => Respond(await _purchaseRequestService.CancelAsync(id, new CancelPurchaseRequestDto(CurrentUserId), ct));
 
+        /// <summary>Approves the current step. The requester can never approve their own request (<c>MAKER_CANNOT_APPROVE</c>).</summary>
+        /// <remarks>Route: <c>POST /api/v1/purchase-requests/{id:int}/approve</c>. Requires permission <c>Approval.Decide</c>.</remarks>
         [HasPermission("Approval.Decide")]
         [HttpPost("{id:int}/approve")]
         public async Task<ActionResult<PurchaseRequestDetailDto>> Approve(int id, [FromBody] ApprovePurchaseRequestDto dto, CancellationToken ct)
             => Respond(await _purchaseRequestService.ApproveAsync(id, dto with { UserID = CurrentUserId }, ct));
 
+        /// <summary>Rejects a request with a reason.</summary>
+        /// <remarks>Route: <c>POST /api/v1/purchase-requests/{id:int}/reject</c>. Requires permission <c>Approval.Decide</c>.</remarks>
         [HasPermission("Approval.Decide")]
         [HttpPost("{id:int}/reject")]
         public async Task<ActionResult<PurchaseRequestDetailDto>> Reject(int id, [FromBody] RejectPurchaseRequestDto dto, CancellationToken ct)
             => Respond(await _purchaseRequestService.RejectAsync(id, dto with { UserID = CurrentUserId }, ct));
 
+        /// <summary>Sends a request back to the requester for changes.</summary>
+        /// <remarks>Route: <c>POST /api/v1/purchase-requests/{id:int}/return</c>. Requires permission <c>Approval.Decide</c>.</remarks>
         [HasPermission("Approval.Decide")]
         [HttpPost("{id:int}/return")]
         public async Task<ActionResult<PurchaseRequestDetailDto>> ReturnToRequester(int id, [FromBody] ReturnPurchaseRequestDto dto, CancellationToken ct)
             => Respond(await _purchaseRequestService.ReturnAsync(id, dto with { UserID = CurrentUserId }, ct));
 
+        /// <summary>Lists the requests waiting for the signed-in user to decide.</summary>
+        /// <remarks>Route: <c>GET /api/v1/approvals/inbox</c>. Requires permission <c>Approval.View</c>.</remarks>
         [HasPermission("Approval.View")]
         [HttpGet("/api/v1/approvals/inbox")]
         public async Task<ActionResult<PagedResult<ApprovalInboxItemDto>>> GetInbox(

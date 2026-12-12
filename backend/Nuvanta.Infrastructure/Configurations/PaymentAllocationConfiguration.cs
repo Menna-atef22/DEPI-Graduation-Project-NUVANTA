@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.PaymentAllocation"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class PaymentAllocationConfiguration : IEntityTypeConfiguration<PaymentAllocation>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<PaymentAllocation> builder)
     {
         builder.ToTable("PaymentAllocations");

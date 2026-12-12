@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>An organisational unit of a company. Departments can nest through their parent and decide the data scope of their members.</summary>
 public class Department
 {
     public int DepartmentID { get; set; }

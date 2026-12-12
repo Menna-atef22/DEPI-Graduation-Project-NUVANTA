@@ -7,6 +7,7 @@ using Nuvanta.Domain.Interfaces;
 
 namespace Nuvanta.Application.Services;
 
+/// <summary>Users, roles and reporting lines.</summary>
 public sealed class UserManagementService : IUserManagementService
 {
     private readonly IUnitOfWork _uow;
@@ -14,6 +15,7 @@ public sealed class UserManagementService : IUserManagementService
     private readonly ICurrentUserService _currentUser;
     private readonly Nuvanta.Application.Common.Security.IDataScopeService _scope;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public UserManagementService(
         IUnitOfWork uow,
         IPasswordHasher<User> passwordHasher,
@@ -26,6 +28,7 @@ public sealed class UserManagementService : IUserManagementService
         _scope = scope;
     }
 
+    /// <inheritdoc />
     public async Task<PagedResult<UserListItemDto>> GetPagedAsync(
         int companyId,
         int? departmentId,
@@ -113,6 +116,7 @@ public sealed class UserManagementService : IUserManagementService
         return await BuildUserDetailAsync(user, ct);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<UserDetailDto>> CreateAsync(CreateUserDto dto, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(dto.FirstName) ||
@@ -193,6 +197,7 @@ public sealed class UserManagementService : IUserManagementService
         return GenericResult<UserDetailDto>.Success(created!);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<UserDetailDto>> UpdateAsync(int userId, UpdateUserDto dto, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(dto.FirstName) ||
@@ -241,6 +246,7 @@ public sealed class UserManagementService : IUserManagementService
         return GenericResult<UserDetailDto>.Success(updated!);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<UserDetailDto>> SetActiveAsync(int userId, bool isActive, CancellationToken ct = default)
     {
         var user = await _uow.Repository<User>().GetByIdAsync(userId, ct);
@@ -262,6 +268,7 @@ public sealed class UserManagementService : IUserManagementService
         return GenericResult<UserDetailDto>.Success(updated!);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<UserDetailDto>> ReplaceRolesAsync(int userId, ReplaceUserRolesDto dto, CancellationToken ct = default)
     {
         if (dto.RoleIds is null || dto.RoleIds.Count == 0)
@@ -311,6 +318,7 @@ public sealed class UserManagementService : IUserManagementService
         return GenericResult<UserDetailDto>.Success(updated!);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<UserDetailDto>> AssignManagerAsync(int userId, AssignManagerDto dto, CancellationToken ct = default)
     {
         var user = await _uow.Repository<User>().GetByIdAsync(userId, ct);
@@ -336,6 +344,7 @@ public sealed class UserManagementService : IUserManagementService
         return GenericResult<UserDetailDto>.Success(updated!);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<IReadOnlyList<UserListItemDto>>> GetSubordinatesAsync(
         int userId,
         bool includeIndirect = false,
@@ -404,6 +413,7 @@ public sealed class UserManagementService : IUserManagementService
         return GenericResult<IReadOnlyList<UserListItemDto>>.Success(result);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<OrgHierarchyNodeDto>> GetOrgHierarchyAsync(int companyId, CancellationToken ct = default)
     {
         var users = await _uow.Repository<User>().FindAsync(

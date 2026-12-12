@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using Microsoft.Extensions.Options;
 using Nuvanta.Application.Common;
 using Nuvanta.Application.Common.Security;
@@ -17,6 +18,7 @@ public sealed class LedgerService : ILedgerService
     private readonly ICurrentUserService _currentUser;
     private readonly ILedgerPostingService _posting;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public LedgerService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService posting)
     {
         _uow = uow;
@@ -27,6 +29,7 @@ public sealed class LedgerService : ILedgerService
     private int CompanyId => _currentUser.CompanyId ?? throw new InvalidOperationException("No company in token.");
     private int UserId => _currentUser.UserId ?? throw new InvalidOperationException("No user in token.");
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<AccountDto>> GetAccountsAsync(CancellationToken ct = default)
     {
         var companyId = CompanyId;
@@ -35,6 +38,7 @@ public sealed class LedgerService : ILedgerService
             .Select(a => new AccountDto(a.AccountID, a.ParentAccountID, a.AccountCode, a.AccountName, a.AccountType, a.IsActive)).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<PagedResult<JournalEntryDto>> GetEntriesAsync(
         DateOnly? fromDate, DateOnly? toDate, string? sourceType, string? status, int page, int pageSize, CancellationToken ct = default)
     {
@@ -55,6 +59,7 @@ public sealed class LedgerService : ILedgerService
             pageItems.Select(e => ToDto(e, lines.GetValueOrDefault(e.LedgerEntryID) ?? new List<LedgerEntryLine>())).ToList());
     }
 
+    /// <inheritdoc />
     public async Task<JournalEntryDetailDto?> GetEntryAsync(int id, CancellationToken ct = default)
     {
         var entry = await _uow.Repository<LedgerEntry>().GetByIdAsync(id, ct);
@@ -70,6 +75,7 @@ public sealed class LedgerService : ILedgerService
                 accounts[l.AccountID].AccountCode, accounts[l.AccountID].AccountName, l.DebitAmount, l.CreditAmount, l.Description)).ToList());
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<JournalEntryDetailDto>> ReverseAsync(int id, ReverseJournalEntryDto dto, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(dto.Reason))
@@ -116,6 +122,7 @@ public sealed class LedgerService : ILedgerService
         => GenericResult<JournalEntryDetailDto>.Failure(code, message);
 }
 
+/// <summary>Cash accounts and manual cash movements.</summary>
 public sealed class CashService : ICashService
 {
     private static readonly string[] Types = { "Incoming", "Outgoing" };
@@ -125,6 +132,7 @@ public sealed class CashService : ICashService
     private readonly ILedgerPostingService _posting;
     private readonly FinanceSettings _settings;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public CashService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService posting, IOptions<FinanceSettings> settings)
     {
         _uow = uow;
@@ -136,6 +144,7 @@ public sealed class CashService : ICashService
     private int CompanyId => _currentUser.CompanyId ?? throw new InvalidOperationException("No company in token.");
     private int UserId => _currentUser.UserId ?? throw new InvalidOperationException("No user in token.");
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<CashAccountDto>> GetAccountsAsync(CancellationToken ct = default)
     {
         var accounts = await _uow.Repository<CashAccount>().FindAsync(a => a.CompanyID == CompanyId, ct);
@@ -150,6 +159,7 @@ public sealed class CashService : ICashService
             - transactions.Where(t => t.CashAccountID == a.CashAccountID && t.TransactionType == "Outgoing").Sum(t => t.Amount))).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<PagedResult<CashTransactionDto>> GetTransactionsAsync(
         int? cashAccountId, string? type, DateTime? fromDate, DateTime? toDate, int page, int pageSize, CancellationToken ct = default)
     {
@@ -171,6 +181,7 @@ public sealed class CashService : ICashService
         return new PagedResult<CashTransactionDto>(page, pageSize, result.TotalCount, items);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<CashTransactionDto>> CreateAsync(CreateCashTransactionDto dto, CancellationToken ct = default)
     {
         if (!Types.Contains(dto.TransactionType, StringComparer.OrdinalIgnoreCase))

@@ -9,8 +9,13 @@ namespace Nuvanta.Infrastructure.Services;
 public class DatabaseDiagnosticsService : IDatabaseDiagnosticsService
 {
     private readonly NuvantaDbContext _db;
+    /// <summary>
+    /// Creates the service.
+    /// </summary>
+    /// <param name="db">The database context.</param>
     public DatabaseDiagnosticsService(NuvantaDbContext db) => _db = db;
 
+    /// <inheritdoc />
     public async Task<DatabaseHealthDto> CheckAsync(CancellationToken ct = default)
     {
         var result = new DatabaseHealthDto();

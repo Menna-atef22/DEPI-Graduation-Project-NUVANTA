@@ -2,6 +2,7 @@ using Nuvanta.Application.Services;
 
 namespace Nuvanta.Application.Interfaces;
 
+/// <summary>One debit or credit line of a journal entry about to be posted.</summary>
 public sealed record PostingLine(int AccountID, decimal Debit, decimal Credit, string? Description = null);
 
 /// <summary>Posts balanced, immutable journal entries. Posting twice for the same source is a no-op.</summary>
@@ -16,5 +17,9 @@ public interface ILedgerPostingService
         int companyId, DateOnly entryDate, string description, string sourceType, int sourceId,
         string currencyCode, int createdBy, IReadOnlyList<PostingLine> lines, CancellationToken ct = default);
 
+    /// <summary>
+    /// Finds the id of an account by its code.
+    /// </summary>
+    /// <returns>The account id, or <c>null</c> if the company has no such account.</returns>
     Task<int?> ResolveAccountIdAsync(int companyId, string accountCode, CancellationToken ct = default);
 }

@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A person who signs in. It stores the credentials hash, the company, branch and department, the manager the user reports to, and the lockout state.</summary>
 public class User
 {
     public int UserID { get; set; }

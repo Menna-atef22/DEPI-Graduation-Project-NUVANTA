@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>The link that gives a <see cref="User"/> a <see cref="Role"/>.</summary>
 public class UserRole
 {
     public int UserID { get; set; }

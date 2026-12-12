@@ -23,12 +23,22 @@ public sealed class AuditActionFilter : IAsyncActionFilter
     private readonly IAuditWriter _audit;
     private readonly ILogger<AuditActionFilter> _logger;
 
+    /// <summary>
+    /// Creates the filter.
+    /// </summary>
+    /// <param name="audit">The audit writer.</param>
+    /// <param name="logger">The logger.</param>
     public AuditActionFilter(IAuditWriter audit, ILogger<AuditActionFilter> logger)
     {
         _audit = audit;
         _logger = logger;
     }
 
+    /// <summary>
+    /// Writes an audit row after a successful action that changes data. A failure to audit is logged and never breaks the request.
+    /// </summary>
+    /// <param name="context">The action context.</param>
+    /// <param name="next">The next step of the pipeline.</param>
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var executed = await next();

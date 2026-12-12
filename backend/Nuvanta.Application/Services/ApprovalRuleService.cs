@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using Nuvanta.Application.Common.Security;
 using Nuvanta.Application.DTOs;
 using Nuvanta.Application.Interfaces;
@@ -15,6 +16,7 @@ public sealed class ApprovalRuleService : IApprovalRuleService
     private readonly IUnitOfWork _uow;
     private readonly ICurrentUserService _currentUser;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public ApprovalRuleService(IUnitOfWork uow, ICurrentUserService currentUser)
     {
         _uow = uow;
@@ -23,6 +25,7 @@ public sealed class ApprovalRuleService : IApprovalRuleService
 
     private int CompanyId => _currentUser.CompanyId ?? throw new InvalidOperationException("No company in token.");
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ApprovalRuleDto>> GetAllAsync(string? entityType, CancellationToken ct = default)
     {
         var companyId = CompanyId;
@@ -33,12 +36,14 @@ public sealed class ApprovalRuleService : IApprovalRuleService
         return result;
     }
 
+    /// <inheritdoc />
     public async Task<ApprovalRuleDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var rule = await _uow.Repository<ApprovalRule>().GetByIdAsync(id, ct);
         return rule is null || !_currentUser.IsInCompany(rule.CompanyID) ? null : await ToDtoAsync(rule, ct);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<ApprovalRuleDto>> CreateAsync(UpsertApprovalRuleDto dto, CancellationToken ct = default)
     {
         var invalid = await ValidateAsync(dto, null, ct);
@@ -60,6 +65,7 @@ public sealed class ApprovalRuleService : IApprovalRuleService
         return GenericResult<ApprovalRuleDto>.Success(await ToDtoAsync(rule, ct));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<ApprovalRuleDto>> UpdateAsync(int id, UpsertApprovalRuleDto dto, CancellationToken ct = default)
     {
         var rule = await _uow.Repository<ApprovalRule>().GetByIdAsync(id, ct);
@@ -89,6 +95,7 @@ public sealed class ApprovalRuleService : IApprovalRuleService
         return GenericResult<ApprovalRuleDto>.Success(await ToDtoAsync(rule, ct));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<ApprovalRuleDto>> SetActiveAsync(int id, bool isActive, CancellationToken ct = default)
     {
         var rule = await _uow.Repository<ApprovalRule>().GetByIdAsync(id, ct);

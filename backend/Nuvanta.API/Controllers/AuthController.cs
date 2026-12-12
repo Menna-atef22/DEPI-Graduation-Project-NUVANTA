@@ -7,6 +7,7 @@ using Nuvanta.Application.Interfaces;
 
 namespace Nuvanta.API.Controllers;
 
+/// <summary>Sign-in, token refresh, sign-out and password handling. Public endpoints are rate limited.</summary>
 [ApiController]
 [Route("api/auth")]
 [Route("api/v1/auth")]
@@ -14,11 +15,14 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
 
+    /// <summary>Creates the controller with the services it uses.</summary>
     public AuthController(IAuthService authService)
     {
         _authService = authService;
     }
 
+    /// <summary>Registers a new account (only when self-registration is turned on).</summary>
+    /// <remarks>Route: <c>POST /api/auth/register</c>. Public (no sign-in needed).</remarks>
     [HttpPost("register")]
     [AllowAnonymous]
     [EnableRateLimiting(AuthenticationExtensions.AuthRateLimitPolicy)]
@@ -32,6 +36,8 @@ public class AuthController : ControllerBase
         return Ok(result.Value);
     }
 
+    /// <summary>Signs in and returns an access token and a refresh token.</summary>
+    /// <remarks>Route: <c>POST /api/auth/login</c>. Public (no sign-in needed).</remarks>
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting(AuthenticationExtensions.AuthRateLimitPolicy)]
@@ -45,6 +51,8 @@ public class AuthController : ControllerBase
         return Ok(result.Value);
     }
 
+    /// <summary>Exchanges a refresh token for a new token pair.</summary>
+    /// <remarks>Route: <c>POST /api/auth/refresh</c>. Public (no sign-in needed).</remarks>
     [HttpPost("refresh")]
     [AllowAnonymous]
     [EnableRateLimiting(AuthenticationExtensions.AuthRateLimitPolicy)]
@@ -58,6 +66,8 @@ public class AuthController : ControllerBase
         return Ok(result.Value);
     }
 
+    /// <summary>Revokes a refresh token.</summary>
+    /// <remarks>Route: <c>POST /api/auth/logout</c>. Public (no sign-in needed).</remarks>
     [HttpPost("logout")]
     [AllowAnonymous]
     public async Task<IActionResult> Logout([FromBody] LogoutRequestDto? request, CancellationToken ct)
@@ -66,6 +76,8 @@ public class AuthController : ControllerBase
         return Ok(new { message = "Logged out successfully." });
     }
 
+    /// <summary>Starts a password reset. The answer is the same whether or not the address exists.</summary>
+    /// <remarks>Route: <c>POST /api/auth/forgot-password</c>. Public (no sign-in needed).</remarks>
     [HttpPost("forgot-password")]
     [AllowAnonymous]
     [EnableRateLimiting(AuthenticationExtensions.AuthRateLimitPolicy)]
@@ -75,6 +87,8 @@ public class AuthController : ControllerBase
         return Ok(result.Value);
     }
 
+    /// <summary>Sets a new password with a single-use reset token.</summary>
+    /// <remarks>Route: <c>POST /api/auth/reset-password</c>. Public (no sign-in needed).</remarks>
     [HttpPost("reset-password")]
     [AllowAnonymous]
     [EnableRateLimiting(AuthenticationExtensions.AuthRateLimitPolicy)]
@@ -87,6 +101,8 @@ public class AuthController : ControllerBase
         return Ok(new { message = "Password has been reset successfully." });
     }
 
+    /// <summary>Changes the password of the signed-in user.</summary>
+    /// <remarks>Route: <c>POST /api/auth/change-password</c>. Requires a signed-in user.</remarks>
     [HttpPost("change-password")]
     [Authorize]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto request, CancellationToken ct)
@@ -98,6 +114,8 @@ public class AuthController : ControllerBase
         return Ok(new { message = "Password changed successfully." });
     }
 
+    /// <summary>Gets the profile, roles and permissions of the signed-in user.</summary>
+    /// <remarks>Route: <c>GET /api/auth/me</c>. Requires a signed-in user.</remarks>
     [HttpGet("me")]
     [Authorize]
     public async Task<ActionResult<CurrentUserProfileDto>> Me(CancellationToken ct)

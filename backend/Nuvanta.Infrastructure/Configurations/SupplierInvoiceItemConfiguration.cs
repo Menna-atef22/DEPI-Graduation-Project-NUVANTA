@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.SupplierInvoiceItem"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class SupplierInvoiceItemConfiguration : IEntityTypeConfiguration<SupplierInvoiceItem>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<SupplierInvoiceItem> builder)
     {
         builder.ToTable("SupplierInvoiceItems");

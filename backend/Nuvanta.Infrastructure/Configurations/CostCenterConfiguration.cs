@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.CostCenter"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class CostCenterConfiguration : IEntityTypeConfiguration<CostCenter>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<CostCenter> builder)
     {
         builder.ToTable("CostCenters");

@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.BudgetAllocation"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class BudgetAllocationConfiguration : IEntityTypeConfiguration<BudgetAllocation>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<BudgetAllocation> builder)
     {
         builder.ToTable("BudgetAllocations");

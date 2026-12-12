@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>An immutable record of a stock change (receipt, issue, transfer or adjustment). Inventory balances change only together with a movement, in the same transaction.</summary>
 public class StockMovement
 {
     public int StockMovementID { get; set; }

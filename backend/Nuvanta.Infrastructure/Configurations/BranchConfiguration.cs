@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.Branch"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class BranchConfiguration : IEntityTypeConfiguration<Branch>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Branch> builder)
     {
         builder.ToTable("Branches");

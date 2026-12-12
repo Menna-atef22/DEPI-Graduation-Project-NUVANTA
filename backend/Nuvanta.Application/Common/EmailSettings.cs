@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 namespace Nuvanta.Application.Common;
 
 /// <summary>

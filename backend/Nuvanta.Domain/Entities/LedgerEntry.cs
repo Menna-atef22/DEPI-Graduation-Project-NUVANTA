@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A journal entry in the general ledger. Its lines must balance (debits equal credits). Posted entries are immutable and are corrected only by a reversal entry.</summary>
 public class LedgerEntry
 {
     public int LedgerEntryID { get; set; }

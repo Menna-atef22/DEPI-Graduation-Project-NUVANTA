@@ -5,12 +5,15 @@ using Nuvanta.Domain.Interfaces;
 
 namespace Nuvanta.Application.Services;
 
+/// <summary>Departments, members and cost centers of the company.</summary>
 public class DepartmentService : IDepartmentService
 {
     private readonly IUnitOfWork _uow;
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public DepartmentService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
+    /// <inheritdoc />
     public async Task<DepartmentDto> CreateAsync(CreateDepartmentDto dto, CancellationToken ct = default)
     {
         var department = new Department
@@ -27,6 +30,7 @@ public class DepartmentService : IDepartmentService
     }
 
     // Multi-tenant rule: every query is filtered by CompanyID.
+    /// <inheritdoc />
     public async Task<IReadOnlyList<DepartmentDto>> GetByCompanyAsync(int companyId, CancellationToken ct = default)
     {
         var departments = await _uow.Repository<Department>().FindAsync(d => d.CompanyID == companyId, ct);
@@ -35,6 +39,7 @@ public class DepartmentService : IDepartmentService
             .ToList();
     }
 
+    /// <inheritdoc />
     public async Task<PagedResult<DepartmentDto>> GetByCompanyPagedAsync(int companyId, int page, int pageSize, CancellationToken ct = default)
     {
         var result = await _uow.Repository<Department>().GetPageAsync(
@@ -42,18 +47,21 @@ public class DepartmentService : IDepartmentService
         return new PagedResult<DepartmentDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
     }
 
+    /// <inheritdoc />
     public async Task<DepartmentDto?> GetByIdAsync(int departmentId, CancellationToken ct = default)
     {
         var depatrment =await _uow.Repository<Department>().GetByIdAsync(departmentId, ct);
         return depatrment is null || !Nuvanta.Application.Common.Security.CurrentUserExtensions.IsInCompany(_currentUser, depatrment.CompanyID) ? null : ToDto(depatrment);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<CostCenterDto>> GetCostCentersAsync(int companyId, CancellationToken ct = default)
     {
         var centers = await _uow.Repository<CostCenter>().FindAsync(c => c.CompanyID == companyId, ct);
         return centers.Select(c => new CostCenterDto(c.CostCenterID, c.CompanyID, c.DepartmentID, c.CostCenterName, c.Description)).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<DepatrtmentMemberDto>?> GetMembersAsync(int departmentId, CancellationToken ct = default)
     {
         var  exsits = await _uow.Repository<Department>().AnyAsync(d => d.DepartmentID == departmentId && d.CompanyID == _currentUser.CompanyId, ct);
@@ -63,12 +71,14 @@ public class DepartmentService : IDepartmentService
         return users.Select(u => new DepatrtmentMemberDto(u.UserID, u.FirstName, u.LastName, u.Email, u.IsActive)).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<bool> NameExistsAsync(int companyId, string name, int? excludeId, CancellationToken ct = default)
     {
         var query = _uow.Repository<Department>().AnyAsync(d => d.CompanyID == companyId && d.DepartmentName == name && (!excludeId.HasValue || d.DepartmentID != excludeId.Value), ct);
         return await query;
     }
 
+    /// <inheritdoc />
     public async Task<DepartmentDto?> UpdateAsync(int id, UpdateDepartmentDto dto, CancellationToken ct = default)
     {
         var department = await  _uow.Repository<Department>().GetByIdAsync(id, ct);

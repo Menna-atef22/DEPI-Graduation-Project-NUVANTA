@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using Microsoft.Extensions.Options;
 using Nuvanta.Application.Common;
 using Nuvanta.Application.Common.Security;
@@ -24,6 +25,7 @@ public sealed class MasterDataService : IMasterDataService
     private readonly ICurrentUserService _currentUser;
     private readonly FinanceSettings _finance;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public MasterDataService(IUnitOfWork uow, ICurrentUserService currentUser, IOptions<FinanceSettings> finance)
     {
         _uow = uow;
@@ -43,6 +45,7 @@ public sealed class MasterDataService : IMasterDataService
     // =====================================================================
     // financial periods
     // =====================================================================
+    /// <inheritdoc />
     public async Task<GenericResult<FinancialPeriodDto>> CreatePeriodAsync(PeriodUpsertDto dto, CancellationToken ct = default)
     {
         var problem = CheckPeriod(dto);
@@ -56,6 +59,7 @@ public sealed class MasterDataService : IMasterDataService
         return GenericResult<FinancialPeriodDto>.Success(ToDto(period));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<FinancialPeriodDto>> UpdatePeriodAsync(int id, PeriodUpsertDto dto, CancellationToken ct = default)
     {
         var period = await _uow.Repository<FinancialPeriod>().GetByIdAsync(id, ct);
@@ -94,6 +98,7 @@ public sealed class MasterDataService : IMasterDataService
     // =====================================================================
     // expense categories
     // =====================================================================
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ExpenseCategoryDto>> GetExpenseCategoriesAsync(CancellationToken ct = default)
     {
         var companyId = CompanyId;
@@ -101,6 +106,7 @@ public sealed class MasterDataService : IMasterDataService
             .OrderBy(c => c.CategoryName).Select(ToDto).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<ExpenseCategoryDto>> CreateExpenseCategoryAsync(ExpenseCategoryUpsertDto dto, CancellationToken ct = default)
     {
         var problem = Required(dto.CategoryName, "Name", 100);
@@ -115,6 +121,7 @@ public sealed class MasterDataService : IMasterDataService
         return GenericResult<ExpenseCategoryDto>.Success(ToDto(category));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<ExpenseCategoryDto>> UpdateExpenseCategoryAsync(int id, ExpenseCategoryUpsertDto dto, CancellationToken ct = default)
     {
         var category = await _uow.Repository<ExpenseCategory>().GetByIdAsync(id, ct);
@@ -136,6 +143,7 @@ public sealed class MasterDataService : IMasterDataService
     // =====================================================================
     // cost centers
     // =====================================================================
+    /// <inheritdoc />
     public async Task<GenericResult<CostCenterDto>> CreateCostCenterAsync(CostCenterUpsertDto dto, CancellationToken ct = default)
     {
         var check = await CheckCostCenterAsync(dto, null, ct);
@@ -146,6 +154,7 @@ public sealed class MasterDataService : IMasterDataService
         return GenericResult<CostCenterDto>.Success(ToDto(center));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<CostCenterDto>> UpdateCostCenterAsync(int id, CostCenterUpsertDto dto, CancellationToken ct = default)
     {
         var center = await _uow.Repository<CostCenter>().GetByIdAsync(id, ct);
@@ -177,6 +186,7 @@ public sealed class MasterDataService : IMasterDataService
     // =====================================================================
     // inventory: categories, items, warehouses
     // =====================================================================
+    /// <inheritdoc />
     public async Task<IReadOnlyList<InventoryCategoryDto>> GetInventoryCategoriesAsync(CancellationToken ct = default)
     {
         var companyId = CompanyId;
@@ -184,6 +194,7 @@ public sealed class MasterDataService : IMasterDataService
             .OrderBy(c => c.CategoryName).Select(ToDto).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<InventoryCategoryDto>> CreateInventoryCategoryAsync(InventoryCategoryUpsertDto dto, CancellationToken ct = default)
     {
         var check = await CheckInventoryCategoryAsync(dto, null, ct);
@@ -194,6 +205,7 @@ public sealed class MasterDataService : IMasterDataService
         return GenericResult<InventoryCategoryDto>.Success(ToDto(category));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<InventoryCategoryDto>> UpdateInventoryCategoryAsync(int id, InventoryCategoryUpsertDto dto, CancellationToken ct = default)
     {
         var category = await _uow.Repository<InventoryCategory>().GetByIdAsync(id, ct);
@@ -220,6 +232,7 @@ public sealed class MasterDataService : IMasterDataService
 
     private static InventoryCategoryDto ToDto(InventoryCategory c) => new(c.InventoryCategoryID, c.CategoryName, c.Description, c.IsActive);
 
+    /// <inheritdoc />
     public async Task<GenericResult<InventoryItemDto>> CreateItemAsync(InventoryItemUpsertDto dto, CancellationToken ct = default)
     {
         var check = await CheckItemAsync(dto, null, ct);
@@ -234,6 +247,7 @@ public sealed class MasterDataService : IMasterDataService
         return GenericResult<InventoryItemDto>.Success(ToDto(item, 0m));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<InventoryItemDto>> UpdateItemAsync(int id, InventoryItemUpsertDto dto, CancellationToken ct = default)
     {
         var item = await _uow.Repository<InventoryItem>().GetByIdAsync(id, ct);
@@ -272,6 +286,7 @@ public sealed class MasterDataService : IMasterDataService
     private static InventoryItemDto ToDto(InventoryItem i, decimal onHand) => new(
         i.ItemID, i.CompanyID, i.InventoryCategoryID, i.ItemName, i.SKU, i.Description, i.UnitOfMeasure, i.MinimumStockLevel, i.IsActive, onHand);
 
+    /// <inheritdoc />
     public async Task<GenericResult<WarehouseDto>> CreateWarehouseAsync(WarehouseUpsertDto dto, CancellationToken ct = default)
     {
         var check = await CheckWarehouseAsync(dto, null, ct);
@@ -282,6 +297,7 @@ public sealed class MasterDataService : IMasterDataService
         return GenericResult<WarehouseDto>.Success(ToDto(warehouse));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<WarehouseDto>> UpdateWarehouseAsync(int id, WarehouseUpsertDto dto, CancellationToken ct = default)
     {
         var warehouse = await _uow.Repository<Warehouse>().GetByIdAsync(id, ct);
@@ -317,6 +333,7 @@ public sealed class MasterDataService : IMasterDataService
     // =====================================================================
     // cash accounts
     // =====================================================================
+    /// <inheritdoc />
     public async Task<GenericResult<CashAccountDto>> CreateCashAccountAsync(CashAccountUpsertDto dto, CancellationToken ct = default)
     {
         var check = await CheckCashAccountAsync(dto, null, ct);
@@ -331,6 +348,7 @@ public sealed class MasterDataService : IMasterDataService
         return GenericResult<CashAccountDto>.Success(ToDto(account, account.OpeningBalance));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<CashAccountDto>> UpdateCashAccountAsync(int id, CashAccountUpsertDto dto, CancellationToken ct = default)
     {
         var account = await _uow.Repository<CashAccount>().GetByIdAsync(id, ct);
@@ -374,6 +392,7 @@ public sealed class MasterDataService : IMasterDataService
     // =====================================================================
     // chart of accounts
     // =====================================================================
+    /// <inheritdoc />
     public async Task<GenericResult<AccountDto>> CreateAccountAsync(AccountUpsertDto dto, CancellationToken ct = default)
     {
         var check = await CheckAccountAsync(dto, null, ct);
@@ -384,6 +403,7 @@ public sealed class MasterDataService : IMasterDataService
         return GenericResult<AccountDto>.Success(ToDto(account));
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<AccountDto>> UpdateAccountAsync(int id, AccountUpsertDto dto, CancellationToken ct = default)
     {
         var account = await _uow.Repository<Account>().GetByIdAsync(id, ct);

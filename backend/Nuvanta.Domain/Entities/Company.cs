@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>The tenant of the system. Every business record belongs to exactly one company and is never visible to another company.</summary>
 public class Company
 {
     public int CompanyID { get; set; }

@@ -9,6 +9,7 @@ using static Nuvanta.Application.DTOs.SupplierDto;
 
 namespace Nuvanta.Application.Services
 {
+    /// <summary>Purchase orders and their life cycle.</summary>
     public class PurchaseOrderService : IPurchaseOrderService
     {
         private const string Draft = "Draft";
@@ -20,8 +21,10 @@ namespace Nuvanta.Application.Services
         private readonly Nuvanta.Application.Interfaces.INotificationService _notifications;
         private readonly Nuvanta.Application.Common.Security.IRecordScope? _recordScope;
         private static readonly string[] FullView = { "PO.Manage", "Receipt.Record", "Invoice.Manage" };
+        /// <summary>Creates the service with the dependencies it needs.</summary>
         public PurchaseOrderService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications, Nuvanta.Application.Common.Security.IRecordScope? recordScope = null) { _uow = uow; _currentUser = currentUser; _notifications = notifications; _recordScope = recordScope; }
 
+        /// <inheritdoc />
         public async Task<GenericResult<PurchaseOrderDetailDto>> CancelAsync(int id, CancelPurchaseOrderDto dto, CancellationToken ct = default)
         {
             var order = await _uow.Repository<PurchaseOrder>().GetByIdAsync(id, ct);
@@ -50,6 +53,7 @@ namespace Nuvanta.Application.Services
             return GenericResult<PurchaseOrderDetailDto>.Success(detail!);
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<DTOs.PurchaseOrderDetailDto>> CreateAsync(DTOs.CreatePurchaseOrderDto dto, CancellationToken ct = default)
         {
             var request = await _uow.Repository<PurchaseRequest>().GetByIdAsync(dto.PurchaseRequestID, ct);
@@ -124,6 +128,7 @@ namespace Nuvanta.Application.Services
             return GenericResult<PurchaseOrderDetailDto>.Success(detail!);
         }
 
+        /// <inheritdoc />
         public async Task<DTOs.PurchaseOrderDetailDto?> GetDetailAsync(int id, CancellationToken ct = default)
         {
             var order = await _uow.Repository<PurchaseOrder>().FirstOrDefaultAsync(o => o.PurchaseOrderID == id, ct);
@@ -157,6 +162,7 @@ namespace Nuvanta.Application.Services
             return new PurchaseOrderDetailDto(ToDto(order), ToSupplierDto(supplier!), lineDtos, receiptStatus);
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<DTOs.PurchaseOrderDto>> GetPagedAsync(int companyId, string? status, int? supplierId, int? purchaseRequestId, DateOnly? fromDate, DateOnly? toDate, int page, int pageSize, CancellationToken ct = default)
         {
             var visible = _recordScope is null ? null : await _recordScope.VisibleOrderIdsAsync(companyId, FullView, ct);
@@ -173,6 +179,7 @@ namespace Nuvanta.Application.Services
             return new PagedResult<PurchaseOrderDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<DTOs.PurchaseOrderDetailDto>> SubmitAsync(int id, DTOs.SubmitPurchaseOrderDto dto, CancellationToken ct = default)
         {
             var order = await _uow.Repository<PurchaseOrder>().GetByIdAsync(id, ct);

@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.PurchaseOrder"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class PurchaseOrderConfiguration : IEntityTypeConfiguration<PurchaseOrder>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<PurchaseOrder> builder)
     {
         builder.ToTable("PurchaseOrders");

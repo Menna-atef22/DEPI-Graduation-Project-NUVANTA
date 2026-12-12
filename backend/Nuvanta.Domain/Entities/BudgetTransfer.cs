@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A request to move budget from one <see cref="BudgetAllocation"/> to another, with its own approval.</summary>
 public class BudgetTransfer
 {
     public int TransferID { get; set; }

@@ -36,37 +36,48 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
     private List<Pending> _pending = new();
     private bool _writing;
 
+    /// <summary>
+    /// Creates the interceptor.
+    /// </summary>
+    /// <param name="user">The current user.</param>
+    /// <param name="logger">The logger.</param>
     public AuditSaveChangesInterceptor(ICurrentUserService user, ILogger<AuditSaveChangesInterceptor> logger)
     {
         _user = user;
         _logger = logger;
     }
 
+    /// <inheritdoc />
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
         Capture(eventData.Context);
         return result;
     }
 
+    /// <inheritdoc />
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
         Capture(eventData.Context);
         return ValueTask.FromResult(result);
     }
 
+    /// <inheritdoc />
     public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
     {
         Write(eventData.Context);
         return result;
     }
 
+    /// <inheritdoc />
     public override async ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
     {
         await WriteAsync(eventData.Context, cancellationToken);
         return result;
     }
 
+    /// <inheritdoc />
     public override void SaveChangesFailed(DbContextErrorEventData eventData) => _pending = new();
+    /// <inheritdoc />
     public override Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken = default)
     {
         _pending = new();

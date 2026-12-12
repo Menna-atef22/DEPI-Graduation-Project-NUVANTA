@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.Attachment"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Attachment> builder)
     {
         builder.ToTable("Attachments");
@@ -28,8 +30,10 @@ public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
     }
 }
 
+/// <summary>Maps the stored file bytes of an attachment, kept in their own table so lists never load file content.</summary>
 public class AttachmentContentConfiguration : IEntityTypeConfiguration<AttachmentContent>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<AttachmentContent> builder)
     {
         builder.ToTable("AttachmentContents");

@@ -9,13 +9,16 @@ using static Nuvanta.Application.DTOs.SupplierDto;
 
 namespace Nuvanta.Application.Services
 {
+    /// <summary>Suppliers of the company.</summary>
     public class SupplierService : ISupplierService
     {
         private const string Active = "Active";
         private static readonly string[] AllowedStatuses = { "Active", "Inactive" };
         private readonly IUnitOfWork _uow;
         private readonly Nuvanta.Application.Interfaces.ICurrentUserService _currentUser;
+        /// <summary>Creates the service with the dependencies it needs.</summary>
         public SupplierService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
+        /// <inheritdoc />
         public async Task<GenericResult<DTOs.SupplierDto>> CreateAsync(DTOs.CreateSupplierDto dto, CancellationToken ct = default)
         {
             if (!await _uow.Repository<Company>().AnyAsync(c => c.CompanyID == dto.CompanyID, ct))
@@ -51,6 +54,7 @@ namespace Nuvanta.Application.Services
             return GenericResult<DTOs.SupplierDto>.Success(ToDto(supplier));
         }
 
+        /// <inheritdoc />
         public async Task<DTOs.SupplierDetailDto?> GetDetailAsync(int id, CancellationToken ct = default)
         {
             var supplier = await _uow.Repository<Supplier>().FirstOrDefaultAsync(s => s.SupplierID == id, ct);
@@ -75,6 +79,7 @@ namespace Nuvanta.Application.Services
             return new SupplierDetailDto(ToDto(supplier), summary);
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<DTOs.SupplierDto>> GetPagedAsync(int companyId, string? search, string? status, int page, int pageSize, CancellationToken ct = default)
         {
             var result = await _uow.Repository<Supplier>().GetPageAsync(
@@ -86,6 +91,7 @@ namespace Nuvanta.Application.Services
             return new PagedResult<DTOs.SupplierDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<DTOs.SupplierDto>> UpdateAsync(int id, DTOs.UpdateSupplierDto dto, CancellationToken ct = default)
         {
             var supplier = await _uow.Repository<Supplier>().GetByIdAsync(id, ct);

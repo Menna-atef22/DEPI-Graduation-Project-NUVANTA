@@ -15,8 +15,11 @@ namespace Nuvanta.API.Controllers;
 public class ChatController : ApiControllerBase
 {
     private readonly IChatAssistantService _assistant;
+    /// <summary>Creates the controller with the services it uses.</summary>
     public ChatController(IChatAssistantService assistant) => _assistant = assistant;
 
+    /// <summary>Sends a question to the help assistant and returns its answer.</summary>
+    /// <remarks>Route: <c>POST /api/v1/chat/messages</c>. Requires a signed-in user.</remarks>
     [HttpPost("messages")]
     [EnableRateLimiting(AuthenticationExtensions.ChatRateLimitPolicy)]
     [SkipAudit]

@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A job role in the hierarchy (for example CFO or Accountant). It carries a level, an optional parent role it reports to, and a set of permissions.</summary>
 public class Role
 {
     public int RoleID { get; set; }

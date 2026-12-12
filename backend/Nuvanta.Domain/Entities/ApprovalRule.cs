@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A configurable approval chain: the amount range it applies to for a document type, and the ordered <see cref="ApprovalRuleStep"/> list that becomes the approvers.</summary>
 public class ApprovalRule
 {
     public int ApprovalRuleID { get; set; }

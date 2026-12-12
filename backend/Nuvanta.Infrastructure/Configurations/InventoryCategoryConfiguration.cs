@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.InventoryCategory"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class InventoryCategoryConfiguration : IEntityTypeConfiguration<InventoryCategory>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<InventoryCategory> builder)
     {
         builder.ToTable("InventoryCategories");

@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
@@ -5,11 +6,28 @@ using Nuvanta.Domain.Interfaces;
 namespace Nuvanta.Application.Common.Security;
 
 /// <summary>How far a user's role lets them see inside their own company (company isolation is a separate, stricter check).</summary>
-public enum DataScopeLevel { Own = 0, Department = 1, Company = 2, All = 3 }
+public enum DataScopeLevel
+{
+    /// <summary>Only the records the user created or is assigned to.</summary>
+    Own = 0,
+    /// <summary>The records of the user's own department(s).</summary>
+    Department = 1,
+    /// <summary>Every record of the user's company.</summary>
+    Company = 2,
+    /// <summary>Every record, including technical data (platform administrator).</summary>
+    All = 3
+}
 
 /// <summary>The caller's scope, resolved once per request.</summary>
 public sealed class DataScope
 {
+    /// <summary>
+    /// Creates the scope of one user.
+    /// </summary>
+    /// <param name="level">The widest level the user holds.</param>
+    /// <param name="userId">The user id.</param>
+    /// <param name="departmentIds">The departments the user belongs to.</param>
+    /// <param name="permissions">The permission names the user holds.</param>
     public DataScope(DataScopeLevel level, int userId, IReadOnlySet<int> departmentIds, IReadOnlyCollection<string> permissions)
     {
         Level = level; UserId = userId; DepartmentIds = departmentIds; Permissions = permissions;
@@ -24,6 +42,11 @@ public sealed class DataScope
     /// <summary>Company / All scope: every record of the company.</summary>
     public bool SeesWholeCompany => Level >= DataScopeLevel.Company;
 
+    /// <summary>
+    /// Checks whether the user holds at least one of the given permissions.
+    /// </summary>
+    /// <param name="names">Permission names.</param>
+    /// <returns><c>true</c> if any of them is held.</returns>
     public bool HasAnyPermission(params string[] names)
         => names.Any(n => Permissions.Contains(n, StringComparer.OrdinalIgnoreCase));
 
@@ -36,8 +59,13 @@ public sealed class DataScope
     }
 }
 
+/// <summary>Works out the data scope of the signed-in user. It is the single place that decides which records a user may see inside the company; company isolation is a separate, stricter check.</summary>
 public interface IDataScopeService
 {
+    /// <summary>
+    /// Gets the data scope of the current user from their roles.
+    /// </summary>
+    /// <returns>The scope.</returns>
     Task<DataScope> GetAsync(CancellationToken ct = default);
 }
 
@@ -53,8 +81,10 @@ public sealed class DataScopeService : IDataScopeService
     private readonly ICurrentUserService _user;
     private DataScope? _cached;
 
+    /// <summary>Creates the service.</summary>
     public DataScopeService(IUnitOfWork uow, ICurrentUserService user) { _uow = uow; _user = user; }
 
+    /// <inheritdoc />
     public async Task<DataScope> GetAsync(CancellationToken ct = default)
     {
         if (_cached is not null) return _cached;

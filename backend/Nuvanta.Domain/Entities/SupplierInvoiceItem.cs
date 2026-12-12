@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>One invoiced line of a <see cref="SupplierInvoice"/>.</summary>
 public class SupplierInvoiceItem
 {
     public int InvoiceItemID { get; set; }

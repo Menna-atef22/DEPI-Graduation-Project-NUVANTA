@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.LedgerEntry"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEntry>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<LedgerEntry> builder)
     {
         // Table has an AFTER UPDATE trigger -> EF must not use OUTPUT clause

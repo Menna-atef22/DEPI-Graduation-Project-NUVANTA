@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 namespace Nuvanta.Domain.Entities;
 
 /// <summary>One level of an approval rule's chain. StepType is "DirectManager" (requester's manager) or "Role".</summary>

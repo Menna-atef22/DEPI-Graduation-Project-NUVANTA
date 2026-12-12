@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A unit that spending is charged to. It belongs to a department and is used by budget allocations and purchase requests.</summary>
 public class CostCenter
 {
     public int CostCenterID { get; set; }

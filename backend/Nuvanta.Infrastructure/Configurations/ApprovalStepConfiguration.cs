@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.ApprovalStep"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class ApprovalStepConfiguration : IEntityTypeConfiguration<ApprovalStep>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<ApprovalStep> builder)
     {
         builder.ToTable("ApprovalSteps");

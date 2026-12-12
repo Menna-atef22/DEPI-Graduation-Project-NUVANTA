@@ -17,12 +17,18 @@ public sealed class SmtpEmailSender : IEmailSender
     private readonly EmailSettings _settings;
     private readonly ILogger<SmtpEmailSender> _logger;
 
+    /// <summary>
+    /// Creates the sender.
+    /// </summary>
+    /// <param name="settings">The e-mail settings.</param>
+    /// <param name="logger">The logger.</param>
     public SmtpEmailSender(IOptions<EmailSettings> settings, ILogger<SmtpEmailSender> logger)
     {
         _settings = settings.Value;
         _logger = logger;
     }
 
+    /// <inheritdoc />
     public async Task<bool> SendAsync(string to, string subject, string body, CancellationToken ct = default)
     {
         var route = EmailRouting.Decide(_settings, to);

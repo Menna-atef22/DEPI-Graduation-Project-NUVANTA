@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A stock item that can be requested, ordered, received and counted. Its minimum level drives low-stock alerts.</summary>
 public class InventoryItem
 {
     public int ItemID { get; set; }

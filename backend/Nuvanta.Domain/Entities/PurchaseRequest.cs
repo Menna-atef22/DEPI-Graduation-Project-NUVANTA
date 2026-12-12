@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>An internal request to buy something. It goes through the approval chain, reserves budget when approved and can then be converted into a purchase order.</summary>
 public class PurchaseRequest
 {
     public int PurchaseRequestID { get; set; }

@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.FinancialPeriod"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class FinancialPeriodConfiguration : IEntityTypeConfiguration<FinancialPeriod>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<FinancialPeriod> builder)
     {
         builder.ToTable("FinancialPeriods");

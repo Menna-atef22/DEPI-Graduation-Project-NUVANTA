@@ -6,12 +6,14 @@ using Nuvanta.Domain.Interfaces;
 
 namespace Nuvanta.Application.Services;
 
+/// <summary>Creates and reads in-app notifications.</summary>
 public sealed class NotificationService : INotificationService
 {
     private readonly IUnitOfWork _uow;
     private readonly ICurrentUserService _currentUser;
     private readonly ILogger<NotificationService> _logger;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public NotificationService(IUnitOfWork uow, ICurrentUserService currentUser, ILogger<NotificationService> logger)
     {
         _uow = uow;
@@ -21,6 +23,7 @@ public sealed class NotificationService : INotificationService
 
     private int UserId => _currentUser.UserId ?? throw new InvalidOperationException("No user in token.");
 
+    /// <inheritdoc />
     public async Task NotifyAsync(int companyId, IEnumerable<int> userIds, string type, string title, string message,
         string? entityType, int? entityId, CancellationToken ct = default)
     {
@@ -53,6 +56,7 @@ public sealed class NotificationService : INotificationService
         }
     }
 
+    /// <inheritdoc />
     public async Task<PagedResult<NotificationDto>> GetMineAsync(bool unreadOnly, int page, int pageSize, CancellationToken ct = default)
     {
         var userId = UserId;
@@ -62,12 +66,14 @@ public sealed class NotificationService : INotificationService
         return new PagedResult<NotificationDto>(page, pageSize, result.TotalCount, result.Items.Select(ToDto).ToList());
     }
 
+    /// <inheritdoc />
     public Task<int> CountUnreadAsync(CancellationToken ct = default)
     {
         var userId = UserId;
         return _uow.Repository<Notification>().CountAsync(n => n.UserID == userId && !n.IsRead, ct);
     }
 
+    /// <inheritdoc />
     public async Task<Result> MarkReadAsync(int id, CancellationToken ct = default)
     {
         var notification = await _uow.Repository<Notification>().GetByIdAsync(id, ct);

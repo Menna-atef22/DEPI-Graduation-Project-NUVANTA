@@ -11,6 +11,7 @@ using Nuvanta.Domain.Interfaces;
 
 namespace Nuvanta.Application.Services;
 
+/// <summary>Login, token and password logic. Failed logins are counted and lock the account, and every token stored is a hash.</summary>
 public sealed class AuthService : IAuthService
 {
     private const string InvalidCredentialsMessage = "Invalid email or password.";
@@ -25,6 +26,7 @@ public sealed class AuthService : IAuthService
     private readonly ILogger<AuthService> _logger;
     private readonly IEmailSender _email;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public AuthService(
         IUnitOfWork uow,
         IJwtTokenService jwt,
@@ -45,6 +47,7 @@ public sealed class AuthService : IAuthService
         _logger = logger;
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<AuthResponseDto>> RegisterAsync(
         RegisterRequestDto request,
         string? deviceInfo,
@@ -145,6 +148,7 @@ public sealed class AuthService : IAuthService
         return GenericResult<AuthResponseDto>.Success(authResponse);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<AuthResponseDto>> LoginAsync(
         LoginRequestDto request,
         string? deviceInfo,
@@ -215,6 +219,7 @@ public sealed class AuthService : IAuthService
         return GenericResult<AuthResponseDto>.Success(authResponse);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<AuthResponseDto>> RefreshAsync(
         RefreshTokenRequestDto request,
         string? deviceInfo,
@@ -283,6 +288,7 @@ public sealed class AuthService : IAuthService
             user, accessToken, accessExpires, newRawRefresh, newRefreshExpires, roles, permissions));
     }
 
+    /// <inheritdoc />
     public async Task<Result> LogoutAsync(LogoutRequestDto request, CancellationToken ct = default)
     {
         var refreshRepo = _uow.Repository<RefreshToken>();
@@ -316,6 +322,7 @@ public sealed class AuthService : IAuthService
         return new Result(true, null, null);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<ForgotPasswordResponseDto>> ForgotPasswordAsync(
         ForgotPasswordRequestDto request,
         CancellationToken ct = default,
@@ -374,6 +381,7 @@ public sealed class AuthService : IAuthService
         return GenericResult<ForgotPasswordResponseDto>.Success(new ForgotPasswordResponseDto(genericMsg, devToken));
     }
 
+    /// <inheritdoc />
     public async Task<Result> ResetPasswordAsync(ResetPasswordRequestDto request, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(request.Email) ||
@@ -418,6 +426,7 @@ public sealed class AuthService : IAuthService
         return new Result(true, null, null);
     }
 
+    /// <inheritdoc />
     public async Task<Result> ChangePasswordAsync(ChangePasswordRequestDto request, CancellationToken ct = default)
     {
         if (!_currentUser.UserId.HasValue)
@@ -446,6 +455,7 @@ public sealed class AuthService : IAuthService
         return new Result(true, null, null);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<CurrentUserProfileDto>> GetMeAsync(CancellationToken ct = default)
     {
         if (!_currentUser.UserId.HasValue)

@@ -106,4 +106,5 @@ app.MapControllers();
 app.Run();
 
 // Lets the integration tests host the API in memory (WebApplicationFactory<Program>).
+/// <summary>The application entry point. This partial declaration also lets the integration tests start the API.</summary>
 public partial class Program { }

@@ -5,6 +5,7 @@ using Nuvanta.Domain.Interfaces;
 
 namespace Nuvanta.Application.Services;
 
+/// <summary>Roles, hierarchy and permissions with the no-escalation check.</summary>
 public sealed class RoleManagementService : IRoleManagementService
 {
     private static readonly HashSet<string> AllowedScopes = new(StringComparer.OrdinalIgnoreCase)
@@ -15,6 +16,7 @@ public sealed class RoleManagementService : IRoleManagementService
     private readonly IUnitOfWork _uow;
     private readonly ICurrentUserService _currentUser;
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public RoleManagementService(IUnitOfWork uow, ICurrentUserService currentUser)
     {
         _uow = uow;
@@ -59,6 +61,7 @@ public sealed class RoleManagementService : IRoleManagementService
             "FORBIDDEN", "Cannot grant permissions you do not hold: " + string.Join(", ", denied));
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<RoleDetailDto>> GetRolesAsync(int? companyId, CancellationToken ct = default)
     {
         var roles = await _uow.Repository<Role>().FindAsync(
@@ -83,6 +86,7 @@ public sealed class RoleManagementService : IRoleManagementService
             .ToList();
     }
 
+    /// <inheritdoc />
     public async Task<RoleDetailDto?> GetRoleByIdAsync(int roleId, CancellationToken ct = default)
     {
         var role = await _uow.Repository<Role>().FirstOrDefaultAsync(r => r.RoleID == roleId, ct, r => r.ReportsToRole);
@@ -100,6 +104,7 @@ public sealed class RoleManagementService : IRoleManagementService
         return ToDetailDto(role, permNames);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<RoleHierarchyNodeDto>> GetRoleHierarchyAsync(int? companyId, CancellationToken ct = default)
     {
         var roles = await _uow.Repository<Role>().FindAsync(
@@ -122,6 +127,7 @@ public sealed class RoleManagementService : IRoleManagementService
         return roots.Select(r => BuildRoleNode(r, childrenMap, visited)).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<RoleDetailDto>> CreateRoleAsync(CreateRoleDto dto, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(dto.RoleName))
@@ -200,6 +206,7 @@ public sealed class RoleManagementService : IRoleManagementService
         return GenericResult<RoleDetailDto>.Success(created!);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<RoleDetailDto>> UpdateRoleAsync(int roleId, UpdateRoleDto dto, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(dto.RoleName))
@@ -248,6 +255,7 @@ public sealed class RoleManagementService : IRoleManagementService
         return GenericResult<RoleDetailDto>.Success(updated!);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<RoleDetailDto>> ReplaceRolePermissionsAsync(int roleId, ReplaceRolePermissionsDto dto, CancellationToken ct = default)
     {
         if (dto.PermissionIds is null)
@@ -301,6 +309,7 @@ public sealed class RoleManagementService : IRoleManagementService
         return GenericResult<RoleDetailDto>.Success(updated!);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<PermissionDto>> GetPermissionsAsync(CancellationToken ct = default)
     {
         var perms = await _uow.Repository<Permission>().GetAllAsync(ct);

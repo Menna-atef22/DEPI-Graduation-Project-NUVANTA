@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 namespace Nuvanta.Application.DTOs;
 
+/// <summary>The result of checking one database table.</summary>
 public class TableProbeDto
 {
     public string Table { get; set; } = string.Empty;
@@ -8,6 +10,7 @@ public class TableProbeDto
     public string? Error { get; set; }
 }
 
+/// <summary>The result of the database health check.</summary>
 public class DatabaseHealthDto
 {
     public bool CanConnect { get; set; }

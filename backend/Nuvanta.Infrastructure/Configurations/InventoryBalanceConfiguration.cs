@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.InventoryBalance"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class InventoryBalanceConfiguration : IEntityTypeConfiguration<InventoryBalance>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<InventoryBalance> builder)
     {
         // Table has an AFTER UPDATE trigger -> EF must not use OUTPUT clause

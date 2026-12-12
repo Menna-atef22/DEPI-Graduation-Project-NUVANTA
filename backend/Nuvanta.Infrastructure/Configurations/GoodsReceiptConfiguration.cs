@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.GoodsReceipt"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class GoodsReceiptConfiguration : IEntityTypeConfiguration<GoodsReceipt>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<GoodsReceipt> builder)
     {
         builder.ToTable("GoodsReceipts");

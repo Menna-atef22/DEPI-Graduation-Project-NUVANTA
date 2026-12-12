@@ -23,6 +23,12 @@ public abstract class ApiControllerBase : ControllerBase
     protected int CurrentCompanyId => Current.CompanyId
         ?? throw new InvalidOperationException("Authenticated request without a company_id claim.");
 
+    /// <summary>
+    /// Turns a failed service result into a ProblemDetails response (<c>application/problem+json</c>) with the stable error code and the trace id.
+    /// </summary>
+    /// <param name="code">The stable error code, for example <c>NOT_FOUND</c>.</param>
+    /// <param name="message">The message for the client.</param>
+    /// <returns>The HTTP result with the status chosen for the code.</returns>
     protected ObjectResult ToError(string code, string message)
     {
         var status = code switch
@@ -39,6 +45,12 @@ public abstract class ApiControllerBase : ControllerBase
         return StatusCode(status, problem);
     }
 
+    /// <summary>
+    /// Returns the value of a successful result, or the error response of a failed one.
+    /// </summary>
+    /// <param name="result">The service result.</param>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <returns>200 with the value, or the error response.</returns>
     protected ActionResult<T> Respond<T>(Nuvanta.Application.Services.GenericResult<T> result) =>
         result.IsSuccess ? Ok(result.Value) : ToError(result.ErrorCode!, result.Error!);
 }

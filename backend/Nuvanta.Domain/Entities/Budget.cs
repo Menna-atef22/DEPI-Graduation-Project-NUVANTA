@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>The approved spending plan of a company for a financial period. It is split into <see cref="BudgetAllocation"/> rows by department, cost center and expense category.</summary>
 public class Budget
 {
     public int BudgetID { get; set; }

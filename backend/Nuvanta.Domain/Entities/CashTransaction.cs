@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>One movement on a <see cref="CashAccount"/> (money in or out), linked to the payment that caused it when there is one.</summary>
 public class CashTransaction
 {
     public int CashTransactionID { get; set; }

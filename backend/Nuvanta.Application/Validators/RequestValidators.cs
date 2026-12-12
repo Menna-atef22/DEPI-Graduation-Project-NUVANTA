@@ -6,8 +6,10 @@ namespace Nuvanta.Application.Validators;
 // Shape checks only (required, positive, length). Business rules (state, scope, balances) stay in the services.
 // Identity fields (companyId, userId, createdBy...) are filled from the JWT, so they are never validated here.
 
+/// <summary>Validates a <see cref="CreatedBudgetDto"/> before it reaches the service.</summary>
 public class CreatedBudgetDtoValidator : AbstractValidator<CreatedBudgetDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public CreatedBudgetDtoValidator()
     {
         RuleFor(x => x.FinancialPeriodID).GreaterThan(0);
@@ -18,8 +20,10 @@ public class CreatedBudgetDtoValidator : AbstractValidator<CreatedBudgetDto>
     }
 }
 
+/// <summary>Validates a <see cref="UpdateBudgetDto"/> before it reaches the service.</summary>
 public class UpdateBudgetDtoValidator : AbstractValidator<UpdateBudgetDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public UpdateBudgetDtoValidator()
     {
         RuleFor(x => x.BudgetName).NotEmpty().MaximumLength(200);
@@ -29,8 +33,10 @@ public class UpdateBudgetDtoValidator : AbstractValidator<UpdateBudgetDto>
     }
 }
 
+/// <summary>Validates a <see cref="UpsertAllocationsDto"/> before it reaches the service.</summary>
 public class UpsertAllocationsDtoValidator : AbstractValidator<UpsertAllocationsDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public UpsertAllocationsDtoValidator()
     {
         RuleFor(x => x.Allocations).NotEmpty();
@@ -43,18 +49,24 @@ public class UpsertAllocationsDtoValidator : AbstractValidator<UpsertAllocations
     }
 }
 
+/// <summary>Validates a <see cref="RejectBudgetDto"/> before it reaches the service.</summary>
 public class RejectBudgetDtoValidator : AbstractValidator<RejectBudgetDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public RejectBudgetDtoValidator() => RuleFor(x => x.Reson).NotEmpty().MaximumLength(1000);
 }
 
+/// <summary>Validates a <see cref="CreateDepartmentDto"/> before it reaches the service.</summary>
 public class CreateDepartmentDtoValidator : AbstractValidator<CreateDepartmentDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public CreateDepartmentDtoValidator() => RuleFor(x => x.DepartmentName).NotEmpty().MaximumLength(150);
 }
 
+/// <summary>Validates a <see cref="CreateSupplierDto"/> before it reaches the service.</summary>
 public class CreateSupplierDtoValidator : AbstractValidator<CreateSupplierDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public CreateSupplierDtoValidator()
     {
         RuleFor(x => x.SupplierName).NotEmpty().MaximumLength(200);
@@ -62,8 +74,10 @@ public class CreateSupplierDtoValidator : AbstractValidator<CreateSupplierDto>
     }
 }
 
+/// <summary>Validates a <see cref="CreatePurchaseRequestDto"/> before it reaches the service.</summary>
 public class CreatePurchaseRequestDtoValidator : AbstractValidator<CreatePurchaseRequestDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public CreatePurchaseRequestDtoValidator()
     {
         RuleFor(x => x.DepartmentID).GreaterThan(0);
@@ -79,18 +93,24 @@ public class CreatePurchaseRequestDtoValidator : AbstractValidator<CreatePurchas
     }
 }
 
+/// <summary>Validates a <see cref="RejectPurchaseRequestDto"/> before it reaches the service.</summary>
 public class RejectPurchaseRequestDtoValidator : AbstractValidator<RejectPurchaseRequestDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public RejectPurchaseRequestDtoValidator() => RuleFor(x => x.Reason).NotEmpty().MaximumLength(1000);
 }
 
+/// <summary>Validates a <see cref="ReturnPurchaseRequestDto"/> before it reaches the service.</summary>
 public class ReturnPurchaseRequestDtoValidator : AbstractValidator<ReturnPurchaseRequestDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public ReturnPurchaseRequestDtoValidator() => RuleFor(x => x.Reason).NotEmpty().MaximumLength(1000);
 }
 
+/// <summary>Validates a <see cref="CreatePurchaseOrderDto"/> before it reaches the service.</summary>
 public class CreatePurchaseOrderDtoValidator : AbstractValidator<CreatePurchaseOrderDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public CreatePurchaseOrderDtoValidator()
     {
         RuleFor(x => x.PurchaseRequestID).GreaterThan(0);
@@ -98,8 +118,10 @@ public class CreatePurchaseOrderDtoValidator : AbstractValidator<CreatePurchaseO
     }
 }
 
+/// <summary>Validates a <see cref="CreateGoodsReceiptDto"/> before it reaches the service.</summary>
 public class CreateGoodsReceiptDtoValidator : AbstractValidator<CreateGoodsReceiptDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public CreateGoodsReceiptDtoValidator()
     {
         RuleFor(x => x.PurchaseOrderID).GreaterThan(0);
@@ -114,8 +136,10 @@ public class CreateGoodsReceiptDtoValidator : AbstractValidator<CreateGoodsRecei
     }
 }
 
+/// <summary>Validates a <see cref="CreateSupplierInvoiceDto"/> before it reaches the service.</summary>
 public class CreateSupplierInvoiceDtoValidator : AbstractValidator<CreateSupplierInvoiceDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public CreateSupplierInvoiceDtoValidator()
     {
         RuleFor(x => x.PurchaseOrderID).GreaterThan(0);
@@ -132,8 +156,10 @@ public class CreateSupplierInvoiceDtoValidator : AbstractValidator<CreateSupplie
     }
 }
 
+/// <summary>Validates a <see cref="CreatePaymentDto"/> before it reaches the service.</summary>
 public class CreatePaymentDtoValidator : AbstractValidator<CreatePaymentDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public CreatePaymentDtoValidator()
     {
         RuleFor(x => x.SupplierID).GreaterThan(0);
@@ -148,8 +174,10 @@ public class CreatePaymentDtoValidator : AbstractValidator<CreatePaymentDto>
     }
 }
 
+/// <summary>Validates a <see cref="ConfirmPaymentDto"/> before it reaches the service.</summary>
 public class ConfirmPaymentDtoValidator : AbstractValidator<ConfirmPaymentDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public ConfirmPaymentDtoValidator()
     {
         RuleFor(x => x.CashAccountID).GreaterThan(0);
@@ -158,18 +186,24 @@ public class ConfirmPaymentDtoValidator : AbstractValidator<ConfirmPaymentDto>
     }
 }
 
+/// <summary>Validates a <see cref="FailPaymentDto"/> before it reaches the service.</summary>
 public class FailPaymentDtoValidator : AbstractValidator<FailPaymentDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public FailPaymentDtoValidator() => RuleFor(x => x.Reason).NotEmpty().MaximumLength(1000);
 }
 
+/// <summary>Validates a <see cref="ReverseJournalEntryDto"/> before it reaches the service.</summary>
 public class ReverseJournalEntryDtoValidator : AbstractValidator<ReverseJournalEntryDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public ReverseJournalEntryDtoValidator() => RuleFor(x => x.Reason).NotEmpty().MaximumLength(500);
 }
 
+/// <summary>Validates a <see cref="CreateCashTransactionDto"/> before it reaches the service.</summary>
 public class CreateCashTransactionDtoValidator : AbstractValidator<CreateCashTransactionDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public CreateCashTransactionDtoValidator()
     {
         RuleFor(x => x.CashAccountID).GreaterThan(0);
@@ -180,8 +214,10 @@ public class CreateCashTransactionDtoValidator : AbstractValidator<CreateCashTra
     }
 }
 
+/// <summary>Validates a <see cref="UpsertApprovalRuleDto"/> before it reaches the service.</summary>
 public class UpsertApprovalRuleDtoValidator : AbstractValidator<UpsertApprovalRuleDto>
 {
+    /// <summary>Defines the validation rules.</summary>
     public UpsertApprovalRuleDtoValidator()
     {
         RuleFor(x => x.RuleName).NotEmpty().MaximumLength(150);

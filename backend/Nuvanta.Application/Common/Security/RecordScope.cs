@@ -12,16 +12,30 @@ namespace Nuvanta.Application.Common.Security;
 /// </summary>
 public interface IRecordScope
 {
+    /// <summary>
+    /// Gets the ids of the purchase orders the current user may see, or <c>null</c> when every order of the company is visible.
+    /// </summary>
+    /// <returns>The visible ids, or <c>null</c> for no restriction.</returns>
     Task<List<int>?> VisibleOrderIdsAsync(int companyId, string[] fullViewPermissions, CancellationToken ct = default);
+    /// <summary>
+    /// Gets the ids of the supplier invoices the current user may see, or <c>null</c> when every invoice of the company is visible.
+    /// </summary>
+    /// <returns>The visible ids, or <c>null</c> for no restriction.</returns>
     Task<List<int>?> VisibleInvoiceIdsAsync(int companyId, string[] fullViewPermissions, CancellationToken ct = default);
+    /// <summary>
+    /// Gets the ids of the payments the current user may see, or <c>null</c> when every payment of the company is visible.
+    /// </summary>
+    /// <returns>The visible ids, or <c>null</c> for no restriction.</returns>
     Task<List<int>?> VisiblePaymentIdsAsync(int companyId, string[] fullViewPermissions, CancellationToken ct = default);
 }
 
+/// <summary>Applies the data scope to purchase orders, supplier invoices and payments. These records have no owner column of their own, so they follow the department of the request they came from.</summary>
 public sealed class RecordScope : IRecordScope
 {
     private readonly IUnitOfWork _uow;
     private readonly IDataScopeService _scope;
 
+    /// <summary>Creates the service.</summary>
     public RecordScope(IUnitOfWork uow, IDataScopeService scope) { _uow = uow; _scope = scope; }
 
     private async Task<(DataScope Scope, bool All)> StartAsync(string[] full, CancellationToken ct)
@@ -30,6 +44,7 @@ public sealed class RecordScope : IRecordScope
         return (scope, scope.SeesWholeCompany || scope.HasAnyPermission(full));
     }
 
+    /// <inheritdoc />
     public async Task<List<int>?> VisibleOrderIdsAsync(int companyId, string[] full, CancellationToken ct = default)
     {
         var (scope, all) = await StartAsync(full, ct);
@@ -43,6 +58,7 @@ public sealed class RecordScope : IRecordScope
             .Select(o => o.PurchaseOrderID).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<List<int>?> VisibleInvoiceIdsAsync(int companyId, string[] full, CancellationToken ct = default)
     {
         var (scope, all) = await StartAsync(full, ct);
@@ -56,6 +72,7 @@ public sealed class RecordScope : IRecordScope
             .Select(i => i.SupplierInvoiceID).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<List<int>?> VisiblePaymentIdsAsync(int companyId, string[] full, CancellationToken ct = default)
     {
         var (scope, all) = await StartAsync(full, ct);

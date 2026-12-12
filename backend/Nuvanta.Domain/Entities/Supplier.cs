@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A vendor the company buys from.</summary>
 public class Supplier
 {
     public int SupplierID { get; set; }

@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using System.Globalization;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Application.Services;
@@ -30,6 +31,7 @@ public sealed class ReportService : IReportService
     private readonly ICurrentUserService _currentUser;
     private readonly IDashboardService _dashboard;
 
+    /// <summary>Creates the service.</summary>
     public ReportService(IUnitOfWork uow, ICurrentUserService currentUser, IDashboardService dashboard)
     {
         _uow = uow;
@@ -39,6 +41,7 @@ public sealed class ReportService : IReportService
 
     private int CompanyId => _currentUser.CompanyId ?? throw new InvalidOperationException("No company in token.");
 
+    /// <inheritdoc />
     public async Task<GenericResult<ReportResult>> RunAsync(string id, ReportQuery q, CancellationToken ct = default)
     {
         if (q.FromDate is not null && q.ToDate is not null && q.FromDate > q.ToDate)

@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A physical or logical branch of a <see cref="Company"/>. Departments, users and warehouses can belong to one.</summary>
 public class Branch
 {
     public int BranchID { get; set; }

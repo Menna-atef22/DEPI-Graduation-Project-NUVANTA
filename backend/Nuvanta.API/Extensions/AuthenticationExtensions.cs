@@ -8,11 +8,20 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Nuvanta.API.Extensions;
 
+/// <summary>Registers JWT authentication, the permission policies and the rate limiters.</summary>
 public static class AuthenticationExtensions
 {
+    /// <summary>The name of the rate limit applied to the public sign-in endpoints.</summary>
     public const string AuthRateLimitPolicy = "AuthRateLimit";
+    /// <summary>The name of the rate limit applied to the help assistant.</summary>
     public const string ChatRateLimitPolicy = "ChatRateLimit";
 
+    /// <summary>
+    /// Adds JWT bearer authentication, the permission policy provider and handler, and the rate limiters. The API refuses to start without a signing key.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration.</param>
+    /// <returns>The same collection, for chaining.</returns>
     public static IServiceCollection AddNuvantaAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         var jwtKey = configuration["Jwt:Key"];

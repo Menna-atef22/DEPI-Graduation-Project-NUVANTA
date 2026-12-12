@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>An in-app message for one user, for example a pending approval or a failed payment, with a read flag.</summary>
 public class Notification
 {
     public int NotificationID { get; set; }

@@ -9,6 +9,14 @@ namespace Nuvanta.Application.Common;
 /// </summary>
 public static class ResetLinkBase
 {
+    /// <summary>
+    /// Picks the site address used in a password-reset link. A browser-supplied origin is accepted only if it is on the allow-list, so a forged header cannot redirect the link to another site.
+    /// </summary>
+    /// <param name="origin">The origin sent by the browser, if any.</param>
+    /// <param name="configured">The configured public address.</param>
+    /// <param name="allowedOrigins">The allowed origins.</param>
+    /// <param name="isDevelopment">True in the Development environment.</param>
+    /// <returns>The base address to put in the link.</returns>
     public static string Resolve(string? origin, string configured, IEnumerable<string> allowedOrigins, bool isDevelopment)
     {
         var fallback = configured.TrimEnd('/');

@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A general-ledger account in the chart of accounts. Accounts form a tree through <see cref="ParentAccountID"/> and receive debit and credit lines from posted ledger entries.</summary>
 public class Account
 {
     public int AccountID { get; set; }

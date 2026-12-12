@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.CashTransaction"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class CashTransactionConfiguration : IEntityTypeConfiguration<CashTransaction>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<CashTransaction> builder)
     {
         builder.ToTable("CashTransactions");

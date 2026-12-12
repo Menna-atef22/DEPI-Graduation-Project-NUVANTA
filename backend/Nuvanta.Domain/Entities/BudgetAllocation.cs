@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A slice of a <see cref="Budget"/> assigned to a department, cost center and expense category. It tracks how much is allocated, committed (reserved) and spent.</summary>
 public class BudgetAllocation
 {
     public int AllocationID { get; set; }

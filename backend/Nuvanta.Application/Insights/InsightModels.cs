@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 namespace Nuvanta.Application.Insights;
 
 /// <summary>
@@ -25,6 +26,7 @@ public sealed class InsightSettings
     public int ForecastLookbackDays { get; set; } = 90;
 }
 
+/// <summary>The catalogue of anomaly rules the system can raise.</summary>
 public static class AnomalyRules
 {
     public const string LargePayment = "LARGE_PAYMENT";
@@ -40,11 +42,18 @@ public static class AnomalyRules
         new AnomalyRuleInfo(SplitRequests, "Possible split request", "Several requests by one person for one department in a short time that together pass the first approval limit.", "PurchaseRequest"),
     };
 
+    /// <summary>
+    /// Finds a rule by its code, ignoring case.
+    /// </summary>
+    /// <param name="code">The rule code.</param>
+    /// <returns>The rule, or <c>null</c>.</returns>
     public static AnomalyRuleInfo? Find(string code) => All.FirstOrDefault(r => r.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
 }
 
+/// <summary>Describes one anomaly rule.</summary>
 public sealed record AnomalyRuleInfo(string Code, string Title, string Description, string SourceType);
 
+/// <summary>The review statuses of an anomaly alert.</summary>
 public static class AnomalyStatuses
 {
     public const string Open = "Open";
@@ -52,24 +61,32 @@ public static class AnomalyStatuses
     public const string Dismissed = "Dismissed";
 }
 
+/// <summary>One raised alert: the rule, the record it is about and its review state.</summary>
 public sealed record AnomalyAlert(
     string RuleCode, string Severity, string Title, string Detail, string SourceType, int SourceId, decimal Amount,
     DateTime OccurredAt, int ActorId, string? ActorName, string Status, string? ReviewNote, int? ReviewedBy, DateTime? ReviewedAt);
 
+/// <summary>The alerts that match a request, with the count per review status and the rules that exist.</summary>
 public sealed record AnomalyList(int OpenCount, int ConfirmedCount, int DismissedCount, IReadOnlyList<AnomalyAlert> Items, IReadOnlyList<AnomalyRuleInfo> Rules);
 
+/// <summary>A reviewer decision on one alert.</summary>
 public sealed record ReviewAnomalyRequest(string RuleCode, string SourceType, int SourceId, string Decision, string? Note);
 
+/// <summary>The overrun risk of one budget.</summary>
 public sealed record BudgetRiskItem(
     int DepartmentId, string DepartmentName, decimal Approved, decimal Committed, decimal Spent, decimal Available,
     decimal UsedPercent, decimal? ProjectedPercent, string Level, string Message);
 
+/// <summary>The budget-overrun risk for a period.</summary>
 public sealed record BudgetRiskResult(string CurrencyCode, int? FinancialPeriodId, string? PeriodName, decimal? ElapsedPercent, IReadOnlyList<BudgetRiskItem> Items, string Method);
 
+/// <summary>The expected cash balance on one future day.</summary>
 public sealed record CashForecastPoint(int Day, DateOnly Date, decimal ExpectedBalance);
 
+/// <summary>The cash forecast of one currency.</summary>
 public sealed record CashForecastCurrency(
     string CurrencyCode, decimal CurrentBalance, decimal AvgDailyInflow, decimal AvgDailyOutflow, decimal PayablesDue,
     decimal ExpectedBalance, decimal BalanceAfterDuePayables, string Level, string Message, IReadOnlyList<CashForecastPoint> Points);
 
+/// <summary>The cash forecast for all currencies, with the method used and the horizon.</summary>
 public sealed record CashForecastResult(int HorizonDays, int LookbackDays, IReadOnlyList<CashForecastCurrency> Currencies, string Method);

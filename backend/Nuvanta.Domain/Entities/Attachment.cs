@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 namespace Nuvanta.Domain.Entities;
 
 /// <summary>A document attached to a purchase request, supplier invoice, goods receipt or payment (the details; the bytes are in <see cref="AttachmentContent"/>).</summary>

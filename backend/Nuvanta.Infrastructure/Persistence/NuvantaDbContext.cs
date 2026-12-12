@@ -1,3 +1,4 @@
+#pragma warning disable CS1591 // property names are self-describing; the types are documented
 using Microsoft.EntityFrameworkCore;
 using Nuvanta.Domain.Entities;
 
@@ -6,6 +7,10 @@ namespace Nuvanta.Infrastructure.Persistence;
 /// <summary>EF Core context mapped to the existing SQL Server database "nuvanta" (Database-First).</summary>
 public class NuvantaDbContext : DbContext
 {
+    /// <summary>
+    /// Creates the context.
+    /// </summary>
+    /// <param name="options">The EF Core options.</param>
     public NuvantaDbContext(DbContextOptions<NuvantaDbContext> options) : base(options) { }
 
     public DbSet<Company> Companies => Set<Company>();
@@ -57,6 +62,7 @@ public class NuvantaDbContext : DbContext
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(NuvantaDbContext).Assembly);

@@ -4,8 +4,10 @@ using Nuvanta.Domain.Entities;
 
 namespace Nuvanta.Infrastructure.Configurations;
 
+/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.ApprovalRule"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class ApprovalRuleConfiguration : IEntityTypeConfiguration<ApprovalRule>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<ApprovalRule> builder)
     {
         builder.ToTable("ApprovalRules");

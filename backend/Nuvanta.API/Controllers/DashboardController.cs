@@ -6,13 +6,17 @@ using Nuvanta.Application.Interfaces;
 
 namespace Nuvanta.API.Controllers
 {
+    /// <summary>Figures for the role dashboards.</summary>
     [Route("api/v1/dashboard")]
     public class DashboardController : ApiControllerBase
     {
         private readonly IDashboardService _dashboard;
 
+        /// <summary>Creates the controller with the services it uses.</summary>
         public DashboardController(IDashboardService dashboard)=> _dashboard = dashboard;
 
+        /// <summary>Gets the overview cards for the signed-in user.</summary>
+        /// <remarks>Route: <c>GET /api/v1/dashboard/overview</c>. Requires a signed-in user.</remarks>
         [HttpGet("overview")]
         public async Task<ActionResult<DashboardOverviewDto>> GetOverview(
             CancellationToken ct)
@@ -21,6 +25,8 @@ namespace Nuvanta.API.Controllers
             return overview is null ? NotFound() : Ok(overview);
         }
 
+        /// <summary>Gets the budget figures for a period.</summary>
+        /// <remarks>Route: <c>GET /api/v1/dashboard/budget</c>. Requires permission <c>Budget.View</c>.</remarks>
         [HasPermission("Budget.View")]
         [HttpGet("budget")]
         public async Task<ActionResult<DashboardBudgetDto>> GetBudget(
@@ -30,6 +36,8 @@ namespace Nuvanta.API.Controllers
             return budget is null ? NotFound() : Ok(budget);
         }
 
+        /// <summary>Gets cash inflow and outflow between two dates.</summary>
+        /// <remarks>Route: <c>GET /api/v1/dashboard/cash-flow</c>. Requires permission <c>Cash.View</c>.</remarks>
         [HasPermission("Cash.View")]
         [HttpGet("cash-flow")]
         public async Task<ActionResult<DashboardCashFlowDto>> GetCashFlow(

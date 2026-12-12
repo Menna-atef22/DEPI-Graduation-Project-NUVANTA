@@ -8,6 +8,7 @@ using Nuvanta.Domain.Interfaces;
 
 namespace Nuvanta.Application.Services;
 
+/// <summary>Supplier invoices and three-way matching.</summary>
 public sealed class SupplierInvoiceService : ISupplierInvoiceService
 {
     private static readonly HashSet<string> PoStatusesAllowingInvoice = new() { "Issued", "PartiallyReceived", "Received" };
@@ -20,6 +21,7 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
     private readonly Nuvanta.Application.Common.Security.IRecordScope? _recordScope;
     private static readonly string[] FullView = { "Invoice.Manage", "Invoice.Approve", "Payment.Record", "Payment.Approve" };
 
+    /// <summary>Creates the service with the dependencies it needs.</summary>
     public SupplierInvoiceService(IUnitOfWork uow, ICurrentUserService currentUser, ILedgerPostingService ledger, IOptions<FinanceSettings> settings, Nuvanta.Application.Common.Security.IRecordScope? recordScope = null)
     {
         _recordScope = recordScope;
@@ -32,6 +34,7 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
     private int CompanyId => _currentUser.CompanyId ?? throw new InvalidOperationException("No company in token.");
     private int UserId => _currentUser.UserId ?? throw new InvalidOperationException("No user in token.");
 
+    /// <inheritdoc />
     public async Task<GenericResult<SupplierInvoiceDetailDto>> CreateAsync(CreateSupplierInvoiceDto dto, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(dto.InvoiceNumber))
@@ -108,6 +111,7 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
         return GenericResult<SupplierInvoiceDetailDto>.Success((await GetDetailAsync(invoice.SupplierInvoiceID, ct))!);
     }
 
+    /// <inheritdoc />
     public async Task<PagedResult<SupplierInvoiceDto>> GetPagedAsync(
         int? supplierId, string? status, DateOnly? dueBefore, int page, int pageSize, CancellationToken ct = default)
     {
@@ -128,6 +132,7 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
             pageItems.Select(i => ToDto(i, paid[i.SupplierInvoiceID], names.GetValueOrDefault(i.SupplierID))).ToList());
     }
 
+    /// <inheritdoc />
     public async Task<SupplierInvoiceDetailDto?> GetDetailAsync(int id, CancellationToken ct = default)
     {
         var invoice = await _uow.Repository<SupplierInvoice>().GetByIdAsync(id, ct);
@@ -146,6 +151,7 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
             matching);
     }
 
+    /// <inheritdoc />
     public async Task<GenericResult<SupplierInvoiceDetailDto>> ValidateAsync(int id, CancellationToken ct = default)
     {
         var invoice = await _uow.Repository<SupplierInvoice>().GetByIdAsync(id, ct);

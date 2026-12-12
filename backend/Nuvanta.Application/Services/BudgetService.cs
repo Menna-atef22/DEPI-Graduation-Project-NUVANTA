@@ -9,6 +9,7 @@ using System.Text;
 
 namespace Nuvanta.Application.Interfaces
 {
+    /// <summary>Budgets and allocations with their approval workflow and the data-scope rules.</summary>
     public class BudgetService : IBudgetServices
     {
         private readonly IUnitOfWork _uow;
@@ -20,6 +21,7 @@ namespace Nuvanta.Application.Interfaces
 
         private readonly Nuvanta.Application.Common.Security.IDataScopeService _scope;
 
+        /// <summary>Creates the service with the dependencies it needs.</summary>
         public BudgetService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Common.Security.IDataScopeService scope) { _uow = uow; _currentUser = currentUser; _scope = scope; }
 
         // Data scope: people who build or approve budgets (Budget.Create / Budget.Approve) and Company / All scope see every
@@ -33,6 +35,7 @@ namespace Nuvanta.Application.Interfaces
 
         private static bool Mine(Nuvanta.Application.Common.Security.DataScope scope, BudgetAllocation a)
             => a.DepartmentID is { } d && scope.DepartmentIds.Contains(d);
+        /// <inheritdoc />
         public async Task<IReadOnlyList<FinancialPeriodDto>> GetPeriodsAsync(CancellationToken ct = default)
         {
             var companyId = _currentUser.CompanyId;
@@ -41,6 +44,7 @@ namespace Nuvanta.Application.Interfaces
                 .Select(p => new FinancialPeriodDto(p.FinancialPeriodID, p.PeriodName, p.StartDate, p.EndDate, p.Status)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<BudgetDtos> CreateAsync(CreatedBudgetDto dto, CancellationToken ct = default)
         {
             var budget = new Domain.Entities.Budget
@@ -59,6 +63,7 @@ namespace Nuvanta.Application.Interfaces
             return ToDto(budget);
         }
 
+        /// <inheritdoc />
         public async Task<BudgetDetailDto?> GetBudgetDetailsAsync(int budgetId, CancellationToken ct = default)
         {
             var budget = await _uow.Repository<Budget>().FirstOrDefaultAsync(b => b.BudgetID == budgetId, ct);
@@ -84,6 +89,7 @@ namespace Nuvanta.Application.Interfaces
             return new BudgetDetailDto(dto, allocationDtos, allocationDtos.Sum(a => a.AllocatedAmount));
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<BudgetDtos>> GetBudgetsByCompanyAsync(int companyId, int? financialPeriodId, string? status, int? departmentId, int page, int pageSize, CancellationToken ct = default)
         {
             var budgets = await _uow.Repository<Budget>().FindAsync(
@@ -120,10 +126,12 @@ namespace Nuvanta.Application.Interfaces
             return new PagedResult<BudgetDtos>(page, pageSize, budgets.Count, items);
         }
 
+        /// <inheritdoc />
         public Task<bool> PeriodExistsAsync(int companyId, int financialPeriodId, CancellationToken ct = default)
             => _uow.Repository<FinancialPeriod>().AnyAsync(
             p => p.CompanyID == companyId && p.FinancialPeriodID == financialPeriodId, ct);
 
+        /// <inheritdoc />
         public async Task<GenericResult<BudgetDtos>> UpdateAsync(int id, UpdateBudgetDto dto, CancellationToken ct = default)
         {
             var budget = await _uow.Repository<Budget>().GetByIdAsync(id, ct);
@@ -145,6 +153,7 @@ namespace Nuvanta.Application.Interfaces
             return GenericResult<BudgetDtos>.Success(ToDto(budget));
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<BudgetDetailDto>> UpsertAllocationsAsync(int id, UpsertAllocationsDto dto, CancellationToken ct = default)
         {
             var budget = await _uow.Repository<Budget>().FirstOrDefaultAsync(a => a.BudgetID == id, ct);
@@ -225,6 +234,7 @@ namespace Nuvanta.Application.Interfaces
             return GenericResult<BudgetDetailDto>.Success(detail!);
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<BudgetDtos>> SubmitAsync(int id, CancellationToken ct)
         {
             var budget = await _uow.Repository<Budget>().GetByIdAsync(id, ct);
@@ -245,6 +255,7 @@ namespace Nuvanta.Application.Interfaces
             return GenericResult<BudgetDtos>.Success(ToDto(budget));
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<BudgetDtos>> ApproveAsync(int id, ApproveBudgetDto dto, CancellationToken ct = default)
         {
             var budget = await _uow.Repository<Budget>().GetByIdAsync(id, ct);
@@ -291,6 +302,7 @@ namespace Nuvanta.Application.Interfaces
             return GenericResult<BudgetDtos>.Success(ToDto(budget));
         }
 
+        /// <inheritdoc />
         public async Task<GenericResult<BudgetDtos>> RejectAsync(int id, RejectBudgetDto dto, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(dto.Reson))
@@ -311,6 +323,7 @@ namespace Nuvanta.Application.Interfaces
             return GenericResult<BudgetDtos>.Success(ToDto(budget));
         }
 
+        /// <inheritdoc />
         public async Task<BudgetSummaryDto?> GetSummaryAsync(int id, CancellationToken ct = default)
         {
             var budget = await _uow.Repository<Budget>().FirstOrDefaultAsync(b => b.BudgetID == id, ct);
@@ -346,6 +359,7 @@ namespace Nuvanta.Application.Interfaces
                 approved - committed - spent);
         }
 
+        /// <inheritdoc />
         public async Task<DepartmentBudgetSummaryDto?> GetDepartmentSummaryAsync(int departmentId, CancellationToken ct = default)
         {
             var department = await _uow.Repository<Department>().FirstOrDefaultAsync(d => d.DepartmentID == departmentId, ct);

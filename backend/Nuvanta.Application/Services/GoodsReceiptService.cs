@@ -8,6 +8,7 @@ using System.Text;
 
 namespace Nuvanta.Application.Services
 {
+    /// <summary>Records goods receipts and updates stock and stock movements in one transaction.</summary>
     public class GoodsReceiptService : IGoodsReceiptService
     {
         private readonly IUnitOfWork _uow;
@@ -15,8 +16,10 @@ namespace Nuvanta.Application.Services
         private readonly Nuvanta.Application.Interfaces.INotificationService _notifications;
         private readonly Nuvanta.Application.Common.Security.IRecordScope? _recordScope;
         private static readonly string[] FullView = { "Receipt.Record", "PO.Manage", "Invoice.Manage" };
+        /// <summary>Creates the service with the dependencies it needs.</summary>
         public GoodsReceiptService(IUnitOfWork uow, Nuvanta.Application.Interfaces.ICurrentUserService currentUser, Nuvanta.Application.Interfaces.INotificationService notifications, Nuvanta.Application.Common.Security.IRecordScope? recordScope = null) { _uow = uow; _currentUser = currentUser; _notifications = notifications; _recordScope = recordScope; }
 
+        /// <inheritdoc />
         public async Task<GenericResult<GoodsReceiptDetailDto>> CreateAsync(CreateGoodsReceiptDto dto, CancellationToken ct = default)
         {
             var order = await _uow.Repository<PurchaseOrder>().GetByIdAsync(dto.PurchaseOrderID, ct);
@@ -161,6 +164,7 @@ namespace Nuvanta.Application.Services
             return GenericResult<GoodsReceiptDetailDto>.Success(detail!);
         }
 
+        /// <inheritdoc />
         public async Task<GoodsReceiptDetailDto?> GetDetailAsync(int id, CancellationToken ct = default)
         {
             var receipt = await _uow.Repository<GoodsReceipt>().FirstOrDefaultAsync(g => g.GoodsReceiptID == id, ct);

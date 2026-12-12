@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A place where stock is kept. Warehouse officers can be limited to the warehouses they are assigned to.</summary>
 public class Warehouse
 {
     public int WarehouseID { get; set; }

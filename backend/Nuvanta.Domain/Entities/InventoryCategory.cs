@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A grouping of inventory items.</summary>
 public class InventoryCategory
 {
     public int InventoryCategoryID { get; set; }

@@ -6,6 +6,11 @@ namespace Nuvanta.Application.Reports;
 /// <summary>Writes a report as CSV that Excel opens correctly (UTF-8 with BOM, CRLF) and that cannot run formulas.</summary>
 public static class CsvExporter
 {
+    /// <summary>
+    /// Turns a report into UTF-8 CSV bytes. Cells that start with a formula character are neutralised so a spreadsheet does not run them.
+    /// </summary>
+    /// <param name="report">The report.</param>
+    /// <returns>The CSV file content.</returns>
     public static byte[] ToCsv(ReportResult report)
     {
         var sb = new StringBuilder();

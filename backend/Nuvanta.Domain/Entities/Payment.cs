@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>A payment to a supplier. It is settled against one or more invoices through <see cref="PaymentAllocation"/> rows. Confirmation is idempotent: it never settles or posts twice.</summary>
 public class Payment
 {
     public int PaymentID { get; set; }

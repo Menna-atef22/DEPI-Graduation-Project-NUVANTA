@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>One stage of an <see cref="ApprovalRequest"/>, waiting for a user or role to decide. Steps are processed in order.</summary>
 public class ApprovalStep
 {
     public int ApprovalStepID { get; set; }

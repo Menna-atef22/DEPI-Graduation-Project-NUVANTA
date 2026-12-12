@@ -10,8 +10,15 @@ using Nuvanta.Infrastructure.Services;
 
 namespace Nuvanta.Infrastructure;
 
+/// <summary>Registers the database, repositories and infrastructure services.</summary>
 public static class DependencyInjection
 {
+    /// <summary>
+    /// Registers the database context, unit of work, token, e-mail and identity services.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">The SQL Server connection string.</param>
+    /// <returns>The same collection, for chaining.</returns>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
     {
         services.AddScoped<AuditSaveChangesInterceptor>();

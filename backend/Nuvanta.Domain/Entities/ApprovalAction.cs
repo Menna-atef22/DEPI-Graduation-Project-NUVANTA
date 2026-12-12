@@ -1,5 +1,7 @@
+#pragma warning disable CS1591 // property names are self-describing; the type itself is documented
 namespace Nuvanta.Domain.Entities;
 
+/// <summary>One decision (approve or reject, with an optional comment) that a user recorded on an <see cref="ApprovalStep"/>.</summary>
 public class ApprovalAction
 {
     public int ApprovalActionID { get; set; }
