@@ -6,6 +6,7 @@ AI-powered enterprise financial & operations management system (ERP-style), buil
 **Stack:** ASP.NET Core Web API (.NET 10, EF Core 10, SQL Server) · Angular 22 (standalone components, Tailwind CSS 4, Chart.js) ·
 xUnit + `WebApplicationFactory` (backend tests) · Vitest (frontend tests).
 
+> Project idea, problem, goals and features (PDF): [`Documents/NUVANTA_Project_Documentation.pdf`](Documents/NUVANTA_Project_Documentation.pdf).
 > API reference: [`Documents/API_Documentation.md`](Documents/API_Documentation.md) (136 endpoints, permissions, error codes).
 > Live task list and open decisions: [`Documents/STATUS.md`](Documents/STATUS.md). Rules for working in this repo: [`CLAUDE.md`](CLAUDE.md).
 
