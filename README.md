@@ -30,6 +30,18 @@ Documents/  specifications, design documents and STATUS.md
 
 Where the sign-in code is: an `Authentication/` folder in each backend layer (`backend/Nuvanta.*/Authentication/`) and `frontend/src/app/core/auth` + `features/auth`; permission checks are in `backend/Nuvanta.API/Authorization/`.
 
+## Deliverables
+
+| Required | Where |
+|---|---|
+| Source code (frontend and backend) | [`backend/`](backend), [`frontend/`](frontend), [`tests/`](tests) |
+| Database files and ERD | [`database/`](database) (20 SQL scripts), [`Documents/Database/`](Documents/Database) (ERD and schema) |
+| Project documentation (PDF) | [`Documents/NUVANTA_Project_Documentation.pdf`](Documents/NUVANTA_Project_Documentation.pdf) |
+| API documentation | [`Documents/API_Documentation.md`](Documents/API_Documentation.md) |
+| README | this file |
+| Presentation | [`Documents/NUVANTA_Presentation.pptx`](Documents/NUVANTA_Presentation.pptx) and the one-slide [`NUVANTA_Overview_Slide.png`](Documents/NUVANTA_Overview_Slide.png) |
+| Also | [`Demo_Script.md`](Documents/Demo_Script.md), [`Discussion_QA.md`](Documents/Discussion_QA.md), requirements, design, test plan, security checklist and deployment guide in [`Documents/`](Documents) |
+
 ## Requirements
 
 - .NET 10 SDK
@@ -92,7 +104,7 @@ docker compose up --build   # http://localhost:8080
 Compose starts SQL Server, runs every script in `database/` (`database/docker-init.sh`), the API and an nginx container that
 serves the Angular build and forwards `/api` to the API.
 
-Tested on 2026-12-05 (Docker Engine 29 + Compose v5 inside WSL2 on Windows): all images build, `db-init` applies GROUP1–14, the stack comes up and
+Tested on 2026-12-05 (Docker Engine 29 + Compose v5 inside WSL2 on Windows): all images build, `db-init` applies every script in `database/`, the stack comes up and
 `tests/smoke/walkthrough.py` passes against it with identical numbers to a local run
 (`NUVANTA_BASE=http://localhost:8080/api/v1 NUVANTA_PASSWORD=<AUTH_DEV_SEED_PASSWORD> python -I tests/smoke/walkthrough.py`, which needs
 `ASPNETCORE_ENVIRONMENT=Development`). With `Production` (the default) Swagger is not mapped and the seeded demo logins are refused.

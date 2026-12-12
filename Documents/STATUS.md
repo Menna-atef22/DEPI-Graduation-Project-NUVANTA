@@ -1,6 +1,6 @@
 # NUVANTA — Project Status
 
-Last updated: 2026-12-05. The team PDFs (Requirements Gathering, System Design, Implementation, ERD, Schema) have an addendum with the additions and deviations; the same list is in `Requirements_Traceability.md` (section "Additions beyond the requirements").
+Last updated: 2026-12-12. The team PDFs (Requirements Gathering, System Design, Implementation, ERD, Schema) have an addendum with the additions and deviations; the same list is in `Requirements_Traceability.md` (section "Additions beyond the requirements").
 Build: `dotnet build Nuvanta.slnx` → 0 errors, 0 warnings. Tests: 217 unit + 62 HTTP integration (backend), 89 Vitest (frontend), 22 Playwright browser tests (against the Docker stack, in CI), all passing; ESLint clean.
 GROUP1–20 and the whole demonstration have been run against a real SQL Server Express (`tests/smoke/walkthrough.py` passes, UI checked against it); the first run found and fixed a computed-column/OUTPUT bug. The automated integration tests still use an in-memory database, and the Docker stack was run once and verified (see below).
 
@@ -87,6 +87,8 @@ then record it here with the commit hash. Claude leads and does the git steps it
 - [x] **R5 Frontend e2e** (Playwright, 22 tests, in the `docker-stack` CI job): sign-in, role menus, role dashboards, request journey with attachment, forgot password through the Mailpit inbox.
 
 ---
+
+**Delivery set (2026-12-12):** all six items the instructor asked for are in the repository (see the Deliverables table in the README): project documentation PDF, API documentation (136 endpoints), presentation (18 slides with speaker notes) and a one-slide overview, plus `Demo_Script.md` and `Discussion_QA.md` for the discussion. Authentication code now sits in an `Authentication/` folder in each backend layer. The ERD images moved from `database/` to `Documents/Database/`.
 
 **XML documentation (2026-12-12):** every public type, constructor and method in the four backend projects has XML doc comments (controller actions also state their route and required permission). `GenerateDocumentationFile` is on, so a missing comment on a type or method fails the `-warnaserror` build. Plain properties of entities, DTOs and EF configurations are exempt through a file-level `#pragma warning disable CS1591`; their names are self-describing and the type above them is documented.
 
