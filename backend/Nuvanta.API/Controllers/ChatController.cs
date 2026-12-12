@@ -1,3 +1,4 @@
+using Nuvanta.API.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Nuvanta.API.Extensions;

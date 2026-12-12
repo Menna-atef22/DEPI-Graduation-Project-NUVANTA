@@ -1,3 +1,4 @@
+using Nuvanta.Application.Authentication;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Application.Services;
 using Nuvanta.Infrastructure;

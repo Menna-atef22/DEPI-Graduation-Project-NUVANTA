@@ -1,5 +1,6 @@
 #pragma warning disable CS1591 // property names are self-describing; the type itself is documented
-namespace Nuvanta.Domain.Entities;
+using Nuvanta.Domain.Entities;
+namespace Nuvanta.Domain.Authentication;
 
 /// <summary>A single-use, time-limited token for resetting a password. Only a hash of the token is stored.</summary>
 public class PasswordResetToken

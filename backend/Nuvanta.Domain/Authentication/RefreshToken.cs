@@ -1,5 +1,6 @@
 #pragma warning disable CS1591 // property names are self-describing; the type itself is documented
-namespace Nuvanta.Domain.Entities;
+using Nuvanta.Domain.Entities;
+namespace Nuvanta.Domain.Authentication;
 
 /// <summary>A long-lived token that lets a signed-in user get a new access token. Only a hash is stored, and each token is used once (rotation).</summary>
 public class RefreshToken

@@ -1,3 +1,4 @@
+using Nuvanta.Domain.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.Json;

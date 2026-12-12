@@ -1,4 +1,4 @@
-namespace Nuvanta.Application.DTOs.Auth;
+namespace Nuvanta.Application.Authentication;
 
 /// <summary>The data a person sends to register a new account.</summary>
 public sealed record RegisterRequestDto(

@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace Nuvanta.Application.Common;
+namespace Nuvanta.Application.Authentication;
 
 /// <summary>
 /// The address the password-reset link points at. The browser's own Origin is used when it is trustworthy, so the link opens on the same

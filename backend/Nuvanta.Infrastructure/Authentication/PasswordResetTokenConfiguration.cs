@@ -1,10 +1,10 @@
+using Nuvanta.Domain.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Nuvanta.Domain.Entities;
 
-namespace Nuvanta.Infrastructure.Configurations;
+namespace Nuvanta.Infrastructure.Authentication;
 
-/// <summary>Maps the <see cref="Nuvanta.Domain.Entities.PasswordResetToken"/> entity to its table: column names, keys, relations and constraints.</summary>
+/// <summary>Maps the <see cref="Nuvanta.Domain.Authentication.PasswordResetToken"/> entity to its table: column names, keys, relations and constraints.</summary>
 public class PasswordResetTokenConfiguration : IEntityTypeConfiguration<PasswordResetToken>
 {
     /// <inheritdoc />

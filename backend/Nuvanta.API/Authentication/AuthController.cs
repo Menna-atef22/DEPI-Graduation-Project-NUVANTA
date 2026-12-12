@@ -1,11 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Nuvanta.API.Extensions;
-using Nuvanta.Application.DTOs.Auth;
-using Nuvanta.Application.Interfaces;
+using Nuvanta.Application.Authentication;
 
-namespace Nuvanta.API.Controllers;
+namespace Nuvanta.API.Authentication;
 
 /// <summary>Sign-in, token refresh, sign-out and password handling. Public endpoints are rate limited.</summary>
 [ApiController]

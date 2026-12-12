@@ -1,3 +1,4 @@
+using Nuvanta.Application.Authentication;
 using Nuvanta.Application.Common;
 
 namespace Nuvanta.UnitTests;

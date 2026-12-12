@@ -1,3 +1,5 @@
+using Nuvanta.Application.Authentication;
+using Nuvanta.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

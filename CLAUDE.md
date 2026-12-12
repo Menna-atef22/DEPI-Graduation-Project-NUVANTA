@@ -63,6 +63,9 @@ tests/                           Nuvanta.UnitTests, Nuvanta.IntegrationTests
 Documents/                       all project documents (see section 6)
 ```
 
+Authentication lives in an `Authentication/` folder inside each layer (Domain: refresh and reset tokens; Application: `AuthService`, DTOs, `IJwtTokenService`;
+Infrastructure: `JwtTokenService`, token mappings; API: `AuthController`, JWT setup; frontend: `core/auth` and `features/auth`). Authorization sits beside it in `Nuvanta.API/Authorization/`.
+
 Architecture: layered modular monolith. Dependencies point inward only:
 API → Application → Domain, and API → Infrastructure → Application/Domain.
 - Business rules live in **Application services**, never in controllers.

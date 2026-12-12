@@ -3,10 +3,9 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
-namespace Nuvanta.API.Extensions;
+namespace Nuvanta.API.Authentication;
 
 /// <summary>Registers JWT authentication, the permission policies and the rate limiters.</summary>
 public static class AuthenticationExtensions

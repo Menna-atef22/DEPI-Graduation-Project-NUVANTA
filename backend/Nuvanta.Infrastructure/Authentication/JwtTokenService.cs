@@ -1,3 +1,4 @@
+using Nuvanta.Application.Authentication;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -5,10 +6,9 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Nuvanta.Application.Common.Security;
-using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 
-namespace Nuvanta.Infrastructure.Services;
+namespace Nuvanta.Infrastructure.Authentication;
 
 /// <summary>Creates signed JWT access tokens and random tokens, and hashes tokens for storage.</summary>
 public sealed class JwtTokenService : IJwtTokenService

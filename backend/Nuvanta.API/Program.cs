@@ -1,3 +1,4 @@
+using Nuvanta.API.Authentication;
 using FluentValidation;
 using Nuvanta.API.Extensions;
 using Nuvanta.API.Middleware;

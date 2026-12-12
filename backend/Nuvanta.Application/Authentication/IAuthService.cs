@@ -1,7 +1,6 @@
-using Nuvanta.Application.DTOs.Auth;
 using Nuvanta.Application.Services;
 
-namespace Nuvanta.Application.Interfaces;
+namespace Nuvanta.Application.Authentication;
 
 /// <summary>Authentication: registration, login, token refresh, logout and password handling.</summary>
 public interface IAuthService

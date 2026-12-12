@@ -1,6 +1,6 @@
 using Nuvanta.Domain.Entities;
 
-namespace Nuvanta.Application.Interfaces;
+namespace Nuvanta.Application.Authentication;
 
 /// <summary>Creates and hashes the tokens used for sign-in.</summary>
 public interface IJwtTokenService

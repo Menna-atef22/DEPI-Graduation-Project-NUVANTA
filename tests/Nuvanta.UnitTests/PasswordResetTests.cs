@@ -4,7 +4,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.RegularExpressions;
-using Nuvanta.Application.DTOs.Auth;
+using Nuvanta.Application.Authentication;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Application.Services;
 using Nuvanta.Domain.Entities;

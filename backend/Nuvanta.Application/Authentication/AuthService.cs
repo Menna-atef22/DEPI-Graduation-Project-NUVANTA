@@ -1,15 +1,15 @@
+using Nuvanta.Domain.Authentication;
+using Nuvanta.Application.Services;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Nuvanta.Application.Common;
-using Nuvanta.Application.DTOs.Auth;
 using Nuvanta.Application.Interfaces;
 using Nuvanta.Domain.Entities;
 using Nuvanta.Domain.Interfaces;
 
-namespace Nuvanta.Application.Services;
+namespace Nuvanta.Application.Authentication;
 
 /// <summary>Login, token and password logic. Failed logins are counted and lock the account, and every token stored is a hash.</summary>
 public sealed class AuthService : IAuthService

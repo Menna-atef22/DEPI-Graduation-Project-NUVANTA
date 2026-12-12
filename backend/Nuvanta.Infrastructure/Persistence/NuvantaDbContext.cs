@@ -1,3 +1,4 @@
+using Nuvanta.Domain.Authentication;
 #pragma warning disable CS1591 // property names are self-describing; the types are documented
 using Microsoft.EntityFrameworkCore;
 using Nuvanta.Domain.Entities;

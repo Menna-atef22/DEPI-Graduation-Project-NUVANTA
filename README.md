@@ -28,6 +28,8 @@ tests/      Nuvanta.UnitTests · Nuvanta.IntegrationTests
 Documents/  specifications, design documents and STATUS.md
 ```
 
+Where the sign-in code is: an `Authentication/` folder in each backend layer (`backend/Nuvanta.*/Authentication/`) and `frontend/src/app/core/auth` + `features/auth`; permission checks are in `backend/Nuvanta.API/Authorization/`.
+
 ## Requirements
 
 - .NET 10 SDK
